@@ -390,7 +390,7 @@ The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and b
 
 | Order | What | Notes |
 |---|---|---|
-| 1 | A bigger list of known apps | Shushit had no entry for Docker, which the first outside tester noticed. Add a kind for developer tools too. Goes out as a scanner update |
+| 1 | A bigger list of known apps | Shushit had no entry for Docker, which the first outside tester noticed. **Built** on `feature/more-apps` as version 1.0.1.0, with a kind for developer tools. Send it once 1.0.0.0 is live |
 | 2 | Our own website, then the full app | Start with a page and an email list. The app is Phase 2 |
 | 3 | A command-line version | Easiest once scanning is separated from the window, which the full app needs anyway. A scan would still open Settings, so it needs a signed-in desktop |
 | 4 | Live updates for each website, not just the browser | Needs the extension, because Windows only sees the browser. Build it with cookie rejection, Phase 3 |
