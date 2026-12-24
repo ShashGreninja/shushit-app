@@ -21,11 +21,11 @@ namespace PrivacyScanner
         const double DetailsWidth = 350;
 
         static readonly Dictionary<Permission, string> Glyphs = new Dictionary<Permission, string> {
-            { Permission.Microphone, "\uE720" }, { Permission.Camera, "\uE722" }, { Permission.Location, "\uE707" } };
+            { Permission.Microphone, "\uE720" }, { Permission.Camera, "\uE722" }, { Permission.Location, "\uE707" }, { Permission.Screen, "\uE7F4" } };
         static readonly Dictionary<Period, string> PeriodNames = new Dictionary<Period, string> {
             { Period.Week, "7 days" }, { Period.Month, "30 days" }, { Period.Year, "1 year" }, { Period.All, "All time" } };
         static readonly Dictionary<Preset, string> PresetNotes = new Dictionary<Preset, string> {
-            { Preset.Relaxed, "Flags only unrecognised apps, and games using your camera or location." },
+            { Preset.Relaxed, "Flags only unrecognised apps, and games using more than your mic." },
             { Preset.Balanced, "Flags anything unusual for that kind of app." },
             { Preset.Strict, "Expects only the basics, like the mic for calls." },
             { Preset.Custom, "Your own mix." } };
@@ -127,7 +127,7 @@ namespace PrivacyScanner
             List<LastUse> uses = Insights.Uses(result.Rows, cutoff, now);
 
             Grid board = Split("*,10,290", "112,10,1.15*,10,*");
-            Grid totals = Split("*,10,*,10,*", "*");
+            Grid totals = Split("*,10,*,10,*,10,*", "*");
             for (int i = 0; i < Permissions.Length; i++) Put(totals, PermissionTotal(Permissions[i], cutoff, flagged), i * 2, 0);
             Put(board, totals, 0, 0);
 
@@ -162,7 +162,7 @@ namespace PrivacyScanner
         Button PermissionTotal(Permission p, DateTime cutoff, List<AppRow> flagged)
         {
             int count = result.Rows.Count(r => UsedSince(r, p, cutoff)), odd = flagged.Count(r => settings.IsWorthALook(r, p, cutoff));
-            bool off = result.Reports.Any(r => r.Permission == p && !r.AppsAllowed), quiet = off || count == 0;
+            bool missing = IsMissing(p), off = !missing && result.Reports.Where(r => r.Permission == p).All(r => !r.AppsAllowed), quiet = missing || off || count == 0;
             var text = new DockPanel();
             var top = new DockPanel { VerticalAlignment = VerticalAlignment.Top };
             Side(text, top, Dock.Top);
@@ -177,24 +177,28 @@ namespace PrivacyScanner
 
             var bottom = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) };
             TextBlock number = Text(null, M, "Quiet");
-            var big = new Run(count.ToString()) { FontSize = XL };
+            // A zero would say that nothing happened, when really nobody knows
+            var big = new Run(missing ? "\u2013" : count.ToString()) { FontSize = XL };
             big.SetResourceReference(TextElement.ForegroundProperty, "Ink");
             number.Inlines.Add(big);
-            number.Inlines.Add(new Run(count == 1 ? " app" : " apps"));
+            if (!missing) number.Inlines.Add(new Run(count == 1 ? " app" : " apps"));
             Id(number, p + "Count");
             bottom.Children.Add(number);
-            string state = off ? "Off in Windows" : count == 0 ? "Not used" : odd > 0 ? odd + " worth a look" : "As expected";
+            string state = missing ? "Not available" : off ? "Off" : count == 0 ? "Not used" : odd > 0 ? odd + " to check" : "Expected";
             Border pill = Pill(Text(state, S, quiet ? "Quiet" : "OnBright"), quiet ? "Off" : odd > 0 ? "Hot" : "Lime", 9);
-            pill.Margin = new Thickness(12, 4, 0, 0);
+            pill.Margin = new Thickness(10, 4, 0, 0);
             bottom.Children.Add(pill);
             text.Children.Add(bottom);
 
             var total = new Button { Style = (Style)window.FindResource("Tile"), Content = text };
-            AutomationProperties.SetName(total, p + ", " + Wording.Count(count, "app", "apps") + ", " + state);
+            AutomationProperties.SetName(total, p + ", " + (missing ? "" : Wording.Count(count, "app", "apps") + ", ") + state);
             Id(total, p + "Total");
             total.Click += delegate { GoTo(PageName.Apps, false, p); };
             return total;
         }
+
+        /// <summary>True when this version of Windows had no page to read for a permission.</summary>
+        bool IsMissing(Permission p) { return result.Reports.All(r => r.Permission != p); }
 
         /// <summary>The answer to "is anything wrong?", with the apps behind it.</summary>
         Border FindingCard(List<AppRow> used, List<AppRow> flagged)
@@ -202,7 +206,7 @@ namespace PrivacyScanner
             var body = new DockPanel();
             var words = new TextBlock { FontSize = L, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, LineHeight = 27 };
             string sentence;
-            if (flagged.Count == 0) words.Text = sentence = used.Count == 0 ? "No app used your mic, camera or location" + Span() + "." : "Nothing unusual. Every app did what your rules expect.";
+            if (flagged.Count == 0) words.Text = sentence = used.Count == 0 ? "No app used your mic, camera, location or screen" + Span() + "." : "Nothing unusual. Every app did what your rules expect.";
             else
             {
                 string rest = (flagged.Count == 1 ? " app" : " apps") + " did something your rules don't expect.";
@@ -359,13 +363,15 @@ namespace PrivacyScanner
             List<AppRow> shown = onlyFlagged ? flagged : used;
 
             var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-            var which = new Permission?[] { null, Permission.Microphone, Permission.Camera, Permission.Location };
+            var which = new Permission?[] { null }.Concat(Permissions.Select(p => (Permission?)p)).ToArray();
             Side(filters, InBox(Choices("Filter", which, p => p == null ? "Everything" : p.ToString(), p => p == null ? "All" : p.ToString(), only, p => { only = p; CloseDetails(); Show(); })), Dock.Left);
-            Border look = InBox(Choices("Flagged", new[] { false, true }, f => f ? "Worth a look  " + flagged.Count : "All  " + used.Count, f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; CloseDetails(); Show(); }));
+            StackPanel both = Choices("Flagged", new[] { false, true }, f => f ? "Worth a look  " + flagged.Count : "All  " + used.Count, f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; CloseDetails(); Show(); });
+            AddKey((RadioButton)both.Children[1], "Hot");
+            Border look = InBox(both);
             look.Margin = new Thickness(10, 0, 0, 0);
             Side(filters, look, Dock.Left);
             DateTime? oldest = AppTable.Oldest(result.Rows);
-            TextBlock note = Middle(Text(oldest != null && oldest >= cutoff && (period == Period.Year || period == Period.All) ? "Since " + oldest.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : "", S, "Quiet"));
+            TextBlock note = Middle(Text(only == Permission.Screen ? "Not every capture is logged." : oldest != null && oldest >= cutoff && (period == Period.Year || period == Period.All) ? "Since " + oldest.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : "", S, "Quiet"));
             note.HorizontalAlignment = HorizontalAlignment.Right;
             note.Margin = new Thickness(16, 0, 4, 0);
             Trim(note);
@@ -378,7 +384,7 @@ namespace PrivacyScanner
             foreach (AppRow row in shown) list.Children.Add(AppLine(row, cutoff, now));
             if (shown.Count == 0)
             {
-                TextBlock none = Text(onlyFlagged ? "Nothing here is worth a look." : "No app used your " + (only == null ? "mic, camera or location" : Name(only.Value)) + Span() + ".", M, "Quiet");
+                TextBlock none = Text(only != null && IsMissing(only.Value) ? "This version of Windows doesn't log " + Doing(only.Value) + "." : onlyFlagged ? "Nothing here is worth a look." : "No app used your " + (only == null ? "mic, camera, location or screen" : Name(only.Value)) + Span() + ".", M, "Quiet");
                 none.Margin = new Thickness(0, 12, 0, 12);
                 list.Children.Add(none);
             }
@@ -398,7 +404,7 @@ namespace PrivacyScanner
             return result.Rows.Where(r => !r.IsDesktop && r.Uses.Any(u => u.Value.On == true && (which == null || u.Key == which)) && (which == null ? !r.UsedSince(cutoff) : !UsedSince(r, which.Value, cutoff))).ToList();
         }
 
-        const string AppColumns = "*,126,126,126,104";
+        const string AppColumns = "*,112,112,112,112";
 
         static Grid AppHead()
         {
@@ -413,12 +419,6 @@ namespace PrivacyScanner
             bool flagged = Permissions.Any(p => settings.IsWorthALook(app, p, cutoff));
             Put(row, Middle(IconAndName(Icon(app, 32), app.Name, app.Owner == "Windows" ? "Part of Windows" : app.Owner)), 0, 0);
             for (int i = 0; i < Permissions.Length; i++) Put(row, UseCell(app, Permissions[i], cutoff, now), i + 1, 0);
-            if (flagged)
-            {
-                Border pill = Pill(Text("Worth a look", S, "OnBright"), "Hot", 9);
-                pill.HorizontalAlignment = HorizontalAlignment.Left;
-                Put(row, pill, 4, 0);
-            }
             var line = new ToggleButton { Style = (Style)window.FindResource("Row"), Content = row, IsChecked = app.Id == openApp };
             AutomationProperties.SetName(line, app.Name + (flagged ? ", worth a look" : "") + ". Details");
             Id(line, "App" + app.Name);
@@ -435,14 +435,23 @@ namespace PrivacyScanner
             return line;
         }
 
-        TextBlock UseCell(AppRow app, Permission p, DateTime cutoff, DateTime now)
+        FrameworkElement UseCell(AppRow app, Permission p, DateTime cutoff, DateTime now)
         {
             Use use;
             bool known = app.Uses.TryGetValue(p, out use);
             string when = !known ? "" : use.Happened ? Wording.When(use, now, CultureInfo.CurrentCulture) : app.IsDesktop || use.On == null ? "" : use.On == true ? "Allowed" : "Off";
-            TextBlock cell = Middle(Text(when, M, known && settings.IsWorthALook(app, p, cutoff) ? "HotText" : known && use.Since(cutoff) ? "Ink" : "Quiet"));
-            Trim(cell);
-            if (known && use.Last != null) cell.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture) + (!app.IsDesktop && use.On == false ? "\nNow off" : "");
+            bool odd = known && settings.IsWorthALook(app, p, cutoff);
+            TextBlock words = Middle(Text(when, odd ? S : M, odd ? "OnBright" : known && use.Since(cutoff) ? "Ink" : "Quiet"));
+            Trim(words);
+            FrameworkElement cell = words;
+            if (odd)
+            {
+                // Pulled left so that its words still line up with the rest of the column
+                cell = Pill(words, "Hot", 9);
+                cell.Margin = new Thickness(-9, 0, 0, 0);
+                cell.HorizontalAlignment = HorizontalAlignment.Left;
+            }
+            if (known && use.Last != null) cell.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture) + (odd ? "\nWorth a look" : "") + (!app.IsDesktop && use.On == false ? "\nNow off" : "");
             return cell;
         }
 
@@ -485,7 +494,7 @@ namespace PrivacyScanner
             if (odd.Length > 0) Id(Detail(body, "Why it's flagged", WhyFlagged(app, own, odd)), "WhyFlagged");
             else if (d.What == null) Detail(body, "What it is", "Not recognised yet.");
             string reason;
-            if (d.Known != null) foreach (Permission p in used) if (d.Known.Reasons.TryGetValue(p, out reason)) Detail(body, "Why it uses your " + Name(p), reason);
+            if (d.Known != null) foreach (Permission p in used) if (d.Known.Reasons.TryGetValue(p, out reason)) Detail(body, (p == Permission.Screen ? "Why it captures your " : "Why it uses your ") + Name(p), reason);
             if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
             Detail(body, "Made by", d.MadeBy);
             if (app.IsDesktop) Detail(body, "Where it is", d.Where);
@@ -503,7 +512,7 @@ namespace PrivacyScanner
             foreach (Permission p in Permissions.Where(p => used.Contains(p) || (!app.IsDesktop && app.Uses.ContainsKey(p) && app.Uses[p].On == true)))
             {
                 Permission permission = p;
-                main.Children.Add(Small("Windows " + Name(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
+                main.Children.Add(Small("Windows " + Doing(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
             }
             body.Children.Add(main);
             Border panel = Card(null, null, new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
@@ -539,7 +548,7 @@ namespace PrivacyScanner
         /// <summary>The rule behind the flag, in a few words.</summary>
         static string WhyFlagged(AppRow app, AppRule own, Permission[] odd)
         {
-            string things = Wording.List(odd.Select(p => Name(p)).ToArray()), kind = CategoryNames[app.Category][0];
+            string things = Wording.List(odd.Select(p => Doing(p)).ToArray()), kind = CategoryNames[app.Category][0];
             if (own != null) return "Your own rule for its " + things + " use.";
             return char.ToUpperInvariant(things[0]) + things.Substring(1) + (odd.Length == 1 ? " isn't" : " aren't") + " expected for " + (char.IsLower(kind[1]) ? char.ToLowerInvariant(kind[0]) + kind.Substring(1) : kind) + ".";
         }
@@ -562,7 +571,7 @@ namespace PrivacyScanner
 
         // ---------------------------------------------------------------- Rules
 
-        const string RuleColumns = "*,112,112,112,36";
+        const string RuleColumns = "*,104,104,104,104,36";
 
         void ShowRules()
         {
@@ -641,7 +650,7 @@ namespace PrivacyScanner
         ToggleButton RuleToggle(string who, string id, Permission p, Action<bool> change)
         {
             var toggle = new ToggleButton { Style = (Style)window.FindResource("Check"), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(toggle, who + " may use your " + Name(p));
+            AutomationProperties.SetName(toggle, who + (p == Permission.Screen ? " may capture your " : " may use your ") + Name(p));
             Id(toggle, "Rule" + id + p);
             RoutedEventHandler changed = delegate { change(toggle.IsChecked == true); };
             toggle.Checked += changed;
@@ -674,7 +683,7 @@ namespace PrivacyScanner
                 Button remove = IconButton("\uE711", "Remove the rules for " + rule.Name, () => { settings.RemoveRule(rule.Id); Save(); Redraw(); }, "Remove" + rule.Name);
                 remove.ToolTip = "Remove";
                 remove.HorizontalAlignment = HorizontalAlignment.Right;
-                Put(row, remove, 4, 0);
+                Put(row, remove, Permissions.Length + 1, 0);
                 body.Children.Add(row);
             }
             return Card("Your apps", Action(picking ? "Cancel" : "Add an app", () => { picking = !picking; Redraw(); }, "AddApp"), body);
@@ -765,7 +774,7 @@ namespace PrivacyScanner
             Grid.SetColumnSpan(wide, 3);
 
             var privacy = new StackPanel();
-            Fact(privacy, "Reads", "Which apps can use your mic, camera and location, and when they last did.");
+            Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
             Fact(privacy, "Sends", "Nothing, unless you search the web for an app.");
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
             Fact(privacy, "Saves", "Your choices, in " + settingsPath);
@@ -775,6 +784,7 @@ namespace PrivacyScanner
             Fact(limits, "Charts", "Count each app's latest use, which is all Windows keeps.");
             Fact(limits, "Desktop apps", "Share one switch per permission, so they can't be turned off one by one.");
             Fact(limits, "Location", "Turning it off hides your exact position. Apps may still get a rough one.");
+            Fact(limits, "Screen", "Windows logs only some kinds of capture, so apps can be missing.");
             Put(board, Card("Limits in Windows", null, limits), 2, 4);
         }
 

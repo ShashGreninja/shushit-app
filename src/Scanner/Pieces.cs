@@ -22,7 +22,7 @@ namespace PrivacyScanner
         // ---------------------------------------------------------------- Before there are results
 
         TextBlock stepText;
-        readonly TextBlock[] stepMarks = new TextBlock[3], stepNames = new TextBlock[3];
+        readonly TextBlock[] stepMarks = new TextBlock[Permissions.Length], stepNames = new TextBlock[Permissions.Length];
 
         /// <summary>What a page shows in place of results: the scan in progress, or why there are none.</summary>
         bool NothingToShow()
@@ -35,7 +35,7 @@ namespace PrivacyScanner
                 TextBlock title = Centred(Text(windowsSettingsOpen ? "Close Windows Settings?" : failure != null ? "The scan didn't finish" : "Ready to scan", L, "Ink"));
                 Id(title, "EmptyTitle");
                 words.Children.Add(title);
-                TextBlock note = Centred(Text(failure ?? "See which apps have used your mic, camera and location.", M, "Quiet"));
+                TextBlock note = Centred(Text(failure ?? "See which apps have used your mic, camera, location and screen.", M, "Quiet"));
                 note.Margin = new Thickness(0, 6, 0, 18);
                 Id(note, "EmptyNote");
                 words.Children.Add(note);
@@ -77,14 +77,14 @@ namespace PrivacyScanner
             Id(bar, "ScanProgress");
             body.Children.Add(bar);
 
-            Grid steps = Split("*,*,*", "Auto");
+            Grid steps = Split("Auto,*,Auto,*,Auto,*,Auto", "Auto");
             steps.Margin = new Thickness(0, 16, 0, 28);
             for (int i = 0; i < Permissions.Length; i++)
             {
-                var one = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : i == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right };
+                var one = new StackPanel { Orientation = Orientation.Horizontal };
                 one.Children.Add(stepMarks[i] = Glyph(null, "Quiet", M, new Thickness(0, 0, 8, 0)));
                 one.Children.Add(stepNames[i] = Text(Permissions[i].ToString(), M, "Quiet"));
-                Put(steps, one, i, 0);
+                Put(steps, one, i * 2, 0);
             }
             body.Children.Add(steps);
             body.Children.Add(Centred(Text("Please don't type until it's done.", S, "Quiet")));
@@ -150,7 +150,7 @@ namespace PrivacyScanner
             return both;
         }
 
-        FrameworkElement Choices<T>(string id, T[] choices, Func<T, string> label, Func<T, string> key, T chosen, Action<T> choose)
+        StackPanel Choices<T>(string id, T[] choices, Func<T, string> label, Func<T, string> key, T chosen, Action<T> choose)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (T c in choices)
@@ -162,6 +162,18 @@ namespace PrivacyScanner
                 row.Children.Add(one);
             }
             return row;
+        }
+
+        /// <summary>Puts a dot before a choice, so the colour it stands for explains itself.</summary>
+        static void AddKey(RadioButton choice, string colour)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            Border dot = Swatch(colour);
+            dot.Margin = new Thickness(0, 0, 8, 0);
+            row.Children.Add(dot);
+            row.Children.Add(Middle(new TextBlock { Text = (string)choice.Content }));
+            AutomationProperties.SetName(choice, (string)choice.Content);
+            choice.Content = row;
         }
 
         Border InBox(UIElement choices) { return new Border { Style = (Style)window.FindResource("SegBox"), Child = choices }; }

@@ -15,14 +15,14 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Privacy Scanner")]
-[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
 
 namespace PrivacyScanner
 {
     /// <summary>The window itself: scanning, saving choices, moving between pages, motion and colours. Pages.cs draws the pages.</summary>
     sealed partial class MainWindow
     {
-        static readonly Permission[] Permissions = { Permission.Microphone, Permission.Camera, Permission.Location };
+        static readonly Permission[] Permissions = { Permission.Microphone, Permission.Camera, Permission.Location, Permission.Screen };
         enum PageName { Overview, Apps, Rules, Settings }
 
         sealed class ScanResult
@@ -178,13 +178,15 @@ namespace PrivacyScanner
         void Reach(int next)
         {
             step = next;
-            double[] ends = { 0.08, 0.36, 0.64, 0.92, 0.98, 1 };
-            Animate(progress, System.Windows.Controls.Primitives.RangeBase.ValueProperty, progress.Value, ends[next], next == 5 ? 220 : 2600);
+            double[] ends = { 0.06, 0.26, 0.45, 0.64, 0.92, 0.98, 1 };
+            Animate(progress, System.Windows.Controls.Primitives.RangeBase.ValueProperty, progress.Value, ends[next], next == Finished ? 220 : next == Permissions.Length ? 5200 /* the screen has two pages */ : 2600);
             status.Text = StepName;
             UpdateSteps();
         }
 
-        string StepName { get { return step == 0 ? "Getting ready" : step <= 3 ? "Reading " + Name(Permissions[step - 1]) + " history" : "Adding app details"; } }
+        // Step 0 is getting ready, then one for each permission, then looking up the apps
+        static readonly int LookingUp = Permissions.Length + 1, Finished = Permissions.Length + 2;
+        string StepName { get { return step == 0 ? "Getting ready" : step <= Permissions.Length ? "Reading " + Doing(Permissions[step - 1]) + " history" : "Adding app details"; } }
 
         void Save()
         {
@@ -209,7 +211,7 @@ namespace PrivacyScanner
             try
             {
                 result = await Task.Run(() => Read(closeWindowsSettings));
-                Reach(5);
+                Reach(Finished);
                 await Task.Delay(260);
                 status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
             }
@@ -230,7 +232,7 @@ namespace PrivacyScanner
         ScanResult Read(bool closeWindowsSettings)
         {
             List<PermissionReport> reports = SettingsReader.ReadAll(closeWindowsSettings, p => window.Dispatcher.BeginInvoke(new Action(() => Reach(Array.IndexOf(Permissions, p) + 1))));
-            window.Dispatcher.BeginInvoke(new Action(() => Reach(4)));
+            window.Dispatcher.BeginInvoke(new Action(() => Reach(LookingUp)));
             List<AppRow> rows = AppTable.Build(reports, OlderRecords.Read(), ProgramInfo.NameOf);
             var icons = new Dictionary<AppRow, BitmapSource>();
             foreach (AppRow row in rows)
@@ -243,6 +245,8 @@ namespace PrivacyScanner
         }
 
         static string Name(Permission p) { return p.ToString().ToLowerInvariant(); }
+        /// <summary>For sentences about the act: apps use a microphone, but they capture a screen.</summary>
+        static string Doing(Permission p) { return p == Permission.Screen ? "screen capture" : Name(p); }
 
         bool IsDark
         {

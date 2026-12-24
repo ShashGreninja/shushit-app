@@ -1,54 +1,57 @@
 # What common programs are, and why they'd normally need each permission.
-# file names or package names | kind (see Category in Settings.cs) | what it is | microphone | camera | location
+# file names or package names | kind (see Category in Settings.cs) | what it is | microphone | camera | location | screen
 # Leave a reason empty when there's no obvious one. Only add what you're sure of.
 
 # Browsers
-chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.exe | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. | Calls, voice search and recording on websites. | Video calls and photo uploads on websites. | Maps, weather and "near me" results on websites.
+chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.exe | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. | Calls, voice search and recording on websites. | Video calls and photo uploads on websites. | Maps, weather and "near me" results on websites. | Sharing your screen on websites.
 
 # Pieces that other programs are built from
-CefSharp.BrowserSubprocess.exe | Helper | A small web browser that other programs build in to show pages. On its own the name says little, so judge it by the program it belongs to. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it.
-msedgewebview2.exe | Helper | Microsoft's built-in browser, which many programs use to show pages. Judge it by the program that was open at the time. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it.
-dllhost.exe | Helper | A normal Windows helper that runs parts of other programs. | | | Another program asked through it.
-svchost.exe | Helper | Runs Windows' own background services. | | | Services such as automatic time zone use it.
-netsh.exe | Helper | A Windows tool for viewing and changing network settings. | | | Windows treats listing nearby Wi-Fi networks as using your location.
+CefSharp.BrowserSubprocess.exe | Helper | A small web browser that other programs build in to show pages. On its own the name says little, so judge it by the program it belongs to. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it.
+msedgewebview2.exe | Helper | Microsoft's built-in browser, which many programs use to show pages. Judge it by the program that was open at the time. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it.
+dllhost.exe | Helper | A normal Windows helper that runs parts of other programs. | | | Another program asked through it. |
+svchost.exe | Helper | Runs Windows' own background services. | | | Services such as automatic time zone use it. |
+netsh.exe | Helper | A Windows tool for viewing and changing network settings. | | | Windows treats listing nearby Wi-Fi networks as using your location. |
 
 # Calls and chat
-Discord.exe | Calls | Voice, video and text chat. | Voice chat. | Video calls. |
-Zoom.exe | Calls | Video meetings. | Meetings. | Meetings. |
-ms-teams.exe, MSTeams | Calls | Microsoft Teams, for meetings and chat. | Meetings and calls. | Meetings and calls. | Emergency calling and showing where you work from.
-slack.exe, com.tinyspeck.slackdesktop | Calls | Slack, a work chat app. | Calls and voice clips. | Video calls and clips. |
-WhatsApp.exe, 5319275A.WhatsAppDesktop | Calls | WhatsApp messages and calls. | Calls and voice messages. | Video calls. | Sharing where you are in a chat.
-Telegram.exe | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. |
+Discord.exe | Calls | Voice, video and text chat. | Voice chat. | Video calls. | | Sharing your screen.
+Zoom.exe | Calls | Video meetings. | Meetings. | Meetings. | | Sharing your screen in a meeting.
+ms-teams.exe, MSTeams | Calls | Microsoft Teams, for meetings and chat. | Meetings and calls. | Meetings and calls. | Emergency calling and showing where you work from. | Sharing your screen in a meeting.
+slack.exe, com.tinyspeck.slackdesktop | Calls | Slack, a work chat app. | Calls and voice clips. | Video calls and clips. | | Sharing your screen in a call.
+WhatsApp.exe, 5319275A.WhatsAppDesktop | Calls | WhatsApp messages and calls. | Calls and voice messages. | Video calls. | Sharing where you are in a chat. | Sharing your screen in a call.
+Telegram.exe | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 
 # Recording and dictation
-obs64.exe | Recording | OBS Studio, for recording and streaming your screen. | Recording your voice. | Showing your webcam. |
-Wispr Flow.exe | Recording | Wispr Flow turns your speech into typed text. | Listening while you dictate. | |
-Microsoft.ScreenSketch | Recording | Windows' Snipping Tool, for screenshots and screen recordings. | Recording sound with a screen recording. | |
-Microsoft.WindowsCamera | Recording | Windows' Camera app. | Sound for videos. | Taking photos and videos. | Tagging photos with a place.
-Microsoft.WindowsSoundRecorder | Recording | Windows' Sound Recorder. | Recording sound. | |
+obs64.exe | Recording | OBS Studio, for recording and streaming your screen. | Recording your voice. | Showing your webcam. | | Recording or streaming your screen.
+Wispr Flow.exe | Recording | Wispr Flow turns your speech into typed text. | Listening while you dictate. | | |
+Microsoft.ScreenSketch | Recording | Windows' Snipping Tool, for screenshots and screen recordings. | Recording sound with a screen recording. | | | Taking screenshots and recording your screen.
+Microsoft.WindowsCamera | Recording | Windows' Camera app. | Sound for videos. | Taking photos and videos. | Tagging photos with a place. |
+Microsoft.WindowsSoundRecorder | Recording | Windows' Sound Recorder. | Recording sound. | | |
 
 # Assistants
-OpenAI.Codex | Assistant | OpenAI's desktop app. | Talking instead of typing. | Sharing a photo or video. |
-Claude | Assistant | Anthropic's Claude app. | Talking instead of typing. | Sharing a photo. |
+OpenAI.Codex | Assistant | OpenAI's desktop app. | Talking instead of typing. | Sharing a photo or video. | | Sharing a screenshot with it.
+Claude | Assistant | Anthropic's Claude app. | Talking instead of typing. | Sharing a photo. | |
+mscopilot.exe | Assistant | Microsoft's Copilot assistant. | Talking instead of typing. | | | Showing it your screen, so it can help with what's there.
 
 # Exams and interviews
-SafeExamBrowser.Client.exe, SafeExamBrowser.exe | Exam | Safe Exam Browser, which locks down a PC during online exams. | Exams that record sound. | Exams that watch you through the camera. | Checking the Wi-Fi connection can count as using location.
-HackerRank.exe | Exam | HackerRank's app for coding tests and interviews. | Tests and interviews with sound. | Tests that watch you through the camera. |
+SafeExamBrowser.Client.exe, SafeExamBrowser.exe | Exam | Safe Exam Browser, which locks down a PC during online exams. | Exams that record sound. | Exams that watch you through the camera. | Checking the Wi-Fi connection can count as using location. | Exams that record your screen.
+HackerRank.exe | Exam | HackerRank's app for coding tests and interviews. | Tests and interviews with sound. | Tests that watch you through the camera. | |
 
 # Games and their launchers
-RocketLeague.exe | Game | Rocket League, a game. | Voice chat with other players. | |
-steam.exe, steamwebhelper.exe | Game | Steam, a game store and launcher. | Voice chat. | |
-EpicWebHelper.exe | Game | Shows web pages inside the Epic Games Launcher. | | |
+RocketLeague.exe | Game | Rocket League, a game. | Voice chat with other players. | | |
+steam.exe, steamwebhelper.exe | Game | Steam, a game store and launcher. | Voice chat. | | |
+EpicWebHelper.exe | Game | Shows web pages inside the Epic Games Launcher. | | | |
 
 # Windows itself
-windows.immersivecontrolpanel | Windows | The Windows Settings app. | Testing your microphone. | Previewing your camera. | Showing and testing location settings.
-Microsoft.BingWeather | Windows | Windows' Weather app. | | | Your local forecast.
-MicrosoftWindows.Client.WebExperience | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic.
+windows.immersivecontrolpanel | Windows | The Windows Settings app. | Testing your microphone. | Previewing your camera. | Showing and testing location settings. |
+Microsoft.BingWeather | Windows | Windows' Weather app. | | | Your local forecast. |
+MicrosoftWindows.Client.WebExperience | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic. |
 
 # Other apps
-Microsoft.OutlookForWindows | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | Adding a photo. | Local weather in the calendar.
-Clipchamp.Clipchamp | Recording | Microsoft's video editor. | Recording a voiceover. | Recording yourself. |
-SpotifyAB.SpotifyMusic | Other | Spotify, for music and podcasts. | | |
-Microsoft.Whiteboard | Other | Microsoft's shared drawing board. | | |
-Microsoft.BingNews | Windows | Microsoft's News app. | | | Local news.
-Microsoft.GamingApp | Game | The Xbox app, for finding and starting games. | Voice chat. | |
+Microsoft.OutlookForWindows | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | Adding a photo. | Local weather in the calendar. |
+Clipchamp.Clipchamp | Recording | Microsoft's video editor. | Recording a voiceover. | Recording yourself. | | Recording your screen for a video.
+SpotifyAB.SpotifyMusic | Other | Spotify, for music and podcasts. | | | |
+Microsoft.Whiteboard | Other | Microsoft's shared drawing board. | | | |
+Microsoft.BingNews | Windows | Microsoft's News app. | | | Local news. |
+Microsoft.GamingApp | Game | The Xbox app, for finding and starting games. | Voice chat. | | |
+ONENOTE.EXE | Other | Microsoft OneNote, for taking notes. | Recording sound with your notes. | | | Adding a clipping of your screen to a note.
+Microsoft.XboxGamingOverlay | Recording | Windows' Game Bar, for recording and chatting in games. | Voice chat, and sound for recordings. | | | Recording games and taking screenshots.

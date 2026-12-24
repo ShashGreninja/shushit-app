@@ -28,11 +28,11 @@ namespace PrivacyScanner
         readonly Dictionary<Category, HashSet<Permission>> rules = new Dictionary<Category, HashSet<Permission>>();
         readonly Dictionary<string, AppRule> appRules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
 
-        // What each kind of app is expected to use: m = microphone, c = camera, l = location
+        // What each kind of app is expected to use: m = microphone, c = camera, l = location, s = screen
         static readonly Dictionary<Preset, Dictionary<Category, string>> Presets = new Dictionary<Preset, Dictionary<Category, string>> {
-            { Preset.Relaxed, Table("mcl", "mcl", "mcl", "mcl", "mcl", "m", "mcl", "mcl", "mcl", "") },
-            { Preset.Balanced, Table("mcl", "mc", "mc", "mc", "mc", "m", "mcl", "", "", "") },
-            { Preset.Strict, Table("mc", "mc", "m", "m", "mc", "", "l", "", "", "") } };
+            { Preset.Relaxed, Table("mcls", "mcls", "mcls", "mcls", "mcls", "m", "mcls", "mcls", "mcls", "") },
+            { Preset.Balanced, Table("mcls", "mcs", "mcs", "mc", "mcs", "m", "mcls", "", "", "") },
+            { Preset.Strict, Table("mc", "mc", "ms", "m", "mcs", "", "l", "", "", "") } };
 
         public static readonly string DefaultPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PrivacyScanner", "settings.txt");
 
@@ -103,7 +103,7 @@ namespace PrivacyScanner
         public string ToText()
         {
             var s = new StringBuilder("# Privacy Scanner settings. Safe to delete: the app goes back to its defaults.\r\n");
-            s.AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
+            s.AppendLine("version=2").AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
             foreach (AppRule r in AppRules) s.AppendLine("app=" + Letters(r.Expected) + "|" + r.Id + "|" + r.Name);
@@ -114,7 +114,10 @@ namespace PrivacyScanner
         public static Settings Parse(string text)
         {
             var s = new Settings();
-            foreach (string line in text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#' && l.Contains('=')))
+            List<string> lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#' && l.Contains('=')).ToList();
+            // Before version 2 there was no screen permission, so a missing "s" wasn't a choice
+            bool noScreen = !lines.Any(l => l.StartsWith("version="));
+            foreach (string line in lines)
             {
                 string key = line.Substring(0, line.IndexOf('=')), value = line.Substring(line.IndexOf('=') + 1);
                 bool on;
@@ -126,15 +129,26 @@ namespace PrivacyScanner
                 else if (key == "scanOnOpen" && bool.TryParse(value, out on)) s.ScanOnOpen = on;
                 else if (key == "closeWindowsSettings" && bool.TryParse(value, out on)) s.CloseWindowsSettings = on;
                 else if (key == "preset") { var p = Preset.Balanced; Read(value, ref p); s.Use(p); }
-                else if (key.StartsWith("rule.") && IsName(key.Substring(5), out category)) s.rules[category] = FromLetters(value);
+                else if (key.StartsWith("rule.") && IsName(key.Substring(5), out category)) s.rules[category] = noScreen ? WithScreen(FromLetters(value), category) : FromLetters(value);
                 else if (key == "app")
                 {
                     string[] part = value.Split(new[] { '|' }, 3);
-                    if (part.Length == 3 && part[1].Length > 0 && part[2].Length > 0) s.appRules[Key(part[1])] = new AppRule { Id = part[1], Name = part[2], Expected = FromLetters(part[0]) };
+                    if (part.Length == 3 && part[1].Length > 0 && part[2].Length > 0) 
+                    {
+                        HashSet<Permission> expected = FromLetters(part[0]);
+                        if (noScreen) WithScreen(expected, ProgramInfo.CategoryOf(new AppRow { Id = part[1], IsDesktop = PageParser.IsDesktopId(part[1]) }));
+                        s.appRules[Key(part[1])] = new AppRule { Id = part[1], Name = part[2], Expected = expected };
+                    }
                 }
                 else if (key == "fine") s.AddFine(value);
             }
             return s;
+        }
+
+        static HashSet<Permission> WithScreen(HashSet<Permission> set, Category category)
+        {
+            if (Presets[Preset.Balanced][category].Contains('s')) set.Add(Permission.Screen);
+            return set;
         }
 
         // Version 0.3 saved "This is fine" as "fine=Location C:\...\app.exe"
@@ -167,7 +181,7 @@ namespace PrivacyScanner
 
         static string Letters(HashSet<Permission> set)
         {
-            return (set.Contains(Permission.Microphone) ? "m" : "") + (set.Contains(Permission.Camera) ? "c" : "") + (set.Contains(Permission.Location) ? "l" : "");
+            return (set.Contains(Permission.Microphone) ? "m" : "") + (set.Contains(Permission.Camera) ? "c" : "") + (set.Contains(Permission.Location) ? "l" : "") + (set.Contains(Permission.Screen) ? "s" : "");
         }
 
         static HashSet<Permission> FromLetters(string s)
@@ -176,6 +190,7 @@ namespace PrivacyScanner
             if (s.Contains('m')) set.Add(Permission.Microphone);
             if (s.Contains('c')) set.Add(Permission.Camera);
             if (s.Contains('l')) set.Add(Permission.Location);
+            if (s.Contains('s')) set.Add(Permission.Screen);
             return set;
         }
     }

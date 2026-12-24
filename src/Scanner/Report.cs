@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 namespace PrivacyScanner
 {
-    public enum Permission { Microphone, Camera, Location }
+    public enum Permission { Microphone, Camera, Location, Screen }
 
     /// <summary>One element read from a Settings page.</summary>
     public sealed class PageItem
@@ -54,19 +54,19 @@ namespace PrivacyScanner
         static readonly Regex DesktopId = new Regex(@"^([A-Za-z]:|\\)\\");
         static readonly Regex VersionFolder = new Regex(@"^(app-|v)?\d+(\.\d+)+$", RegexOptions.IgnoreCase);
 
-        public static string SwitchId(Permission p, string scope)
-        {
-            return "SystemSettings_CapabilityAccess_" + p + "_" + scope + Switch;
-        }
+        /// <summary>The ID of a main switch. "page" is Windows' own name for it, which is usually the permission's.</summary>
+        public static string SwitchId(string page, string scope) { return "SystemSettings_CapabilityAccess_" + page + "_" + scope + Switch; }
+        public static string SwitchId(Permission p, string scope) { return SwitchId(p.ToString(), scope); }
 
         public static bool IsApp(PageItem i) { return AppId(i.Id, Item) != null; }
 
-        public static PermissionReport Parse(Permission permission, IList<PageItem> items, CultureInfo culture)
+        public static PermissionReport Parse(Permission permission, IList<PageItem> items, CultureInfo culture, string page = null)
         {
+            page = page ?? permission.ToString();
             var report = new PermissionReport { Permission = permission };
-            bool system = SwitchState(items, SwitchId(permission, "SystemGlobal")) ?? SwitchState(items, "DialogToggle") ?? false;
-            report.AppsAllowed = system && (SwitchState(items, SwitchId(permission, "UserGlobal")) ?? false);
-            report.DesktopAllowed = report.AppsAllowed && (SwitchState(items, SwitchId(permission, "ClassicGlobal")) ?? false);
+            bool system = SwitchState(items, SwitchId(page, "SystemGlobal")) ?? SwitchState(items, "DialogToggle") ?? false;
+            report.AppsAllowed = system && (SwitchState(items, SwitchId(page, "UserGlobal")) ?? false);
+            report.DesktopAllowed = report.AppsAllowed && (SwitchState(items, SwitchId(page, "ClassicGlobal")) ?? false);
 
             var found = new Dictionary<string, AppUse>(StringComparer.OrdinalIgnoreCase);
             foreach (PageItem item in items)

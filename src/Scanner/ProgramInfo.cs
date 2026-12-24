@@ -44,11 +44,12 @@ namespace PrivacyScanner
             foreach (string line in text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#'))
             {
                 string[] part = line.Split('|').Select(p => p.Trim()).ToArray();
-                if (part.Length != 6) throw new FormatException("KnownApps.txt needs 6 parts: " + line);
+                if (part.Length != 7) throw new FormatException("KnownApps.txt needs 7 parts: " + line);
                 var app = new KnownApp { Category = (Category)Enum.Parse(typeof(Category), part[1]), What = part[2] };
                 if (part[3].Length > 0) app.Reasons[Permission.Microphone] = part[3];
                 if (part[4].Length > 0) app.Reasons[Permission.Camera] = part[4];
                 if (part[5].Length > 0) app.Reasons[Permission.Location] = part[5];
+                if (part[6].Length > 0) app.Reasons[Permission.Screen] = part[6];
                 foreach (string name in part[0].Split(',')) apps.Add(name.Trim(), app);
             }
             return apps;

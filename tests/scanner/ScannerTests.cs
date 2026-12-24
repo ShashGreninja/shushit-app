@@ -242,6 +242,40 @@ static class ScannerTests
         Check("an old This is fine becomes an app rule", "COM Surrogate", old.AppRules.Single().Name);
         Check("that expects what was fine", true, old.AppRules.Single().Expected.Contains(Permission.Location));
 
+        // Screen capture has two pages, and Windows has its own name for each
+        Func<string, bool, List<PageItem>> capture = (name, on) => new List<PageItem> {
+            new PageItem(PageParser.SwitchId(name, "SystemGlobal"), "access", true), new PageItem(PageParser.SwitchId(name, "UserGlobal"), "apps", on), new PageItem(PageParser.SwitchId(name, "ClassicGlobal"), "desktop", true) };
+        var border = capture("GraphicsCaptureWithoutBorder", true);
+        AddStore(border, "Contoso.Snip_8wekyb3d8bbwe", "Snip", true, Used("24-12-2026", "10:00:00"));
+        AddStore(border, "Contoso.Chat_1a2b3c4d5e6f7", "Chat", false, Used("07-12-2026", "03:32:23"));
+        AddDesktop(border, @"C:\Apps\notes.exe", "Notes", Used("30-11-2026", "20:07:29"));
+        var silent = capture("GraphicsCaptureProgrammatic", false);
+        AddStore(silent, "Contoso.Snip_8wekyb3d8bbwe", "Snip", false, null);
+        AddStore(silent, "Contoso.Chat_1a2b3c4d5e6f7", "Chat", false, Used("08-12-2026", "09:00:00"));
+        PermissionReport one = PageParser.Parse(Permission.Screen, border, India, "GraphicsCaptureWithoutBorder"), two = PageParser.Parse(Permission.Screen, silent, India, "GraphicsCaptureProgrammatic");
+        Check("a page is read by its own name", true, one.AppsAllowed);
+        Check("and its switch is its own", false, two.AppsAllowed);
+        foreach (var order in new[] { new[] { one, two }, new[] { two, one } })
+        {
+            List<AppRow> joined = AppTable.Build(order, new PastUse[0], id => id);
+            Check("both pages share one row per app", 3, joined.Count);
+            Check("the newest use wins", new DateTime(2026, 12, 8, 9, 0, 0), joined.Single(x => x.Name == "Chat").Uses[Permission.Screen].Last);
+            Check("a page with no use doesn't hide one", new DateTime(2026, 12, 24, 10, 0, 0), joined.Single(x => x.Name == "Snip").Uses[Permission.Screen].Last);
+            Check("access through either page is access", true, joined.Single(x => x.Name == "Snip").Uses[Permission.Screen].On);
+            Check("off on both is off", false, joined.Single(x => x.Name == "Chat").Uses[Permission.Screen].On);
+        }
+        Check("a missing permission is noticed", false, OlderRecords.Exists("NoSuchPermission"));
+
+        // Choices saved before there was a screen permission
+        Settings before = Settings.Parse("preset=Custom\nrule.Calls=m\nrule.Game=mc\napp=m|C:\\Apps\\zoom.exe|Zoom\napp=l|C:\\Apps\\mystery.exe|Mystery");
+        Check("an old custom rule keeps its choices", false, before.Expects(Category.Calls, Permission.Camera));
+        Check("and gets the usual one for the screen", true, before.Expects(Category.Calls, Permission.Screen));
+        Check("which is not to expect it from games", false, before.Expects(Category.Game, Permission.Screen));
+        Check("old app rules follow their kind", true, before.RuleFor(@"C:\Apps\zoom.exe").Expected.Contains(Permission.Screen));
+        Check("unless it is unknown", false, before.RuleFor(@"C:\Apps\mystery.exe").Expected.Contains(Permission.Screen));
+        before.Expect(Category.Calls, Permission.Screen, false);
+        Check("turning it off is remembered", false, Settings.Parse(before.ToText()).Expects(Category.Calls, Permission.Screen));
+        Check("an old preset stays that preset", Preset.Strict, Settings.Parse("preset=Strict").Preset);
         // Clues
         Check("log sources become names", "Windows Backup, Legion Space", string.Join(", ", Clues.Name(new[] { "Microsoft-Windows-CloudStore", "LegionSpace", "Microsoft-Windows-CloudRestoreLauncher", "Microsoft-Windows-Bits-Client", "Microsoft-Windows-Something", "BTHUSB", "Intel-SST-OED" })));
         Check("nothing useful gives nothing", 0, Clues.Name(new[] { "Microsoft-Windows-Kernel-General", "" }).Count);

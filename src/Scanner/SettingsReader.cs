@@ -17,17 +17,28 @@ namespace PrivacyScanner
     public sealed class SettingsOpenException : Exception { }
 
     /// <summary>
-    /// Reads the camera, microphone and location pages of Windows Settings while they are off-screen.
+    /// Reads the microphone, camera, location and screen capture pages of Windows Settings while they are off-screen.
     /// Windows no longer keeps usage times anywhere else a normal app can read. Presses nothing.
     /// </summary>
     public static class SettingsReader
     {
-        static readonly Dictionary<Permission, string> Pages = new Dictionary<Permission, string> {
-            { Permission.Microphone, "ms-settings:privacy-microphone" },
-            { Permission.Camera, "ms-settings:privacy-webcam" },
-            { Permission.Location, "ms-settings:privacy-location" } };
+        sealed class SettingsPage
+        {
+            public Permission Permission;
+            /// <summary>What Windows calls the page in its IDs and in the registry.</summary>
+            public string Name;
+            public string Address;
+        }
 
-        public static string PageFor(Permission p) { return Pages[p]; }
+        // Screen capture has two pages: capturing without asking, and capturing without the border Windows draws as a warning
+        static readonly SettingsPage[] Pages = {
+            new SettingsPage { Permission = Permission.Microphone, Name = "Microphone", Address = "ms-settings:privacy-microphone" },
+            new SettingsPage { Permission = Permission.Camera, Name = "Camera", Address = "ms-settings:privacy-webcam" },
+            new SettingsPage { Permission = Permission.Location, Name = "Location", Address = "ms-settings:privacy-location" },
+            new SettingsPage { Permission = Permission.Screen, Name = "GraphicsCaptureWithoutBorder", Address = "ms-settings:privacy-graphicscapturewithoutborder" },
+            new SettingsPage { Permission = Permission.Screen, Name = "GraphicsCaptureProgrammatic", Address = "ms-settings:privacy-graphicscaptureprogrammatic" } };
+
+        public static string PageFor(Permission p) { return Pages.First(x => x.Permission == p).Address; }
 
         public static List<PermissionReport> ReadAll(bool closeIfOpen, Action<Permission> onStart)
         {
@@ -39,19 +50,28 @@ namespace PrivacyScanner
             }
             var reports = new List<PermissionReport>();
             using (var settings = new HiddenSettings())
-                foreach (Permission p in Pages.Keys)
+            {
+                Permission? started = null;
+                foreach (SettingsPage page in Pages)
                 {
-                    if (onStart != null) onStart(p);
-                    reports.Add(PageParser.Parse(p, ReadPage(settings, p), CultureInfo.CurrentCulture));
+                    // Older versions of Windows don't have the screen capture pages. The rest of the scan is still worth having.
+                    bool optional = page.Permission == Permission.Screen;
+                    if (optional && !OlderRecords.Exists(page.Name)) continue;
+                    if (onStart != null && started != page.Permission) onStart(page.Permission);
+                    started = page.Permission;
+                    List<PageItem> items = ReadPage(settings, page, optional ? 1 : 2);
+                    if (items != null) reports.Add(PageParser.Parse(page.Permission, items, CultureInfo.CurrentCulture, page.Name));
+                    else if (!optional) throw new ScanException("Windows Settings didn't load its " + page.Name.ToLowerInvariant() + " page. Try scanning again.");
                 }
+            }
             return reports;
         }
 
-        static List<PageItem> ReadPage(HiddenSettings settings, Permission p)
+        static List<PageItem> ReadPage(HiddenSettings settings, SettingsPage page, int attempts)
         {
-            for (int attempt = 0; attempt < 2; attempt++)
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                Process.Start(new ProcessStartInfo(Pages[p]) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(page.Address) { UseShellExecute = true });
                 var clock = Stopwatch.StartNew();
                 int last = -1, same = 0;
                 while (clock.Elapsed.TotalSeconds < 10)
@@ -59,14 +79,14 @@ namespace PrivacyScanner
                     Thread.Sleep(250);
                     List<PageItem> items = TryRead(settings.Window);
                     // The list fills in gradually, so wait until it stops growing
-                    bool rightPage = items.Any(i => i.Id == PageParser.SwitchId(p, "SystemGlobal"));
+                    bool rightPage = items.Any(i => i.Id == PageParser.SwitchId(page.Name, "SystemGlobal"));
                     int apps = rightPage ? items.Count(PageParser.IsApp) : -1;
                     same = rightPage && apps == last ? same + 1 : 0;
                     last = apps;
                     if (same >= 3) return items;
                 }
             }
-            throw new ScanException("Windows Settings didn't load its " + p.ToString().ToLowerInvariant() + " page. Try scanning again.");
+            return null;
         }
 
         static List<PageItem> TryRead(IntPtr window)

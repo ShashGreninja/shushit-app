@@ -40,7 +40,7 @@ namespace PrivacyScanner
         public DateTime When;
     }
 
-    /// <summary>Joins the three Settings pages and Windows' older records into one row per app.</summary>
+    /// <summary>Joins the Settings pages and Windows' older records into one row per app.</summary>
     public static class AppTable
     {
         public static List<AppRow> Build(IEnumerable<PermissionReport> reports, IEnumerable<PastUse> older, Func<string, string> nameOf)
@@ -51,7 +51,9 @@ namespace PrivacyScanner
                 foreach (AppUse app in report.Apps)
                 {
                     AppRow row = RowFor(rows, app.Id, app.IsDesktop, app.Name);
-                    row.Uses[report.Permission] = new Use { Last = app.LastUsed, Text = app.LastUsed == null ? app.LastUsedText : null, On = app.IsDesktop ? report.DesktopAllowed : app.On };
+                    var use = new Use { Last = app.LastUsed, Text = app.LastUsed == null ? app.LastUsedText : null, On = app.IsDesktop ? report.DesktopAllowed : app.On };
+                    Use other;
+                    row.Uses[report.Permission] = row.Uses.TryGetValue(report.Permission, out other) ? Join(use, other) : use;
                     KeepNewestPath(newestPath, row, app.Id, app.LastUsed ?? DateTime.MinValue);
                 }
             foreach (PastUse past in older)
@@ -65,6 +67,13 @@ namespace PrivacyScanner
                 KeepNewestPath(newestPath, row, past.Id, past.When);
             }
             return rows.Values.OrderByDescending(r => r.Newest).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        /// <summary>One permission can have two pages. The newest use counts, and access through either one is access.</summary>
+        static Use Join(Use a, Use b)
+        {
+            Use newest = a.Text != null || (b.Text == null && (a.Last ?? DateTime.MinValue) >= (b.Last ?? DateTime.MinValue)) ? a : b;
+            return new Use { Last = newest.Last, Text = newest.Text, On = a.On == true || b.On == true ? true : a.On ?? b.On };
         }
 
         public static DateTime Cutoff(Period period, DateTime now)
@@ -113,13 +122,22 @@ namespace PrivacyScanner
         {
             var found = new List<PastUse>();
             foreach (RegistryKey hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-                foreach (Permission p in Enum.GetValues(typeof(Permission)))
+                foreach (var name in Names)
                 {
-                    string root = Store + (p == Permission.Camera ? "webcam" : p.ToString().ToLowerInvariant());
-                    Read(hive, root, p, found);
-                    Read(hive, root + @"\NonPackaged", p, found);
+                    Read(hive, Store + name.Key, name.Value, found);
+                    Read(hive, Store + name.Key + @"\NonPackaged", name.Value, found);
                 }
             return found;
+        }
+
+        static readonly Dictionary<string, Permission> Names = new Dictionary<string, Permission> {
+            { "microphone", Permission.Microphone }, { "webcam", Permission.Camera }, { "location", Permission.Location },
+            { "graphicsCaptureWithoutBorder", Permission.Screen }, { "graphicsCaptureProgrammatic", Permission.Screen } };
+
+        /// <summary>Whether this version of Windows knows a permission at all.</summary>
+        public static bool Exists(string name)
+        {
+            using (RegistryKey key = Registry.LocalMachine.OpenSubKey(Store + name)) return key != null;
         }
 
         static void Read(RegistryKey hive, string path, Permission permission, List<PastUse> found)
