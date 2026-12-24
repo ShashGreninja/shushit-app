@@ -14,6 +14,8 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 
 **Why it could win:** each half already exists. Brave and free extensions handle cookie banners, and O&O ShutUp10 handles Windows permissions. The bet is that one simple product covering both, for people who will not switch browsers or study settings, is worth having. The research for this spec was not exhaustive, so treat the gap as a hypothesis.
 
+**Against antivirus apps:** they are ahead on blocking. [Kaspersky](https://support.kaspersky.com/us/kaspersky-for-windows/82474) and [Bitdefender](https://www.bitdefender.com/consumer/support/answer/2028/) can stop an app reaching the webcam as it happens, and [ESET](https://www.eset.com/us/home/protection-plans/learn-more-about-privacy-protection/) alerts on the webcam and microphone. So never sell this as "tells you who used your camera". They ask whether a program is trusted. We ask whether a trusted program needs what it takes, which is where most everyday data collection happens. We also show the history, cover location and screen, and will answer cookie banners. This comes from their public pages, not from testing them.
+
 ## 2. Decisions
 
 | Topic | Decision |
@@ -343,9 +345,9 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 **If the rest of test 1 fails,** the app becomes a guide that opens the right Settings page, and "never think about it again" is no longer true for app permissions. Reconsider the product before continuing.
 
 ### Phase 1: Free scanner
-A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
+A read-only tool showing which apps can use, and recently used, the camera, mic, location and screen. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
 
-**Status:** sixth version built on 2026-12-24 in `src/Scanner`.
+**Status:** seventh version built on 2026-12-24 in `src/Scanner`.
 
 - **Pages:** Overview, Apps, Rules and Settings. Overview is a dark dashboard of cards and charts; Apps is one table, filtered by permission, with a panel at the side for one app's details. Dark is the default, and light is a setting.
 - **One set of sizes:** four text sizes (12, 14, 20 and 34), one font (Outfit), and the same card corners, padding and gaps on every page. They live in `Pieces.cs` and `MainWindow.xaml`, so new pages should be built from those parts.
@@ -355,7 +357,9 @@ A read-only tool showing which apps can use, and recently used, the camera, mic 
 - **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". The rules look only at the kind of app and the permission, never at behaviour, and the presets are our own judgement rather than data. Every rule can be changed. Any app can also get its own rules, which win over its kind and survive a change of preset; "This is fine" makes one. The "?" names the rule behind each flag. Rules never block anything in the scanner, and the page says so.
 - **Who asked, for shared helpers like COM Surrogate:** shown only for programs marked `Helper` in `KnownApps.txt`. Windows doesn't record it, and the parent process is always a Windows service. The "?" shows what else Windows logged within three seconds, as a clue rather than proof. On the test PC, Windows Backup finished in the same second as COM Surrogate's location use. The full app could do better by watching live, when the helper's command line names the component it is running.
 
-- **One list:** a row per app, with its latest microphone, camera and location use.
+- **Screen capture:** read from two Settings pages, one for capturing without asking and one for capturing without the coloured border Windows draws as a warning. On the test PC only the second had any uses. Older ways of capturing leave no record, so the app says the list can have gaps. Where Windows has no such page, it says "Not available" and never shows zero.
+- **What to add next:** website permissions, then apps that start with Windows. Leave out contacts, calendar, email and files: desktop programs can usually reach them without asking and nothing is logged, so any number would be false comfort. Only add a permission the scanner can report truthfully.
+- **One list:** a row per app, with its latest microphone, camera, location and screen use.
 - **Periods:** 7 days (the default), 30 days, 1 year and all time. Windows only gives each app's *latest* use, so one scan covers every period and switching is instant. Older uses come from the out-of-date registry records in section 3; on the test PC they reach back to July 2026.
 - **"?" on each app:** says what it is, who made it and why it might need the permission. It works offline from the file's own details and `KnownApps.txt`.
 - **Web search:** a button opens the browser with only the file name and maker, never the folder, which can contain the user's name.

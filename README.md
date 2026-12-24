@@ -2,7 +2,7 @@
 
 A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
 
-The first piece is a free scanner. It shows which apps have used your mic, camera and location, and when. It only reads and never changes anything. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
+The first piece is a free scanner. It shows which apps have used your mic, camera and location or captured your screen, and when. It only reads and never changes anything. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
 
 
 - `.plans/privacy-autopilot-spec.md` is the product spec.
@@ -19,6 +19,8 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1
 That runs the tests and leaves `PrivacyScanner.exe` in `bin/`. It uses the C# compiler that comes with Windows, so there's nothing to install.
 
 A scan opens Windows Settings off-screen to read it, closing it first if you have it open, so hold off typing until it's done.
+
+Windows logs only some kinds of screen capture, so that list can have gaps. Older versions of Windows don't log any, and the scanner says so.
 
 Your choices are kept in `%APPDATA%\PrivacyScanner\settings.txt`. Run it with `--settings some-file.txt` to try things without touching them.
 
