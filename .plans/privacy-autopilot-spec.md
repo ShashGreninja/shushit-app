@@ -61,6 +61,17 @@ These limits shape the product and its marketing.
 
 The records are in `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore`. This is one PC on one build.
 
+**Those usage records are out of date.** Found 2026-12-24 while building the scanner: on this PC, Windows stopped updating them on 18 October 2026. The history moved to a database that only the system account can read. [One developer reports](https://github.com/ClementG91/winsight/pull/203) the same on builds 26200 and 26300 after an October update; no Microsoft source was found.
+
+| Need | Where to get it |
+|---|---|
+| Past use, for the scanner | The Settings pages. They show every app's ID, switch and last use, without administrator rights |
+| Live mic use, for alerts | Windows audio sessions **[Unverified here]** |
+| Live camera use, for alerts | The Media Foundation sensor activity monitor **[Unverified here]** |
+| Live location use, for alerts | **No source found yet** |
+
+On this build, the Settings page also says every app can get an *approximate* location, and that the switches only control the precise one. Never tell users that "off" hides their location completely.
+
 **Changing a permission, tested 2026-12-24.** Target: Snipping Tool's microphone access, without administrator rights. After each change, Windows itself was asked whether the app had access.
 
 | Method | Stored value | Windows' answer |
@@ -124,7 +135,8 @@ Design consequences:
 - Always close the hidden window, including after a failure. A leftover one made the next normal opening of Settings appear off-screen.
 - For "Fix all", which the user starts, show Settings or a clear "working" screen. Hiding is unnecessary there.
 - **Unexplained side effect:** during the tests, Xbox Game Bar's stored camera entry went from "Prompt" to blank, although no test targeted it. The tests had opened the Camera page, but the cause was not established. Compare every app's permissions before and after each change, not only the one being changed.
-- Never move or reuse a Settings window the user is actively using. Wait, or restore it exactly.
+- Never move or reuse a Settings window the user has open, including a minimised one. Wait until it is closed.
+- Put the hidden window back in its original place before closing it. Otherwise Windows remembers the wrong position; this was found and fixed in the scanner.
 - Hidden windows that operate Settings may look suspicious to security software. Disclose this behaviour plainly in the app and source.
 - Not yet tested: other apps, camera and location, other PCs and Windows versions, and changing many apps in a row.
 
@@ -173,6 +185,8 @@ The Strict row for accept-or-pay walls departs from the general decision, becaus
 - Offers **Allow this time**, **Always allow** and **Keep blocked**. With no answer, it stays blocked.
 - One prompt per app and permission per session.
 - Detecting a blocked attempt by a Store app is **[Unverified]**. If it cannot be done, the tray menu offers "Something not working?" with recent blocks and one-click undo.
+
+When a switched-off permission comes back on, always-on enforcement waits for a pause in use. Until then, show "This app got microphone access back" with a **Fix now** button, which makes the change straight away.
 
 ### 4.4 Alerts for desktop programs
 Example: "Notepad Helper started using your microphone. We don't expect that from this kind of app."
@@ -232,8 +246,8 @@ Each app gets a category from a signed list shipped with the product. A match us
 
 ```
 Windows app (tray + dashboard)
- |- Scanner       reads permission records
- |- Watcher       notices camera, mic and location use
+ |- Scanner       reads the Settings pages
+ |- Watcher       notices live camera and mic use (location: no source yet)
  |- Rules engine  decides and records why
  |- Enforcer      applies and undoes changes
  |- Local store   settings, history, undo log
@@ -321,7 +335,7 @@ Each phase must earn the next one.
 ### Phase 0: Technical tests
 Answer these with throwaway code, on normal home PCs running both the current public Windows release and a preview build:
 1. Can the app reliably change a Store app's permission, and does Windows keep the change? **Partly answered:** yes through the Settings page, no through the registry (section 3). **The proposed pass mark, 99 of 100 hidden changes confirmed by Windows, was met on one PC with 100 of 100,** using idle-time changes and retries. Still to test: a locked PC, a user returning mid-change, many different apps in a row, surviving a reboot, and the current public Windows release.
-2. Can it notice camera, mic and location use within about two seconds?
+2. Can it notice camera, mic and location use within about two seconds? The old registry records can no longer answer this; use the live sources in section 3.
 3. Can it detect that a Store app was blocked?
 4. Do Chrome, Edge, Brave, Opera and Firefox obey policies on a home PC, and what does the user see?
 5. How many cookie banners do the existing open rules handle, across 100 popular sites in the target countries?
@@ -330,6 +344,8 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 
 ### Phase 1: Free scanner
 A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
+
+**Status:** first version built on 2026-12-24 in `src/Scanner`. Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, an icon, a name, and a way to send feedback.
 
 Because there are no analytics, measure with downloads, voluntary feedback, an optional email list and 10 to 15 user conversations.
 
