@@ -1,0 +1,6 @@
+﻿Started 2026-12-24T16:30:38
+1 before change            stored=Allow windows=Allowed
+2 after switch off         stored=Deny windows=DeniedByUser after=142ms
+3 after app restart        stored=Deny windows=DeniedByUser
+4 after switch back on     stored=Allow windows=Allowed after=143ms
+FINISHED
