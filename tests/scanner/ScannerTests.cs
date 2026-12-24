@@ -52,6 +52,56 @@ static class ScannerTests
             new PageItem(PageParser.SwitchId(p, "ClassicGlobal"), "desktop", desktop) };
     }
 
+    static AppRow App(string name, Category kind, Permission p, DateTime? last)
+    {
+        var app = new AppRow { Id = name, Name = name, Category = kind };
+        app.Uses[p] = new Use { Last = last, Text = last == null ? "Currently in use" : null };
+        return app;
+    }
+
+    static void ChartNumbers()
+    {
+        var now = new DateTime(2026, 12, 24, 18, 30, 0); // a Thursday
+        DateTime week = AppTable.Cutoff(Period.Week, now);
+        var rows = new List<AppRow> {
+            App("A", Category.Browser, Permission.Microphone, now.AddMinutes(-10)),
+            App("B", Category.Browser, Permission.Camera, new DateTime(2026, 12, 20, 2, 0, 0)),
+            App("C", Category.Unknown, Permission.Location, new DateTime(2026, 12, 17, 19, 0, 0)),
+            App("Too old", Category.Game, Permission.Microphone, new DateTime(2026, 12, 17, 18, 0, 0)),
+            App("Now", Category.Calls, Permission.Microphone, null) };
+        List<LastUse> uses = Insights.Uses(rows, week, now);
+        Check("uses in the week", "Now, microphone|A, microphone|B, camera|C, location", string.Join("|", uses));
+        Check("nothing used", 0, Insights.Uses(new AppRow[0], week, now).Count);
+
+        List<Bucket> days = Insights.Timeline(uses, week, now);
+        Check("a week shows every day it touches", "1,0,0,1,0,0,0,2", string.Join(",", days.Select(b => b.Uses.Count)));
+        Check("days start at midnight", new DateTime(2026, 12, 17), days[0].Start);
+        List<LastUse> all = Insights.Uses(rows.Concat(new[] { App("Old", Category.Game, Permission.Camera, new DateTime(2026, 7, 15)) }), DateTime.MinValue, now);
+        List<Bucket> months = Insights.Timeline(all, DateTime.MinValue, now);
+        Check("a long stretch goes by month from the oldest record", "1,0,0,0,0,5", string.Join(",", months.Select(b => b.Uses.Count)));
+        Check("a long stretch with only recent uses stays in days", false, Insights.Timeline(uses, DateTime.MinValue, now)[0].IsMonth);
+        Check("no use still draws a week, as many days as the week view", 8, Insights.Timeline(new List<LastUse>(), DateTime.MinValue, now).Count);
+        Check("a month with nothing used", 31, Insights.Timeline(new List<LastUse>(), AppTable.Cutoff(Period.Month, now), now).Count);
+
+        List<LastUse>[,] cells = Insights.Week(uses, DayOfWeek.Monday);
+        Check("Thursday evening", 3, cells[6, 3].Count);
+        Check("Sunday night comes last in a week from Monday", 1, cells[0, 6].Count);
+        Check("Sunday comes first in a week from Sunday", 1, Insights.Week(uses, DayOfWeek.Sunday)[0, 0].Count);
+        Check("every use has one cell", uses.Count, cells.Cast<List<LastUse>>().Sum(c => c.Count));
+
+        Check("day, evening, night", "0,3,1", string.Join(",", Insights.DayParts(uses)));
+        Check("percentages add up", "34,33,33", string.Join(",", Insights.Percentages(new[] { 1, 1, 1 })));
+        Check("percentages of nothing", "0,0", string.Join(",", Insights.Percentages(new[] { 0, 0 })));
+
+        Check("kinds, unrecognised last", "Browser 2,Calls 1,Game 1,Unknown 1", string.Join(",", Insights.Kinds(rows, 5).Select(k => k.Key + " " + k.Value)));
+        Check("small kinds are joined", "Browser 2, 2,Unknown 1", string.Join(",", Insights.Kinds(rows, 3).Select(k => k.Key + " " + k.Value)));
+
+        Check("the new look is dark to start with", Theme.Dark, new Settings().Theme);
+        Check("an old default follows the new look", Theme.Dark, Settings.Parse("theme=Windows").Theme);
+        Check("an old choice is kept", Theme.Light, Settings.Parse("theme=Light").Theme);
+        Check("following Windows can be chosen", Theme.Windows, Settings.Parse("look=Windows").Theme);
+    }
+
     static int Main(string[] args)
     {
         if (args.Contains("--live")) return Live();
@@ -208,6 +258,7 @@ static class ScannerTests
         ProgramDetails notepad = ProgramInfo.Describe(new AppRow { Name = "x", IsDesktop = true, Id = windows + @"\System32\dllhost.exe" });
         Check("Windows files are credited to Microsoft", true, notepad.MadeBy.StartsWith("Microsoft"));
 
+        ChartNumbers();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
     }

@@ -12,7 +12,7 @@ $null = New-Item -ItemType Directory -Force $out
 $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.dll' |
     ForEach-Object { "/r:$(Join-Path $fw $_)" }
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
-$logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
+$logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
 
 & $csc @common /target:exe "/out:$out\ScannerTests.exe" $logic "$PSScriptRoot\tests\scanner\ScannerTests.cs"
 if ($LASTEXITCODE) { throw 'The tests did not compile' }
@@ -20,7 +20,18 @@ if ($LASTEXITCODE) { throw 'The tests did not compile' }
 if ($LASTEXITCODE) { throw 'Tests failed' }
 
 if (Test-Path "$src\App.cs") {
-    & $csc @common /target:winexe "/out:$out\PrivacyScanner.exe" "/res:$src\MainWindow.xaml,MainWindow.xaml" $logic "$src\AppIcon.cs" "$src\App.cs" "$src\Pages.cs"
+    # Colours and styles share one list of names, and a clash only shows up as a crash
+    $colours = [regex]::Matches([IO.File]::ReadAllText("$src\App.cs"), '(?:Color|Gradient)\("(\w+)"') | ForEach-Object { $_.Groups[1].Value }
+    $clash = [regex]::Matches([IO.File]::ReadAllText("$src\MainWindow.xaml"), 'x:Key="(\w+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $colours -contains $_ }
+    if ($clash) { throw "Both a colour and a style: $clash" }
+    # WPF only loads fonts from a resource with this name
+    $fonts = "$out\PrivacyScanner.g.resources"
+    $writer = New-Object System.Resources.ResourceWriter $fonts
+    foreach ($f in Get-ChildItem "$src\fonts\*.ttf") { $writer.AddResource("fonts/$($f.Name.ToLower())", (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($f.FullName)))) }
+    $writer.AddResource('app.ico', (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes("$src\app.ico"))))
+    $writer.Close()
+    & $csc @common /target:winexe "/out:$out\PrivacyScanner.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,PrivacyScanner.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs"
+    Remove-Item $fonts
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
     "Built $out\PrivacyScanner.exe ($([Math]::Round((Get-Item "$out\PrivacyScanner.exe").Length / 1KB)) KB)"
 }

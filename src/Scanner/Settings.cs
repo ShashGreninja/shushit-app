@@ -23,7 +23,7 @@ namespace PrivacyScanner
     public sealed class Settings
     {
         public Period Period = Period.Week;
-        public Theme Theme = Theme.Windows;
+        public Theme Theme = Theme.Dark;
         public bool ScanOnOpen = true, CloseWindowsSettings = true;
         readonly Dictionary<Category, HashSet<Permission>> rules = new Dictionary<Category, HashSet<Permission>>();
         readonly Dictionary<string, AppRule> appRules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
@@ -103,7 +103,7 @@ namespace PrivacyScanner
         public string ToText()
         {
             var s = new StringBuilder("# Privacy Scanner settings. Safe to delete: the app goes back to its defaults.\r\n");
-            s.AppendLine("period=" + Period).AppendLine("theme=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
+            s.AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
             foreach (AppRule r in AppRules) s.AppendLine("app=" + Letters(r.Expected) + "|" + r.Id + "|" + r.Name);
@@ -120,7 +120,9 @@ namespace PrivacyScanner
                 bool on;
                 Category category;
                 if (key == "period") Read(value, ref s.Period);
-                else if (key == "theme") Read(value, ref s.Theme);
+                else if (key == "look") Read(value, ref s.Theme);
+                // Up to version 0.5, "Windows" was only the default. Light and Dark were real choices.
+                else if (key == "theme" && value != "Windows") Read(value, ref s.Theme);
                 else if (key == "scanOnOpen" && bool.TryParse(value, out on)) s.ScanOnOpen = on;
                 else if (key == "closeWindowsSettings" && bool.TryParse(value, out on)) s.CloseWindowsSettings = on;
                 else if (key == "preset") { var p = Preset.Balanced; Read(value, ref p); s.Use(p); }

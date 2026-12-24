@@ -15,7 +15,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Privacy Scanner")]
-[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
 
 namespace PrivacyScanner
 {
@@ -23,7 +23,7 @@ namespace PrivacyScanner
     sealed partial class MainWindow
     {
         static readonly Permission[] Permissions = { Permission.Microphone, Permission.Camera, Permission.Location };
-        enum PageName { Overview, Apps, Microphone, Camera, Location, Rules, Settings }
+        enum PageName { Overview, Apps, Rules, Settings }
 
         sealed class ScanResult
         {
@@ -34,11 +34,11 @@ namespace PrivacyScanner
 
         readonly Window window;
         readonly TextBlock status;
-        readonly StackPanel head, page;
-        readonly Grid stage;
-        readonly FrameworkElement body;
+        readonly TextBlock pageTitle;
+        readonly StackPanel page;
+        readonly Grid stage, root;
         readonly Image ghost;
-        readonly Border details;
+        readonly Border details, periods;
         readonly ScrollViewer scroller;
         readonly ProgressBar progress;
         readonly Button scan;
@@ -67,17 +67,22 @@ namespace PrivacyScanner
             period = settings.Period;
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
                 window = (Window)XamlReader.Load(xaml);
+            window.FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./fonts/#Outfit, Segoe UI");
+            Get<Image>("Logo").Source = BitmapDecoder.Create(Application.GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.First(f => f.PixelWidth == 64);
+            root = Get<Grid>("Root");
             status = Get<TextBlock>("Status");
-            head = Get<StackPanel>("Head");
+            pageTitle = Get<TextBlock>("PageTitle");
+            periods = Get<Border>("Periods");
             page = Get<StackPanel>("Page");
             stage = Get<Grid>("Stage");
-            body = Get<FrameworkElement>("Body");
             ghost = Get<Image>("Ghost");
             details = Get<Border>("Details");
             scroller = Get<ScrollViewer>("Scroller");
             progress = Get<ProgressBar>("Progress");
             scan = Get<Button>("Scan");
             BuildNav(Get<StackPanel>("Nav"));
+            BuildWindowButtons(Get<StackPanel>("WindowButtons"));
+            scroller.SizeChanged += delegate { FitOverview(); };
             scan.Click += delegate { Scan(settings.CloseWindowsSettings); };
             window.SourceInitialized += delegate { ApplyTheme(); };
             UserPreferenceChangedEventHandler themeChanged = delegate { window.Dispatcher.BeginInvoke(new Action(ApplyTheme)); };
@@ -91,9 +96,10 @@ namespace PrivacyScanner
 
         T Get<T>(string name) where T : class { return (T)window.FindName(name); }
 
-        void GoTo(PageName target, bool flagged = false)
+        void GoTo(PageName target, bool flagged = false, Permission? permission = null)
         {
             goingToFlagged = flagged;
+            goingTo = permission;
             if (nav[target].IsChecked == true) Arrive(target); else nav[target].IsChecked = true;
         }
 
@@ -101,6 +107,8 @@ namespace PrivacyScanner
         {
             current = target;
             onlyFlagged = goingToFlagged;
+            only = goingTo;
+            goingTo = null;
             goingToFlagged = picking = false;
             CloseDetails();
             Show(true);
@@ -110,21 +118,23 @@ namespace PrivacyScanner
         void Show(bool moving = false)
         {
             Photograph();
-            head.Children.Clear();
             page.Children.Clear();
+            overview = null;
             openRow = null;
             scroller.ScrollToTop();
             bool results = current != PageName.Rules && current != PageName.Settings;
             // Pages with results show their own, larger bar during a scan
             progress.Visibility = scanning && !results ? Visibility.Visible : Visibility.Collapsed;
+            status.Visibility = scanning && results ? Visibility.Collapsed : Visibility.Visible;
             UpdateNav();
             if (current == PageName.Overview) ShowOverview();
             else if (current == PageName.Rules) ShowRules();
             else if (current == PageName.Settings) ShowSettings();
             else ShowApps();
             // Starts once the old page is mostly gone, so their text never overlaps
-            Animate(body, UIElement.OpacityProperty, 0, 1, 180, null, 60);
+            Animate(scroller, UIElement.OpacityProperty, 0, 1, 180, null, 60);
             if (moving) Animate(page.RenderTransform, TranslateTransform.YProperty, 14, 0, 260, null, 60);
+            if (moving) Animate(pageTitle, UIElement.OpacityProperty, 0, 1, 180);
         }
 
         // ---------------------------------------------------------------- Motion
@@ -247,36 +257,46 @@ namespace PrivacyScanner
         void ApplyTheme()
         {
             bool dark = IsDark;
-            // The sidebar and window frame keep the same family of colour in both themes
-            string side = dark ? "#2A112C" : "#3F0E40";
-            Color("Side", side);
-            Color("SideHover", dark ? "#43244A" : "#5B2B5D");
-            Color("SideActive", dark ? "#6D4474" : "#F7EBFA");
-            Color("SideActiveInk", dark ? "#FFFFFF" : "#39063A");
-            Color("SideInk", "#EBDDEC");
-            Color("SideQuiet", "#C3AEC5");
-            Color("Panel", dark ? "#1A1D21" : "#FFFFFF");
-            Color("Hover", dark ? "#23262A" : "#F7F7F8");
-            Color("Inset", dark ? "#2C2F34" : "#F0EFF1");
-            Color("Line", dark ? "#303338" : "#E6E5E7");
-            Color("Edge", dark ? "#4B4F55" : "#CBC9CC");
-            Color("Scroll", dark ? "#7C8087" : "#868287");
-            Color("Ink", dark ? "#EAEAEB" : "#1D1C1D");
-            Color("Quiet", dark ? "#ABACAF" : "#616061");
-            Color("Accent", dark ? "#4CC79A" : "#00704F");
-            Color("Fill", "#007A5A");
-            Color("Tint", dark ? "#163B30" : "#E2F2EC");
-            Color("Tab", dark ? "#D3A6D8" : "#611F69");
-            Color("Warn", dark ? "#F0B94A" : "#8A5200");
-            Color("WarnTint", dark ? "#3B2F16" : "#FCF1D6");
+            string backdrop = dark ? "#000000" : "#EDECF1";
+            Color("Base", backdrop);
+            Color("Card", dark ? "#121214" : "#FFFFFF");
+            Color("Raised", dark ? "#1C1C1F" : "#F4F3F7");
+            Color("Edge", dark ? "#29292D" : "#DEDCE4");
+            Color("Mark", dark ? "#6B6B73" : "#8D8A96");
+            Color("Off", dark ? "#26262A" : "#E4E2EA");
+            Color("Ink", dark ? "#F7F7F8" : "#141217");
+            Color("OnInk", dark ? "#0C0C0E" : "#FFFFFF");
+            Color("Quiet", dark ? "#A3A3AB" : "#625F6B");
+            Color("Violet", dark ? "#9180FF" : "#6B45F0");
+            Color("VioletDim", dark ? "#4A3F85" : "#B9AAFA");
+            Color("VioletFaint", dark ? "#322B58" : "#DAD2FC");
+            Color("Lime", dark ? "#A6E847" : "#93D632");
+            Color("Hot", dark ? "#FF6B3D" : "#FF7A50");
+            Color("HotText", dark ? "#FF8A64" : "#B83A12");
+            Color("OnBright", "#14120F");
+            Color("Glass", dark ? "#38FFFFFF" : "#2E6B45F0");
+            Gradient("Primary", "#9C66FF", "#6A35F0");
+            Gradient("Area", dark ? "#8C6A55E0" : "#706B45F0", dark ? "#0A6A55E0" : "#0A6B45F0");
+            var stripes = new DrawingBrush(new GeometryDrawing(null, new Pen(Paint(dark ? "#3A3A40" : "#C9C6D2"), 1.2), Geometry.Parse("M-1,5 L5,-1 M-1,1 L1,-1 M3,5 L5,3"))) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 4, 4), ViewportUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, 4, 4), ViewboxUnits = BrushMappingMode.Absolute };
+            stripes.Freeze();
+            window.Resources["Hatch"] = stripes;
+
             IntPtr handle = new WindowInteropHelper(window).Handle;
-            int frame = ColorRef(side), frameInk = 0xFFFFFF;
-            Native.DwmSetWindowAttribute(handle, 35 /* title bar, Windows 11 only */, ref frame, 4);
-            Native.DwmSetWindowAttribute(handle, 36 /* its text */, ref frameInk, 4);
-            int on = 1;
-            Native.DwmSetWindowAttribute(handle, 20 /* light buttons, as the title bar is dark in both */, ref on, 4);
+            int frame = ColorRef(dark ? "#29292D" : "#C9C6D2"), darkFrame = dark ? 1 : 0;
+            Native.DwmSetWindowAttribute(handle, 34 /* the thin line round the window, Windows 11 only */, ref frame, 4);
+            Native.DwmSetWindowAttribute(handle, 20 /* dark frame */, ref darkFrame, 4);
+            // The charts paint themselves, so they need telling
+            if (overview != null) Show();
         }
 
+        static SolidColorBrush Paint(string value) { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(value)); }
+
+        void Gradient(string name, string top, string bottom)
+        {
+            var brush = new LinearGradientBrush(Paint(top).Color, Paint(bottom).Color, 90);
+            brush.Freeze();
+            window.Resources[name] = brush;
+        }
         // Windows wants blue, green, red
         static int ColorRef(string value)
         {
