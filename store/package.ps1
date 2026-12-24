@@ -1,16 +1,17 @@
 # Packs Shushit for the Microsoft Store, using the package builder that comes with Windows.
 #   .\store\package.ps1            an unsigned test package, to install on your own PC
-#   .\store\package.ps1 -Name X -Publisher "CN=Y" -PublisherName Z    one to upload, with the values from Partner Center
+#   .\store\package.ps1 -Store     the one to upload to Partner Center. Windows won't install it until the Store signs it
 # Store versions can't start with 0, and must end with 0.
-param([string]$Name, [string]$Publisher, [string]$PublisherName, [string]$Version = '1.0.0.0')
+param([switch]$Store, [string]$Version = '1.0.0.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'bin\store'
 if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+\.0$') { throw "The Store won't take version $Version" }
-$given = @($Name, $Publisher, $PublisherName | Where-Object { $_ }).Count
-if ($given -ne 0 -and $given -ne 3) { throw 'Give all three of Name, Publisher and PublisherName, or none for a test package' }
-$file = Join-Path $out 'Shushit.msix'
-if (-not $given) {
+if ($Store) {
+    # From Product identity in Partner Center. They have to match it exactly, and anyone can see them in the published app
+    $Name = 'ShaswatSuman.Shushit'; $Publisher = 'CN=352255CA-BBBE-4F45-84AA-D711DF6F5576'; $PublisherName = 'Shaswat Suman'
+    $file = Join-Path $out 'Shushit.msix'
+} else {
     # Windows only installs an unsigned package if its publisher has this mark, which also keeps it apart from the real one
     $Name = 'Shushit.Test'; $Publisher = 'CN=Shushit Test, OID.2.25.311729368913984317654407730594956997722=1'; $PublisherName = 'Shushit test build'
     $file = Join-Path $out 'Shushit-test.msix'

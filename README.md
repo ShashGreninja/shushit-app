@@ -30,7 +30,7 @@ Your choices are kept in `%APPDATA%\Shushit\settings.txt`. If you used it while 
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\store\package.ps1
 ```
 
-That makes `bin/store/Shushit-test.msix`, a test package for your own PC. The top of the script says how to make the real one.
+That makes `bin/store/Shushit-test.msix`, a test package for your own PC. Add `-Store` to make `Shushit.msix`, the one to upload.
 
 ## Running the experiments
 
