@@ -327,7 +327,8 @@ Anyone could build a copy with the local paid features unlocked. So:
 **The scanner goes on the Microsoft Store.** [Signing is free there and people see no security warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). `store/package.ps1` builds the package. Installed on the test PC on 2026-12-24, it found exactly what the normal build found, carried over the old settings and changed no permission.
 - **It could be rejected.** [Rule 10.2.8](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) wants "supported methods" and consent for changing Windows settings or the "settings UI". The scanner changes no permission, but it closes Settings, opens it off-screen and blocks input to it. If it is refused, the same scanner goes on the website.
 - **The account must be the founder's.** Microsoft checks an ID and a selfie. Registration is free for individuals in most countries; India was not confirmed.
-- **A privacy policy page is needed,** since the rules always ask desktop apps for one.
+- **The privacy policy** is at https://shashgreninja.github.io/shushit-site/privacy/, since the rules always ask desktop apps for one. Update it before the app handles information any differently.
+- **The Store page** is written in `store/listing/`.
 - **Versions** can't start with 0 and must end with 0, so the first release is 1.0.0.0.
 - **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
 
