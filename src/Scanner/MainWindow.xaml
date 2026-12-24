@@ -193,7 +193,7 @@
           <ControlTemplate TargetType="RadioButton">
             <Border x:Name="Box" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="14,12">
               <DockPanel>
-                <Grid DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Top" Margin="12,0,0,0">
+                <Grid DockPanel.Dock="Right" Width="20" Height="20" VerticalAlignment="Top" Margin="12,0,0,0">
                   <Ellipse Stroke="{DynamicResource Mark}" StrokeThickness="1.5"/>
                   <Ellipse x:Name="On" Stroke="{DynamicResource Violet}" StrokeThickness="5.5" Visibility="Hidden"/>
                 </Grid>

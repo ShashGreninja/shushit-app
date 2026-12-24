@@ -113,7 +113,8 @@ namespace Shushit
             var inside = new DockPanel();
             if (title != null)
             {
-                var top = new DockPanel { MinHeight = 20, Margin = new Thickness(0, 0, 0, 14) };
+                // 14 is half a pixel out at 125% scaling, which trims the bottom off a button
+                var top = new DockPanel { MinHeight = 20, Margin = new Thickness(0, 0, 0, end is Button ? 12 : 14) };
                 if (end != null) Side(top, Middle(end), Dock.Right);
                 TextBlock heading = Middle(Text(title, M, "Ink"));
                 AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
