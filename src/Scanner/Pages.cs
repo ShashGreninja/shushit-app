@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -18,16 +19,16 @@ namespace PrivacyScanner
 {
     sealed partial class MainWindow
     {
-        static readonly int[] TableColumns = { 134, 134, 134, 36 };
+        static readonly int[] TableColumns = { 116, 116, 116, 36 };
         static readonly Dictionary<Permission, string> Glyphs = new Dictionary<Permission, string> {
             { Permission.Microphone, "\uE720" }, { Permission.Camera, "\uE722" }, { Permission.Location, "\uE707" } };
         static readonly Dictionary<Period, string> PeriodNames = new Dictionary<Period, string> {
             { Period.Week, "7 days" }, { Period.Month, "30 days" }, { Period.Year, "1 year" }, { Period.All, "All time" } };
         static readonly Dictionary<Preset, string> PresetNotes = new Dictionary<Preset, string> {
-            { Preset.Relaxed, "Points out only apps the scanner doesn't recognise, and games using your camera or location." },
-            { Preset.Balanced, "Points out anything unusual for that kind of app, like a game using your location." },
-            { Preset.Strict, "Expects only the basics, like the mic for calls. Points out everything else." },
-            { Preset.Custom, "Your own mix, changed from one of the presets." } };
+            { Preset.Relaxed, "Flags only unrecognised apps, and games using your camera or location." },
+            { Preset.Balanced, "Flags anything unusual for that kind of app." },
+            { Preset.Strict, "Expects only the basics, like the mic for calls." },
+            { Preset.Custom, "Your own mix." } };
         static readonly Dictionary<Category, string[]> CategoryNames = new Dictionary<Category, string[]> {
             { Category.Browser, new[] { "Browsers", "Chrome, Edge, Firefox" } },
             { Category.Calls, new[] { "Calls and messages", "Zoom, Teams, WhatsApp" } },
@@ -36,304 +37,359 @@ namespace PrivacyScanner
             { Category.Exam, new[] { "Exams and interviews", "Safe Exam Browser, HackerRank" } },
             { Category.Game, new[] { "Games", "Steam, Xbox, Rocket League" } },
             { Category.Windows, new[] { "Parts of Windows", "Weather, Windows Settings" } },
-            { Category.Other, new[] { "Other apps it recognises", "Spotify, Whiteboard" } },
+            { Category.Other, new[] { "Other known apps", "Spotify, Whiteboard" } },
             { Category.Helper, new[] { "Shared helpers", "COM Surrogate, WebView2" } },
-            { Category.Unknown, new[] { "Apps it doesn't recognise", "Anything not on its list" } } };
+            { Category.Unknown, new[] { "Unrecognised apps", "Everything else" } } };
 
-        Permission? only;
-        bool onlyFlagged, picking;
+        const double DetailsWidth = 348;
+        bool onlyFlagged, goingToFlagged, picking;
+        string openApp;
+        ToggleButton openRow;
+        TextBlock appsBadge;
+        readonly Dictionary<Permission, TextBlock> navCounts = new Dictionary<Permission, TextBlock>();
+
+        /// <summary>The permission this page is about, or null when it covers all three.</summary>
+        Permission? Only
+        {
+            get { return current == PageName.Microphone ? Permission.Microphone : current == PageName.Camera ? Permission.Camera : current == PageName.Location ? Permission.Location : (Permission?)null; }
+        }
+
+        // ---------------------------------------------------------------- Sidebar
+
+        void BuildNav(StackPanel list)
+        {
+            NavItem(list, PageName.Overview, "\uE80F", null);
+            appsBadge = new TextBlock { FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
+            NavItem(list, PageName.Apps, "\uE71D", new Border { Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#CD2553")), CornerRadius = new CornerRadius(9), Padding = new Thickness(7, 1, 7, 2), Child = appsBadge });
+            NavGroup(list, "Permissions");
+            foreach (Permission p in Permissions)
+            {
+                navCounts[p] = new TextBlock { FontSize = 13, Opacity = 0.75 };
+                NavItem(list, (PageName)Enum.Parse(typeof(PageName), p.ToString()), Glyphs[p], navCounts[p]);
+            }
+            NavGroup(list, "Preferences");
+            NavItem(list, PageName.Rules, "\uE9D5", null);
+            NavItem(list, PageName.Settings, "\uE713", null);
+        }
+
+        static void NavGroup(Panel list, string title)
+        {
+            TextBlock t = Text(title, 12, "SideQuiet", FontWeights.SemiBold);
+            t.Margin = new Thickness(12, 18, 0, 6);
+            list.Children.Add(t);
+        }
+
+        void NavItem(Panel list, PageName target, string glyph, FrameworkElement end)
+        {
+            var row = new DockPanel();
+            var icon = new TextBlock { Style = (Style)window.FindResource("Glyph"), Text = glyph, Margin = new Thickness(0, 1, 11, 0) };
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            if (end != null) { end.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(end, Dock.Right); row.Children.Add(end); }
+            row.Children.Add(new TextBlock { Text = target.ToString() });
+            var item = new RadioButton { Style = (Style)window.FindResource("Nav"), Content = row };
+            AutomationProperties.SetName(item, target.ToString());
+            Id(item, "Nav" + target);
+            item.Checked += delegate { Arrive(target); };
+            nav[target] = item;
+            list.Children.Add(item);
+        }
+
+        /// <summary>Keeps the numbers in the sidebar in step with the period and the rules.</summary>
+        void UpdateNav()
+        {
+            DateTime cutoff = AppTable.Cutoff(period, DateTime.Now);
+            int flagged = result == null ? 0 : Flagged(cutoff).Count;
+            appsBadge.Text = flagged.ToString();
+            ((UIElement)appsBadge.Parent).Visibility = flagged > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(nav[PageName.Apps], flagged > 0 ? "Apps, " + flagged + " worth a look" : "Apps");
+            foreach (Permission p in Permissions) navCounts[p].Text = result == null ? "" : result.Rows.Count(r => UsedSince(r, p, cutoff)).ToString();
+        }
 
         // ---------------------------------------------------------------- Overview
 
         void ShowOverview()
         {
-            Header("Overview", PeriodPicker());
+            Header("Overview", true);
             if (NothingToShow()) return;
             DateTime now = DateTime.Now, cutoff = AppTable.Cutoff(period, now);
             List<AppRow> flagged = Flagged(cutoff);
 
-            Grid top = Columns(2, 1);
-            var hero = new StackPanel();
-            hero.Children.Add(Text("Worth a look", 15, "HeroInk", FontWeights.SemiBold));
-            TextBlock number = Text(flagged.Count.ToString(), 54, "HeroInk", FontWeights.SemiBold);
-            number.FontFamily = Display;
-            number.Margin = new Thickness(0, 6, 0, 0);
-            Id(number, "FlaggedCount");
-            hero.Children.Add(number);
-            hero.Children.Add(Text(flagged.Count == 0
-                ? "Every use" + Span() + " was something your rules expect."
-                : (flagged.Count == 1 ? "app used" : "apps used") + " something your rules don't expect" + Span() + ".", 14, "HeroQuiet"));
+            var lead = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             if (flagged.Count > 0)
             {
-                Button review = Action("Review " + (flagged.Count == 1 ? "it" : "them"), () => { GoTo(PageName.Apps); onlyFlagged = true; Show(); }, "Review");
-                review.SetResourceReference(Control.BackgroundProperty, "HeroInk");
-                review.SetResourceReference(Control.ForegroundProperty, "Hero");
-                review.Margin = new Thickness(0, 18, 0, 0);
-                review.HorizontalAlignment = HorizontalAlignment.Left;
-                hero.Children.Add(review);
+                Button review = Action("Review", () => GoTo(PageName.Apps, true), "Review");
+                review.Style = (Style)window.FindResource("Primary");
+                review.VerticalAlignment = VerticalAlignment.Center;
+                DockPanel.SetDock(review, Dock.Right);
+                lead.Children.Add(review);
             }
-            Border heroCard = Card(hero);
-            heroCard.SetResourceReference(Border.BackgroundProperty, "Hero");
-            heroCard.BorderThickness = new Thickness(0);
-            Place(top, heroCard, 0);
+            var finding = new StackPanel();
+            TextBlock title = Text(flagged.Count == 0 ? "Nothing unusual" : Wording.Count(flagged.Count, "app is", "apps are") + " worth a look", 24, "Ink", FontWeights.Bold);
+            title.FontFamily = Display;
+            Id(title, "FlaggedCount");
+            finding.Children.Add(title);
+            finding.Children.Add(Text((flagged.Count == 0 ? "Every use matched your " : "Not what your ") + (settings.Preset == Preset.Custom ? "" : settings.Preset + " ") + "rules" + (flagged.Count == 0 ? Span() : " expect") + ".", 14, "Quiet"));
+            lead.Children.Add(finding);
+            page.Children.Add(lead);
+            foreach (AppRow row in flagged.Take(4)) page.Children.Add(AppLine(row, cutoff, now, false));
 
-            var rules = new DockPanel { LastChildFill = false };
-            var rulesText = new StackPanel();
-            rulesText.Children.Add(Text("Your rules", 15, "Ink", FontWeights.SemiBold));
-            TextBlock preset = Text(settings.Preset.ToString(), 26, "Ink", FontWeights.SemiBold);
-            preset.FontFamily = Display;
-            preset.Margin = new Thickness(0, 8, 0, 4);
-            rulesText.Children.Add(preset);
-            rulesText.Children.Add(Text(PresetNotes[settings.Preset], 13, "Quiet"));
-            DockPanel.SetDock(rulesText, Dock.Top);
-            rules.Children.Add(rulesText);
-            Button change = Action("Change rules", () => GoTo(PageName.Rules));
-            change.HorizontalAlignment = HorizontalAlignment.Left;
-            change.Margin = new Thickness(0, 16, 0, 0);
-            DockPanel.SetDock(change, Dock.Bottom);
-            rules.Children.Add(change);
-            Place(top, Card(rules), 1);
-            page.Children.Add(top);
-
-            Grid three = Columns(1, 1, 1);
-            for (int i = 0; i < Permissions.Length; i++) Place(three, PermissionCard(Permissions[i], cutoff, now), i);
-            page.Children.Add(three);
-
-            List<AppRow> unused = result.Rows.Where(r => !r.IsDesktop && r.Uses.Values.Any(u => u.On == true) && !r.UsedSince(cutoff)).ToList();
-            if (unused.Count > 0)
+            var totals = new Grid { Margin = new Thickness(-12, 20, 0, 4) };
+            for (int i = 0; i < Permissions.Length; i++)
             {
-                var body = new StackPanel();
-                body.Children.Add(Text("Allowed, but not used" + Span(), 15, "Ink", FontWeights.SemiBold));
-                TextBlock names = Text("Apps that still have permission: " + Wording.List(unused.Select(r => r.Name).ToArray()) + ". You can switch off any you don't need in Windows Settings.", 14, "Quiet");
-                names.Margin = new Thickness(0, 6, 0, 0);
-                body.Children.Add(names);
-                page.Children.Add(Spaced(Card(body)));
+                totals.ColumnDefinitions.Add(new ColumnDefinition());
+                totals.Children.Add(PermissionTotal(Permissions[i], cutoff, now, i));
             }
-            page.Children.Add(Spaced(Card(GoodToKnow())));
+            page.Children.Add(totals);
+
+            List<AppRow> recent = result.Rows.Where(r => r.UsedSince(cutoff) && !flagged.Contains(r)).OrderByDescending(r => r.Uses.Values.Where(u => u.Happened).Max(u => u.Last ?? DateTime.MaxValue)).ToList();
+            if (recent.Count > 0)
+            {
+                Button all = Action("See all apps", () => GoTo(PageName.Apps), "SeeAll");
+                Section(flagged.Count > 0 ? "Other recent activity" : "Recent activity", null, all);
+                foreach (AppRow row in recent.Take(5)) page.Children.Add(AppLine(row, cutoff, now, false));
+            }
+
+            var notes = result.Reports.Where(r => !r.AppsAllowed).Select(r => "Your " + Name(r.Permission) + " is switched off for all apps in Windows.").ToList();
+            List<AppRow> unused = Unused(cutoff, null);
+            if (unused.Count > 0) notes.Add("Allowed but not used" + Span() + ": " + Wording.List(unused.Select(r => r.Name).ToArray()) + ".");
+            foreach (string note in notes) { TextBlock t = Text(note, 13, "Quiet"); t.Margin = new Thickness(0, 18, 0, 0); page.Children.Add(t); }
         }
 
-        Button PermissionCard(Permission p, DateTime cutoff, DateTime now)
+        Button PermissionTotal(Permission p, DateTime cutoff, DateTime now, int column)
         {
             List<AppRow> users = result.Rows.Where(r => UsedSince(r, p, cutoff)).OrderByDescending(r => r.Uses[p].Last ?? DateTime.MaxValue).ToList();
-            var body = new StackPanel();
-            var title = new StackPanel { Orientation = Orientation.Horizontal };
-            title.Children.Add(Glyph(Glyphs[p], "Accent", new Thickness(0, 1, 9, 0)));
-            title.Children.Add(Text(p.ToString(), 15, "Ink", FontWeights.SemiBold));
-            body.Children.Add(title);
-            TextBlock count = Text(Wording.Count(users.Count, "app", "apps"), 26, "Ink", FontWeights.SemiBold);
+            var text = new StackPanel();
+            var label = new StackPanel { Orientation = Orientation.Horizontal };
+            label.Children.Add(Glyph(Glyphs[p], "Quiet", new Thickness(0, 1, 7, 0), 14));
+            label.Children.Add(Text(p.ToString(), 13, "Quiet"));
+            text.Children.Add(label);
+            TextBlock count = Text(Wording.Count(users.Count, "app", "apps"), 20, "Ink", FontWeights.SemiBold);
             count.FontFamily = Display;
-            count.Margin = new Thickness(0, 10, 0, 2);
+            count.Margin = new Thickness(0, 3, 0, 1);
             Id(count, p + "Count");
-            body.Children.Add(count);
-            body.Children.Add(Text(users.Count == 0 ? "Not used" + Span() : "Last: " + users[0].Name + ", " + Lower(Wording.When(users[0].Uses[p], now, CultureInfo.CurrentCulture)), 13, "Quiet"));
-            var icons = new StackPanel { Orientation = Orientation.Horizontal, Height = 28, Margin = new Thickness(0, 14, 0, 0) };
-            foreach (AppRow r in users.Take(4)) { FrameworkElement icon = Icon(r, 26); icon.Margin = new Thickness(0, 0, 8, 0); icons.Children.Add(icon); }
-            if (users.Count > 4) { TextBlock more = Text("+" + (users.Count - 4), 13, "Quiet"); more.VerticalAlignment = VerticalAlignment.Center; icons.Children.Add(more); }
-            body.Children.Add(icons);
-            var card = new Button { Style = (Style)window.FindResource("CardButton"), Content = body, ToolTip = "Show these apps" };
-            AutomationProperties.SetName(card, p + ", " + count.Text + ". Show these apps");
-            Id(card, p + "Card");
-            card.Click += delegate { GoTo(PageName.Apps); only = p; Show(); };
-            return card;
+            text.Children.Add(count);
+            TextBlock last = Text(users.Count == 0 ? "Not used" : users[0].Name + ", " + Lower(Wording.When(users[0].Uses[p], now, CultureInfo.CurrentCulture)), 13, "Quiet");
+            Trim(last);
+            text.Children.Add(last);
+            var total = new Button { Style = (Style)window.FindResource("Plain"), Content = text, Padding = new Thickness(12, 10, 12, 11), Margin = new Thickness(0, 0, 8, 0) };
+            AutomationProperties.SetName(total, p + ", " + count.Text);
+            Id(total, p + "Total");
+            total.Click += delegate { GoTo((PageName)Enum.Parse(typeof(PageName), p.ToString())); };
+            Grid.SetColumn(total, column);
+            return total;
         }
 
-        StackPanel GoodToKnow()
-        {
-            var body = new StackPanel();
-            body.Children.Add(Text("Good to know", 15, "Ink", FontWeights.SemiBold));
-            string[] on = result.Reports.Where(r => r.DesktopAllowed).Select(r => Name(r.Permission)).ToArray();
-            var notes = new List<string>();
-            notes.Add(on.Length == 0 ? "Desktop programs are blocked from your mic, camera and location."
-                : "Desktop programs, like browsers and games, share one Windows switch per permission. It's on for your " + Wording.List(on) + ", so any of them can use it, listed here or not.");
-            notes.AddRange(result.Reports.Where(r => !r.AppsAllowed).Select(r => "Your " + Name(r.Permission) + " is switched off for all apps in Windows."));
-            notes.Add("Switching off location only hides your precise position on newer versions of Windows. Apps may still get an approximate one.");
-            foreach (string note in notes) { TextBlock t = Text(note, 14, "Quiet"); t.Margin = new Thickness(0, 6, 0, 0); body.Children.Add(t); }
-            return body;
-        }
-
-        // ---------------------------------------------------------------- Apps
+        // ---------------------------------------------------------------- Apps, and one page for each permission
 
         void ShowApps()
         {
-            Header("Apps", PeriodPicker());
+            Permission? only = Only;
+            Header(current.ToString(), true);
             if (NothingToShow()) return;
             DateTime now = DateTime.Now, cutoff = AppTable.Cutoff(period, now);
-            List<AppRow> flagged = Flagged(cutoff);
-            List<AppRow> shown = result.Rows.Where(r => (only == null ? r.UsedSince(cutoff) : UsedSince(r, only.Value, cutoff)) && (!onlyFlagged || flagged.Contains(r))).ToList();
+            List<AppRow> used = result.Rows.Where(r => only == null ? r.UsedSince(cutoff) : UsedSince(r, only.Value, cutoff)).ToList();
+            List<AppRow> flagged = used.Where(r => Permissions.Any(p => (only == null || only == p) && settings.IsWorthALook(r, p, cutoff))).ToList();
+            List<AppRow> shown = onlyFlagged ? flagged : used;
 
-            string thing = only == null ? "mic, camera or location" : Name(only.Value);
-            TextBlock summary = Text((shown.Count == 0 ? "No app" : Wording.Count(shown.Count, "app", "apps")) + " used your " + thing + Span()
-                + (onlyFlagged ? " in a way your rules don't expect" : "") + ". " + Coverage(cutoff), 14, "Quiet");
-            Id(summary, "Summary");
-            page.Children.Add(summary);
-
-            var filters = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
-            filters.Children.Add(Segments("Flagged", new[] { false, true }, f => f ? "Worth a look (" + flagged.Count + ")" : "All apps", f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; Show(); }));
-            var kinds = new[] { "Any" }.Concat(Permissions.Select(p => p.ToString())).ToArray();
-            FrameworkElement kindPicker = Segments("Only", kinds, k => k == "Any" ? "Any permission" : k, k => k, only == null ? "Any" : only.ToString(),
-                k => { only = k == "Any" ? (Permission?)null : (Permission)Enum.Parse(typeof(Permission), k); Show(); });
-            kindPicker.Margin = new Thickness(12, 0, 0, 0);
-            filters.Children.Add(kindPicker);
+            var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            FrameworkElement chips = Choices("Chip", "Flagged", new[] { false, true }, f => f ? "Worth a look  " + flagged.Count : "All  " + used.Count, f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; CloseDetails(); Show(); });
+            DockPanel.SetDock(chips, Dock.Left);
+            filters.Children.Add(chips);
+            DateTime? oldest = AppTable.Oldest(result.Rows);
+            TextBlock note = Text("Latest uses" + (oldest != null && oldest >= cutoff && (period == Period.Year || period == Period.All) ? ", since " + oldest.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : ""), 13, "Quiet");
+            note.HorizontalAlignment = HorizontalAlignment.Right;
+            note.VerticalAlignment = VerticalAlignment.Center;
+            note.Margin = new Thickness(16, 0, 0, 0);
+            Trim(note);
+            filters.Children.Add(note);
+            Id(note, "Summary");
             page.Children.Add(filters);
 
-            if (shown.Count > 0)
+            foreach (AppRow row in shown) page.Children.Add(AppLine(row, cutoff, now, !onlyFlagged));
+            if (shown.Count == 0)
             {
-                var table = new StackPanel();
-                table.Children.Add(TableHead("App"));
-                foreach (AppRow row in shown) table.Children.Add(AppLine(row, cutoff, now));
-                page.Children.Add(Spaced(Card(table)));
+                TextBlock none = Text(onlyFlagged ? "Nothing here is worth a look." : "No app used your " + (only == null ? "mic, camera or location" : Name(only.Value)) + Span() + ".", 14, "Quiet");
+                none.Margin = new Thickness(0, 10, 0, 0);
+                page.Children.Add(none);
             }
-            List<AppRow> unused = onlyFlagged ? new List<AppRow>() : result.Rows.Where(r => !r.IsDesktop && !shown.Contains(r) && r.Uses.Any(u => u.Value.On == true && (only == null || u.Key == only))).ToList();
-            if (unused.Count > 0)
-            {
-                var table = new StackPanel();
-                table.Children.Add(Text("Allowed, but not used" + Span(), 15, "Ink", FontWeights.SemiBold));
-                TextBlock note = Text("These still have permission. If you don't need one of them to, switch it off in Windows Settings.", 14, "Quiet");
-                note.Margin = new Thickness(0, 4, 0, 6);
-                table.Children.Add(note);
-                foreach (AppRow row in unused) table.Children.Add(AppLine(row, cutoff, now));
-                page.Children.Add(Spaced(Card(table)));
-            }
+            List<AppRow> unused = onlyFlagged ? new List<AppRow>() : Unused(cutoff, only).Where(r => !shown.Contains(r)).ToList();
+            if (unused.Count == 0) return;
+            Section("Allowed, but not used" + Span(), null, null);
+            foreach (AppRow row in unused) page.Children.Add(AppLine(row, cutoff, now, false));
         }
 
-        string Coverage(DateTime cutoff)
+        List<AppRow> Unused(DateTime cutoff, Permission? only)
         {
-            const string meaning = "Times show each app's latest use.";
-            DateTime? oldest = AppTable.Oldest(result.Rows);
-            if (oldest == null || oldest < cutoff || period == Period.Week || period == Period.Month) return meaning;
-            return meaning + " The oldest one Windows still has is from " + oldest.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture) + ".";
+            return result.Rows.Where(r => !r.IsDesktop && r.Uses.Any(u => u.Value.On == true && (only == null || u.Key == only)) && (only == null ? !r.UsedSince(cutoff) : !UsedSince(r, only.Value, cutoff))).ToList();
         }
 
-        Border AppLine(AppRow app, DateTime cutoff, DateTime now)
+        ToggleButton AppLine(AppRow app, DateTime cutoff, DateTime now, bool tag)
         {
-            Grid grid = TableRow();
-            var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 7, 12, 7) };
-            TextBlock name = Text(app.Name, 14, "Ink", FontWeights.SemiBold);
-            Trim(name);
-            name.ToolTip = app.Name;
-            names.Children.Add(name);
-            bool flagged = Permissions.Any(p => settings.IsWorthALook(app, p, cutoff));
-            string owner = app.Owner == null ? null : app.Owner == "Windows" ? "Part of Windows" : "Installed with " + app.Owner;
-            if (flagged || owner != null)
-            {
-                TextBlock detail = Text(null, 12, "Quiet");
-                Trim(detail);
-                if (flagged) { var tag = new Run("Worth a look"); tag.SetResourceReference(TextElement.ForegroundProperty, "Warn"); detail.Inlines.Add(tag); }
-                if (owner != null) detail.Inlines.Add(new Run((flagged ? "   " : "") + owner));
-                names.Children.Add(detail);
-            }
-            var first = new DockPanel();
-            FrameworkElement icon = Icon(app, 30);
+            var row = new DockPanel();
+            FrameworkElement icon = Icon(app, 36);
             DockPanel.SetDock(icon, Dock.Left);
-            first.Children.Add(icon);
-            first.Children.Add(names);
-            grid.Children.Add(first);
-            for (int i = 0; i < Permissions.Length; i++)
+            row.Children.Add(icon);
+            var lines = new StackPanel { Margin = new Thickness(13, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { FontSize = 15 };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+            Trim(name);
+            name.Inlines.Add(new Run(app.Name) { FontWeight = FontWeights.Bold });
+            bool flagged = Permissions.Any(p => settings.IsWorthALook(app, p, cutoff));
+            if (app.Owner != null)
             {
-                FrameworkElement cell = Cell(app, Permissions[i], cutoff, now);
-                if (cell != null) Place(grid, cell, i + 1);
+                var owner = new Run("   " + (app.Owner == "Windows" ? "Part of Windows" : app.Owner)) { FontSize = 13 };
+                owner.SetResourceReference(TextElement.ForegroundProperty, "Quiet");
+                name.Inlines.Add(owner);
             }
+            if (flagged && tag) { Border pill = Pill("Worth a look"); DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill); }
+            lines.Children.Add(name);
+            var uses = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+            foreach (Permission p in Permissions.OrderByDescending(p => p == Only)) { FrameworkElement use = UseText(app, p, cutoff, now); if (use != null) uses.Children.Add(use); }
+            lines.Children.Add(uses);
+            row.Children.Add(lines);
 
-            var holder = new StackPanel();
-            var help = new ToggleButton { Style = (Style)window.FindResource("Help"), ToolTip = "What is this?", HorizontalAlignment = HorizontalAlignment.Right };
-            AutomationProperties.SetName(help, "What is " + app.Name + "?");
-            Place(grid, help, 4);
-            holder.Children.Add(grid);
-            help.Checked += async delegate
+            var line = new ToggleButton { Style = (Style)window.FindResource("Row"), Content = row, IsChecked = app.Id == openApp };
+            AutomationProperties.SetName(line, app.Name + (flagged ? ", worth a look" : "") + ". Details");
+            Id(line, "App" + app.Name);
+            if (app.Id == openApp) openRow = line;
+            line.Checked += delegate
             {
-                ProgramDetails details = await Task.Run(() => ProgramInfo.Describe(app));
-                if (help.IsChecked == true && holder.Children.Count == 1) { holder.Children.Add(Explain(app, details, cutoff)); holder.BringIntoView(); }
+                ToggleButton before = openRow;
+                openRow = line;
+                openApp = app.Id;
+                if (before != null) before.IsChecked = false;
+                OpenDetails(app);
             };
-            help.Unchecked += delegate { if (holder.Children.Count > 1) holder.Children.RemoveAt(1); };
-            var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = holder };
-            line.SetResourceReference(Border.BorderBrushProperty, "Line");
+            line.Unchecked += delegate { if (openRow == line) CloseDetails(); };
             return line;
         }
 
-        FrameworkElement Cell(AppRow app, Permission p, DateTime cutoff, DateTime now)
+        static Border Pill(string text)
+        {
+            TextBlock t = Text(text, 11, "Warn", FontWeights.SemiBold);
+            var pill = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = t };
+            pill.SetResourceReference(Border.BackgroundProperty, "WarnTint");
+            return pill;
+        }
+
+        FrameworkElement UseText(AppRow app, Permission p, DateTime cutoff, DateTime now)
         {
             Use use;
-            if (!app.Uses.TryGetValue(p, out use)) return null;
-            if (!use.Happened)
-            {
-                if (app.IsDesktop || use.On == null) return null;
-                TextBlock state = Text(use.On == true ? "Allowed" : "Off", 13, "Quiet");
-                state.Margin = new Thickness(16, 0, 0, 0);
-                state.VerticalAlignment = VerticalAlignment.Center;
-                return state;
-            }
-            bool recent = use.Since(cutoff);
-            var dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            if (recent) dot.SetResourceReference(Shape.FillProperty, settings.IsWorthALook(app, p, cutoff) ? "Warn" : "Accent");
-            else { dot.StrokeThickness = 1.5; dot.SetResourceReference(Shape.StrokeProperty, "Scroll"); }
-            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(Text(Wording.When(use, now, CultureInfo.CurrentCulture), 13, recent ? "Ink" : "Quiet"));
-            if (!app.IsDesktop && use.On == false) text.Children.Add(Text("Off now", 12, "Quiet"));
-            var cell = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent };
-            if (use.Last != null) cell.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture);
-            cell.Children.Add(dot);
-            cell.Children.Add(text);
-            return cell;
+            if (!app.Uses.TryGetValue(p, out use) || (!use.Happened && (app.IsDesktop || use.On == null))) return null;
+            string colour = use.Happened && settings.IsWorthALook(app, p, cutoff) ? "Warn" : "Quiet";
+            string when = use.Happened ? Lower(Wording.When(use, now, CultureInfo.CurrentCulture)) + (!app.IsDesktop && use.On == false ? ", now off" : "") : use.On == true ? "allowed" : "off";
+            var part = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 18, 0), Background = Brushes.Transparent };
+            part.Children.Add(Glyph(Glyphs[p], colour, new Thickness(0, 1, 6, 0), 13));
+            part.Children.Add(Text(p + " " + when, 13, colour));
+            if (use.Last != null) part.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture);
+            return part;
+        }
+
+        // ---------------------------------------------------------------- One app's details, at the side
+
+        async void OpenDetails(AppRow app)
+        {
+            ProgramDetails d = await Task.Run(() => ProgramInfo.Describe(app));
+            if (openApp != app.Id) return;
+            UIElement panel = Explain(app, d, AppTable.Cutoff(period, DateTime.Now));
+            details.Child = panel;
+            Animate(panel, UIElement.OpacityProperty, 0, 1, 200);
+            if (details.ActualWidth < DetailsWidth) Animate(details, FrameworkElement.WidthProperty, details.ActualWidth, DetailsWidth, 220);
+        }
+
+        void CloseDetails()
+        {
+            ToggleButton row = openRow;
+            openRow = null;
+            openApp = null;
+            if (row != null) row.IsChecked = false;
+            if (details.Child != null) Animate(details, FrameworkElement.WidthProperty, details.ActualWidth, 0, 180, () => { if (openApp == null) details.Child = null; });
         }
 
         FrameworkElement Explain(AppRow app, ProgramDetails d, DateTime cutoff)
         {
-            var body = new StackPanel();
             AppRule own = settings.RuleFor(app.Id);
-            Fact(body, "What it is", d.What ?? (own != null ? "The scanner has no description of this app, but you've set your own rules for it."
-                : "The scanner doesn't recognise this app yet. The details below and a web search can help."));
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 20) };
+            Button close = Action(null, CloseDetails, "CloseDetails");
+            close.Style = (Style)window.FindResource("Plain");
+            close.Content = Glyph("\uE711", "Quiet", new Thickness(0), 13);
+            close.Padding = new Thickness(8);
+            close.VerticalAlignment = VerticalAlignment.Top;
+            AutomationProperties.SetName(close, "Close details");
+            DockPanel.SetDock(close, Dock.Right);
+            top.Children.Add(close);
+            FrameworkElement icon = Icon(app, 40);
+            DockPanel.SetDock(icon, Dock.Left);
+            top.Children.Add(icon);
+            TextBlock name = Text(app.Name, 18, "Ink", FontWeights.Bold);
+            name.FontFamily = Display;
+            name.Margin = new Thickness(13, 0, 8, 0);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            top.Children.Add(name);
+
+            var body = new StackPanel { Margin = new Thickness(20, 16, 14, 24) };
+            body.Children.Add(top);
             Permission[] used = Permissions.Where(p => app.Uses.ContainsKey(p) && app.Uses[p].Happened).ToArray();
             Permission[] odd = used.Where(p => settings.IsWorthALook(app, p, cutoff)).ToArray();
-            if (odd.Length > 0) Id(Fact(body, "Why point it out?", WhyFlagged(app, own, odd)), "WhyFlagged");
-            foreach (Permission p in used)
-            {
-                string reason;
-                if (d.Known == null) reason = "Would you expect this app to use your " + Name(p) + "? If not, look it up.";
-                else if (!d.Known.Reasons.TryGetValue(p, out reason)) reason = "There's no obvious reason for this one. It's worth checking.";
-                Fact(body, "Why " + Name(p) + "?", reason);
-            }
-            if (app.Category == Category.Helper) FindWhoAsked(app, Fact(body, "Who asked for it?", "Checking what else was running\u2026"));
-            Fact(body, "Made by", d.MadeBy);
-            if (app.IsDesktop) Fact(body, "Where it is", d.Where);
+            if (d.What != null) Detail(body, "What it is", d.What);
+            if (odd.Length > 0) Id(Detail(body, "Why it's flagged", WhyFlagged(app, own, odd)), "WhyFlagged");
+            else if (d.What == null) Detail(body, "What it is", "Not recognised yet.");
+            string reason;
+            if (d.Known != null) foreach (Permission p in used) if (d.Known.Reasons.TryGetValue(p, out reason)) Detail(body, "Why it uses your " + Name(p), reason);
+            if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
+            Detail(body, "Made by", d.MadeBy);
+            if (app.IsDesktop) Detail(body, "Where it is", d.Where);
 
-            var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            if (odd.Length > 0) buttons.Children.Add(Small("This is fine", () => MarkFine(app, odd), "MarkFine"));
-            buttons.Children.Add(Small(own == null ? "Set its rules" : "Change its rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
-            buttons.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
-            if (app.IsDesktop && File.Exists(app.Id)) buttons.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
+            var main = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            if (odd.Length > 0)
+            {
+                Button fine = Small("This is fine", () => MarkFine(app, odd), "MarkFine");
+                fine.Style = (Style)window.FindResource("Primary");
+                main.Children.Add(fine);
+            }
+            main.Children.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
+            main.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
+            if (app.IsDesktop && File.Exists(app.Id)) main.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
             foreach (Permission p in Permissions.Where(p => used.Contains(p) || (!app.IsDesktop && app.Uses.ContainsKey(p) && app.Uses[p].On == true)))
             {
                 Permission permission = p;
-                buttons.Children.Add(Small("Windows " + Name(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
+                main.Children.Add(Small("Windows " + Name(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
             }
-            body.Children.Add(buttons);
-            body.Children.Add(Text("Searching opens your browser and sends only these words to DuckDuckGo: " + d.Query, 12, "Quiet"));
-            var panel = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 16, 18, 14), Margin = new Thickness(0, 2, 0, 16), Child = body };
-            panel.SetResourceReference(Border.BackgroundProperty, "Panel");
+            body.Children.Add(main);
+            var panel = new Border { Width = DetailsWidth, HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1, 0, 0, 0), Child = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
+            panel.SetResourceReference(Border.BorderBrushProperty, "Line");
+            Id(panel, "DetailsPanel");
             return panel;
+        }
+
+        static TextBlock Detail(Panel body, string label, string text)
+        {
+            body.Children.Add(Text(label, 12, "Quiet"));
+            TextBlock value = Text(text, 14, "Ink");
+            value.Margin = new Thickness(0, 2, 0, 14);
+            body.Children.Add(value);
+            return value;
         }
 
         static async void FindWhoAsked(AppRow app, TextBlock target)
         {
             Id(target, "WhoAsked");
-            const string limit = "Windows doesn't record who asked. ";
+            const string limit = "Windows doesn't record this. ";
             try
             {
                 List<string> clues = await Task.Run(() => Clues.For(app));
-                target.Text = limit + (clues.Count == 0 ? "Nothing else useful was logged at the time either." : string.Join(" ", clues));
+                target.Text = limit + (clues.Count == 0 ? "No clues in its logs either." : string.Join(" ", clues));
             }
             catch (Exception e) { target.Text = limit + "Looking for clues didn't work: " + e.Message; }
         }
 
-        /// <summary>The rule behind the flag, in words.</summary>
-        string WhyFlagged(AppRow app, AppRule own, Permission[] odd)
+        /// <summary>The rule behind the flag, in a few words.</summary>
+        static string WhyFlagged(AppRow app, AppRule own, Permission[] odd)
         {
-            string things = Wording.List(odd.Select(p => Name(p)).ToArray());
-            if (own != null) return "You set your own rule to point out this app's " + things + " use.";
-            string rules = settings.Preset == Preset.Custom ? "your rules" : "the " + settings.Preset + " rules";
-            return app.Category == Category.Unknown
-                ? "It isn't on the scanner's list of known apps, and " + rules + " point out " + things + " use by any app that isn't. That doesn't mean it's doing anything wrong."
-                : "It counts as \"" + CategoryNames[app.Category][0] + "\", and " + rules + " don't expect those to use your " + things + ". That doesn't mean it's doing anything wrong.";
+            string things = Wording.List(odd.Select(p => Name(p)).ToArray()), kind = CategoryNames[app.Category][0];
+            if (own != null) return "Your own rule for its " + things + " use.";
+            return char.ToUpperInvariant(things[0]) + things.Substring(1) + (odd.Length == 1 ? " isn't" : " aren't") + " expected for " + (char.IsLower(kind[1]) ? char.ToLowerInvariant(kind[0]) + kind.Substring(1) : kind) + ".";
         }
 
         void AddRule(string id, string name, Category category)
@@ -348,6 +404,8 @@ namespace PrivacyScanner
             foreach (Permission p in permissions) rule.Expected.Add(p);
             Save();
             Redraw();
+            // It may have just left a list of only flagged apps
+            if (openRow == null) CloseDetails(); else OpenDetails(app);
         }
 
         /// <summary>Draws the page again without losing the user's place on it.</summary>
@@ -362,42 +420,33 @@ namespace PrivacyScanner
 
         void ShowRules()
         {
-            Header("Rules", null);
-            page.Children.Add(Text("Rules decide which apps get pointed out as worth a look. They don't block anything: this version only reads, so to stop an app you still use Windows Settings.", 14, "Quiet"));
+            Header("Rules", false);
+            page.Children.Add(Text("Rules decide what gets flagged. They don't block anything.", 14, "Quiet"));
 
-            Grid presets = Columns(1, 1, 1);
             var cards = new Dictionary<Preset, RadioButton>();
             var toggles = new List<Action>();
-            TextBlock mix = Text(null, 13, "Quiet");
-            Id(mix, "PresetState");
             Action refresh = null;
             bool refreshing = false;
+            Section("Preset", null, null);
             foreach (Preset p in new[] { Preset.Relaxed, Preset.Balanced, Preset.Strict })
             {
                 Preset choice = p;
-                var body = new StackPanel();
-                TextBlock name = Text(p.ToString(), 18, "Ink", FontWeights.SemiBold);
-                name.FontFamily = Display;
-                body.Children.Add(name);
-                TextBlock note = Text(PresetNotes[p], 13, "Quiet");
-                note.Margin = new Thickness(0, 6, 0, 0);
-                body.Children.Add(note);
-                var card = new RadioButton { Style = (Style)window.FindResource("PresetCard"), Content = body };
+                var words = new StackPanel();
+                words.Children.Add(Text(p.ToString(), 14, "Ink", FontWeights.SemiBold));
+                words.Children.Add(Text(PresetNotes[p], 13, "Quiet"));
+                var card = new RadioButton { Style = (Style)window.FindResource("PresetRow"), Content = words };
                 AutomationProperties.SetName(card, p + ". " + PresetNotes[p]);
                 Id(card, "Preset" + p);
                 card.Checked += delegate { if (refreshing) return; settings.Use(choice); Save(); refresh(); };
                 cards[p] = card;
-                Place(presets, card, (int)p);
+                page.Children.Add(card);
             }
-            page.Children.Add(presets);
 
-            page.Children.Add(Spaced(Card(YourApps())));
+            YourApps();
 
-            var table = new StackPanel();
-            table.Children.Add(Text("What each kind of app may use", 15, "Ink", FontWeights.SemiBold));
-            mix.Margin = new Thickness(0, 4, 0, 10);
-            table.Children.Add(mix);
-            table.Children.Add(TableHead("Kind of app"));
+            TextBlock mix = Section("Kinds of app", "", null);
+            Id(mix, "PresetState");
+            page.Children.Add(TableHead("Expected to use"));
             foreach (Category c in Enum.GetValues(typeof(Category)))
             {
                 Grid row = TableRow();
@@ -414,28 +463,24 @@ namespace PrivacyScanner
                     toggles.Add(() => toggle.IsChecked = settings.Expects(category, permission));
                     Place(row, toggle, i + 1);
                 }
-                var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = row };
-                line.SetResourceReference(Border.BorderBrushProperty, "Line");
-                table.Children.Add(line);
+                page.Children.Add(Ruled(row));
             }
-            page.Children.Add(Spaced(Card(table)));
 
             refresh = () =>
             {
                 refreshing = true;
                 foreach (var card in cards) card.Value.IsChecked = settings.Preset == card.Key;
                 foreach (Action t in toggles) t();
-                mix.Text = settings.Preset == Preset.Custom
-                    ? "Custom: you've changed these from a preset. Pick a preset above to go back to it."
-                    : "These are the " + settings.Preset + " rules. Click any of them to change it.";
+                mix.Text = settings.Preset == Preset.Custom ? "Custom. Anything not ticked gets flagged." : "Anything not ticked gets flagged.";
                 refreshing = false;
+                UpdateNav();
             };
             refresh();
         }
 
         ToggleButton RuleToggle(string who, string id, Permission p, Action<bool> change)
         {
-            var toggle = new ToggleButton { Style = (Style)window.FindResource("Rule"), VerticalAlignment = VerticalAlignment.Center };
+            var toggle = new ToggleButton { Style = (Style)window.FindResource("Check"), VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(toggle, who + " may use your " + Name(p));
             Id(toggle, "Rule" + id + p);
             RoutedEventHandler changed = delegate { change(toggle.IsChecked == true); };
@@ -444,24 +489,19 @@ namespace PrivacyScanner
             return toggle;
         }
 
-        StackPanel YourApps()
+        void YourApps()
         {
-            var body = new StackPanel();
             List<AppRule> own = settings.AppRules;
-            Button add = Small(picking ? "Cancel" : "Add an app", () => { picking = !picking; Redraw(); }, "AddApp");
-            add.Margin = new Thickness(0);
-            Option(body, "Your apps", "Give an app its own rules. They win over the rules for its kind, and stay when you switch presets.", add, true);
-            if (picking) body.Children.Add(AppPicker());
-            if (own.Count == 0) return body;
-            Grid head = TableHead("App");
-            head.Margin = new Thickness(0, 8, 0, 0);
-            body.Children.Add(head);
+            Section("Your apps", "Rules for one app. These win over its kind.", Small(picking ? "Cancel" : "Add an app", () => { picking = !picking; Redraw(); }, "AddApp"));
+            if (picking) page.Children.Add(AppPicker());
+            if (own.Count == 0) return;
+            page.Children.Add(TableHead("Expected to use"));
             foreach (AppRule r in own)
             {
                 AppRule rule = r;
                 Grid row = TableRow();
                 var first = new DockPanel();
-                FrameworkElement icon = Icon(rule.Id, rule.Name, 30);
+                FrameworkElement icon = Icon(rule.Id, rule.Name, 28);
                 DockPanel.SetDock(icon, Dock.Left);
                 first.Children.Add(icon);
                 TextBlock name = Text(rule.Name, 14, "Ink", FontWeights.SemiBold);
@@ -475,31 +515,29 @@ namespace PrivacyScanner
                 {
                     Permission permission = Permissions[i];
                     ToggleButton toggle = RuleToggle(rule.Name, rule.Name, permission,
-                        on => { if (on) rule.Expected.Add(permission); else rule.Expected.Remove(permission); Save(); });
+                        on => { if (on) rule.Expected.Add(permission); else rule.Expected.Remove(permission); Save(); UpdateNav(); });
                     // Set before it can be clicked, so this only saves what is already saved
                     toggle.IsChecked = rule.Expected.Contains(permission);
                     Place(row, toggle, i + 1);
                 }
                 Button remove = Small(null, () => { settings.RemoveRule(rule.Id); Save(); Redraw(); }, "Remove" + rule.Name);
-                remove.Content = Glyph("\uE711", "Quiet", new Thickness(0));
+                remove.Style = (Style)window.FindResource("Plain");
+                remove.Content = Glyph("\uE711", "Quiet", new Thickness(0), 13);
                 remove.Padding = new Thickness(8);
                 remove.Margin = new Thickness(0);
                 remove.HorizontalAlignment = HorizontalAlignment.Right;
                 remove.VerticalAlignment = VerticalAlignment.Center;
-                remove.ToolTip = "Remove these rules and go back to the ones for its kind";
+                remove.ToolTip = "Remove";
                 AutomationProperties.SetName(remove, "Remove the rules for " + rule.Name);
                 Place(row, remove, 4);
-                var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = row };
-                line.SetResourceReference(Border.BorderBrushProperty, "Line");
-                body.Children.Add(line);
+                page.Children.Add(Ruled(row));
             }
-            return body;
         }
 
         FrameworkElement AppPicker()
         {
             var body = new StackPanel();
-            TextBlock label = Text("Pick an app, or type to find one", 13, "Quiet");
+            TextBlock label = Text("Find an app", 13, "Quiet");
             label.Margin = new Thickness(2, 0, 0, 8);
             body.Children.Add(label);
             var bar = new DockPanel();
@@ -521,14 +559,14 @@ namespace PrivacyScanner
                 list.Children.Clear();
                 List<AppRow> matches = choices.Where(r => r.Name.IndexOf(search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
                 foreach (AppRow r in matches) list.Children.Add(PickRow(r));
-                if (matches.Count == 0) list.Children.Add(Text(result == null ? "Scan this PC to list its apps here, or choose a program file."
-                    : "No other app by that name in the last scan. You can choose its program file instead.", 13, "Quiet"));
+                if (matches.Count == 0) list.Children.Add(Text(result == null ? "Scan first to list apps here, or choose a program file."
+                    : "Not in the last scan. Choose its program file instead.", 13, "Quiet"));
             };
             search.TextChanged += delegate { fill(); };
             fill();
             body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 270, Margin = new Thickness(0, 10, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
-            var panel = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14), Margin = new Thickness(0, 14, 0, 0), Child = body };
-            panel.SetResourceReference(Border.BackgroundProperty, "Panel");
+            var panel = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(14), Margin = new Thickness(0, 10, 0, 0), BorderThickness = new Thickness(1), Child = body };
+            panel.SetResourceReference(Border.BorderBrushProperty, "Line");
             panel.Loaded += delegate { search.Focus(); };
             return panel;
         }
@@ -548,7 +586,7 @@ namespace PrivacyScanner
             name.Margin = new Thickness(12, 0, 12, 0);
             name.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(name);
-            var pick = new Button { Style = (Style)window.FindResource("PickRow"), Content = row };
+            var pick = new Button { Style = (Style)window.FindResource("Plain"), Content = row, Padding = new Thickness(10, 7, 10, 7) };
             AutomationProperties.SetName(pick, "Add " + app.Name);
             pick.Click += delegate { AddRule(app.Id, app.Name, app.Category); picking = false; Redraw(); };
             return pick;
@@ -568,32 +606,32 @@ namespace PrivacyScanner
 
         void ShowSettings()
         {
-            Header("Settings", null);
-            page.Children.Add(Text("Changes are saved as you make them.", 14, "Quiet"));
+            Header("Settings", false);
+            Section("Scanning", null, null);
+            Option("Scan when the app opens", null, Switch("ScanOnOpen", settings.ScanOnOpen, on => settings.ScanOnOpen = on));
+            Option("Close Windows Settings before a scan", "If it's open, a scan has to restart it. Turn this off to be asked first.", Switch("CloseWindowsSettings", settings.CloseWindowsSettings, on => settings.CloseWindowsSettings = on));
 
-            var scanning = Section("Scanning");
-            Option(scanning, "Scan when the app opens", "Off: nothing happens until you press the scan button.",
-                Switch("ScanOnOpen", settings.ScanOnOpen, on => settings.ScanOnOpen = on), true);
-            Option(scanning, "Close Windows Settings before a scan", "The scanner reads the history from Windows Settings, and needs to open it fresh. Changes there save by themselves, but text you're halfway through typing would be lost. Off: it asks you first.",
-                Switch("CloseWindowsSettings", settings.CloseWindowsSettings, on => settings.CloseWindowsSettings = on), false);
+            Section("Display", null, null);
+            Option("Starting period", null, Choices("Chip", "StartPeriod", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), settings.Period, p => { settings.Period = period = p; Save(); UpdateNav(); }));
+            Option("Theme", null, Choices("Chip", "Theme", (Theme[])Enum.GetValues(typeof(Theme)), t => t == Theme.Windows ? "Same as Windows" : t.ToString(), t => t.ToString(), settings.Theme, t => { settings.Theme = t; Save(); Photograph(); ApplyTheme(); }));
 
-            var display = Section("Display");
-            Option(display, "Starting period", "What the app shows first. You can switch at any time without scanning again.",
-                Segments("StartPeriod", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), settings.Period, p => { settings.Period = period = p; Save(); }), true);
-            Option(display, "Theme", null,
-                Segments("Theme", (Theme[])Enum.GetValues(typeof(Theme)), t => t == Theme.Windows ? "Same as Windows" : t.ToString(), t => t.ToString(), settings.Theme, t => { settings.Theme = t; Save(); ApplyTheme(); }), false);
+            Section("Rules", null, null);
+            Option("Preset: " + settings.Preset, PresetNotes[settings.Preset], Small("Change rules", () => GoTo(PageName.Rules)));
 
-            var rules = Section("Rules");
-            Option(rules, "Preset: " + settings.Preset, PresetNotes[settings.Preset], Small("Change rules", () => GoTo(PageName.Rules)), true);
+            Section("Privacy", null, null);
+            Fact("Reads", "Which apps can use your mic, camera and location, and when they last did.");
+            Fact("Sends", "Nothing, unless you search the web for an app.");
+            Fact("Changes", "Nothing in Windows. It can't block an app.");
+            Fact("Saves", "Your choices, in " + settingsPath);
 
-            var limits = Section("What this app can do");
-            Fact(limits, "It reads", "Which apps used your mic, camera and location, when they last did, and whether they're allowed to.");
-            Fact(limits, "It never", "Changes a permission, blocks an app, runs in the background or starts with Windows.");
-            Fact(limits, "It sends", "Nothing, unless you press \"Search the web\". That sends the app's file name and maker to DuckDuckGo.");
-            Fact(limits, "It keeps", "Your choices on this page and the Rules page, in " + settingsPath);
-            var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(Small("Reset all settings", ResetAll, "ResetAll"));
-            limits.Children.Add(buttons);
+            Section("Limits in Windows", null, null);
+            Fact("Desktop apps", "Share one switch per permission, so they can't be turned off one by one.");
+            Fact("Location", "Turning it off hides your exact position. Apps may still get a rough one.");
+
+            Button reset = Small("Reset all settings", ResetAll, "ResetAll");
+            reset.HorizontalAlignment = HorizontalAlignment.Left;
+            reset.Margin = new Thickness(0, 26, 0, 0);
+            page.Children.Add(reset);
         }
 
         void ResetAll()
@@ -606,29 +644,35 @@ namespace PrivacyScanner
             Show();
         }
 
-        StackPanel Section(string title)
+        /// <summary>Starts a new part of the page. Returns its note, so it can change later.</summary>
+        TextBlock Section(string title, string note, FrameworkElement end)
         {
-            var body = new StackPanel();
-            TextBlock heading = Text(title, 15, "Ink", FontWeights.SemiBold);
-            heading.Margin = new Thickness(0, 0, 0, 10);
+            var row = new DockPanel { Margin = new Thickness(0, page.Children.Count == 0 ? 0 : 26, 0, 8) };
+            if (end != null) { DockPanel.SetDock(end, Dock.Right); end.Margin = new Thickness(12, 0, 0, 0); end.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(end); }
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            TextBlock heading = Text(title, 16, "Ink", FontWeights.Bold);
             AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
-            body.Children.Add(heading);
-            page.Children.Add(Spaced(Card(body)));
-            return body;
+            words.Children.Add(heading);
+            TextBlock under = null;
+            if (note != null) words.Children.Add(under = Text(note, 13, "Quiet"));
+            row.Children.Add(words);
+            page.Children.Add(row);
+            return under;
         }
 
-        void Option(Panel body, string title, string note, FrameworkElement control, bool first)
+        void Option(string title, string note, FrameworkElement control)
         {
-            var row = new DockPanel { Margin = new Thickness(0, first ? 0 : 18, 0, 0) };
+            var row = new DockPanel { MinHeight = 44 };
             control.VerticalAlignment = VerticalAlignment.Center;
+            control.Margin = new Thickness(0);
             DockPanel.SetDock(control, Dock.Right);
             if (control is ToggleButton) AutomationProperties.SetName(control, title);
             row.Children.Add(control);
-            var text = new StackPanel { Margin = new Thickness(0, 0, 28, 0), VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(Text(title, 14, "Ink", FontWeights.SemiBold));
-            if (note != null) { TextBlock n = Text(note, 13, "Quiet"); n.Margin = new Thickness(0, 2, 0, 0); text.Children.Add(n); }
-            row.Children.Add(text);
-            body.Children.Add(row);
+            var words = new StackPanel { Margin = new Thickness(0, 4, 28, 4), VerticalAlignment = VerticalAlignment.Center };
+            words.Children.Add(Text(title, 14, "Ink"));
+            if (note != null) words.Children.Add(Text(note, 13, "Quiet"));
+            row.Children.Add(words);
+            page.Children.Add(row);
         }
 
         ToggleButton Switch(string id, bool on, Action<bool> change)
@@ -645,30 +689,82 @@ namespace PrivacyScanner
 
         static readonly FontFamily Display = new FontFamily("Segoe UI Variable Display, Segoe UI");
 
-        /// <summary>Explains an empty page, before the first scan or after one that failed.</summary>
+        TextBlock stepText;
+        readonly TextBlock[] stepMarks = new TextBlock[3], stepNames = new TextBlock[3];
+
+        /// <summary>What a page shows in place of results: the scan in progress, or why there are none.</summary>
         bool NothingToShow()
         {
-            if (result != null) return false;
-            var body = new StackPanel();
-            bool busy = !scan.IsEnabled;
-            TextBlock title = Text(busy ? "Reading your app history" : windowsSettingsOpen ? "Close Windows Settings first?" : failure != null ? "The scan didn't finish" : "Ready when you are", 20, "Ink", FontWeights.SemiBold);
+            if (result != null && !scanning) return false;
+            var words = new StackPanel { MaxWidth = 380, Margin = new Thickness(0, 120, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
+            TextBlock title = Text(scanning ? "Scanning your PC" : windowsSettingsOpen ? "Close Windows Settings?" : failure != null ? "The scan didn't finish" : "Ready to scan", 24, "Ink", FontWeights.Bold);
             title.FontFamily = Display;
+            title.TextAlignment = TextAlignment.Center;
             Id(title, "EmptyTitle");
-            body.Children.Add(title);
-            TextBlock note = Text(busy ? "This takes about six seconds. Hold off typing until it's done."
-                : failure ?? "Press \"Scan this PC\" to see which apps have used your mic, camera and location.", 14, "Quiet");
-            note.Margin = new Thickness(0, 6, 0, 0);
-            Id(note, "EmptyNote");
-            body.Children.Add(note);
-            if (windowsSettingsOpen)
+            words.Children.Add(title);
+            if (scanning) Loader(words);
+            else
             {
-                var buttons = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
-                buttons.Children.Add(Small("Close it and scan", () => Scan(true), "CloseAndScan"));
-                buttons.Children.Add(Small("Always do this", () => { settings.CloseWindowsSettings = true; Save(); Scan(true); }));
-                body.Children.Add(buttons);
+                TextBlock note = Text(failure ?? "See which apps have used your mic, camera and location.", 14, "Quiet");
+                note.Margin = new Thickness(0, 6, 0, 18);
+                note.TextAlignment = TextAlignment.Center;
+                Id(note, "EmptyNote");
+                words.Children.Add(note);
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+                Button start = Action(windowsSettingsOpen ? "Close it and scan" : failure != null ? "Try again" : "Scan this PC", () => Scan(windowsSettingsOpen || settings.CloseWindowsSettings), "CloseAndScan");
+                start.Style = (Style)window.FindResource("Primary");
+                buttons.Children.Add(start);
+                if (windowsSettingsOpen)
+                {
+                    Button always = Action("Always do this", () => { settings.CloseWindowsSettings = true; Save(); Scan(true); });
+                    always.Margin = new Thickness(8, 0, 0, 0);
+                    buttons.Children.Add(always);
+                }
+                words.Children.Add(buttons);
             }
-            page.Children.Add(Spaced(Card(body)));
+            page.Children.Add(words);
             return true;
+        }
+
+        void Loader(Panel body)
+        {
+            stepText = Text(null, 14, "Quiet");
+            stepText.TextAlignment = TextAlignment.Center;
+            stepText.Margin = new Thickness(0, 6, 0, 20);
+            Id(stepText, "StepText");
+            body.Children.Add(stepText);
+            var bar = new ProgressBar { Width = 340, Maximum = 1 };
+            bar.SetBinding(RangeBase.ValueProperty, new Binding("Value") { Source = progress, Mode = BindingMode.OneWay });
+            AutomationProperties.SetName(bar, "Scan progress");
+            Id(bar, "ScanProgress");
+            body.Children.Add(bar);
+            var steps = new Grid { Margin = new Thickness(0, 16, 0, 26) };
+            for (int i = 0; i < Permissions.Length; i++)
+            {
+                var one = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : i == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right };
+                one.Children.Add(stepMarks[i] = Glyph(null, "Quiet", new Thickness(0, 1, 7, 0), 14));
+                one.Children.Add(stepNames[i] = Text(Permissions[i].ToString(), 13, "Quiet"));
+                steps.Children.Add(one);
+            }
+            body.Children.Add(steps);
+            TextBlock ask = Text("Please don't type until it's done.", 13, "Quiet");
+            ask.TextAlignment = TextAlignment.Center;
+            body.Children.Add(ask);
+            UpdateSteps();
+        }
+
+        /// <summary>Ticks off each permission once it has been read.</summary>
+        void UpdateSteps()
+        {
+            if (stepText == null) return;
+            stepText.Text = StepName;
+            for (int i = 0; i < Permissions.Length; i++)
+            {
+                bool done = step > i + 1;
+                stepMarks[i].Text = done ? "\uE73E" : Glyphs[Permissions[i]];
+                stepMarks[i].SetResourceReference(TextBlock.ForegroundProperty, done ? "Accent" : step == i + 1 ? "Ink" : "Quiet");
+                stepNames[i].SetResourceReference(TextBlock.ForegroundProperty, step >= i + 1 ? "Ink" : "Quiet");
+            }
         }
 
         List<AppRow> Flagged(DateTime cutoff) { return result.Rows.Where(r => Permissions.Any(p => settings.IsWorthALook(r, p, cutoff))).ToList(); }
@@ -683,42 +779,47 @@ namespace PrivacyScanner
 
         static string Lower(string when) { return when.StartsWith("Today") || when.StartsWith("Yesterday") ? char.ToLowerInvariant(when[0]) + when.Substring(1) : when; }
 
-        void Header(string title, FrameworkElement right)
+        void Header(string title, bool periods)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8), MinHeight = 38 };
-            if (right != null) { DockPanel.SetDock(right, Dock.Right); right.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(right); }
-            TextBlock text = Text(title, 28, "Ink", FontWeights.SemiBold);
+            TextBlock text = Text(title, 20, "Ink", FontWeights.Bold);
             text.FontFamily = Display;
             Id(text, "PageTitle");
             AutomationProperties.SetHeadingLevel(text, AutomationHeadingLevel.Level1);
-            row.Children.Add(text);
-            page.Children.Add(row);
+            head.Children.Add(text);
+            if (periods && !scanning && result != null)
+            {
+                FrameworkElement tabs = Choices("PageTab", "Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; CloseDetails(); Show(); });
+                tabs.Margin = new Thickness(0, 4, 0, 0);
+                head.Children.Add(tabs);
+            }
+            else text.Margin = new Thickness(0, 0, 0, 13);
         }
 
-        FrameworkElement PeriodPicker()
-        {
-            return Segments("Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; Show(); });
-        }
-
-        FrameworkElement Segments<T>(string id, T[] choices, Func<T, string> label, Func<T, string> key, T chosen, Action<T> choose)
+        FrameworkElement Choices<T>(string style, string id, T[] choices, Func<T, string> label, Func<T, string> key, T chosen, Action<T> choose)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (T c in choices)
             {
                 T choice = c;
-                var segment = new RadioButton { Style = (Style)window.FindResource("Segment"), Content = label(c), GroupName = id, IsChecked = Equals(c, chosen) };
-                Id(segment, id + key(c));
-                segment.Checked += delegate { choose(choice); };
-                row.Children.Add(segment);
+                var one = new RadioButton { Style = (Style)window.FindResource(style), Content = label(c), GroupName = id, IsChecked = Equals(c, chosen) };
+                Id(one, id + key(c));
+                one.Checked += delegate { choose(choice); };
+                row.Children.Add(one);
             }
-            var box = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(3), Child = row, HorizontalAlignment = HorizontalAlignment.Left };
-            box.SetResourceReference(Border.BackgroundProperty, "Inset");
-            return box;
+            ((FrameworkElement)row.Children[row.Children.Count - 1]).Margin = new Thickness(0);
+            return row;
+        }
+
+        static Border Ruled(UIElement row)
+        {
+            var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = row };
+            line.SetResourceReference(Border.BorderBrushProperty, "Line");
+            return line;
         }
 
         static Grid TableRow()
         {
-            var grid = new Grid { MinHeight = 58 };
+            var grid = new Grid { MinHeight = 52 };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             foreach (int width in TableColumns) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
             return grid;
@@ -727,44 +828,24 @@ namespace PrivacyScanner
         Grid TableHead(string first)
         {
             Grid head = TableRow();
-            head.MinHeight = 40;
+            head.MinHeight = 34;
             TextBlock name = Text(first, 13, "Quiet");
             name.VerticalAlignment = VerticalAlignment.Center;
             head.Children.Add(name);
             for (int i = 0; i < Permissions.Length; i++)
             {
-                var cell = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                cell.Children.Add(Glyph(Glyphs[Permissions[i]], "Quiet", new Thickness(0, 1, 7, 0)));
-                cell.Children.Add(Text(Permissions[i].ToString(), 13, "Quiet"));
+                TextBlock cell = Text(Permissions[i].ToString(), 13, "Quiet");
+                cell.VerticalAlignment = VerticalAlignment.Center;
                 Place(head, cell, i + 1);
             }
             return head;
         }
 
-        static Grid Columns(params int[] weights)
-        {
-            var grid = new Grid { Margin = new Thickness(-8, 16, -8, 0) };
-            foreach (int w in weights) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
-            return grid;
-        }
-
-        // Cards in a row get a gap; table cells keep whatever margin they have
         static void Place(Grid grid, FrameworkElement child, int column)
         {
-            if (grid.Margin.Left < 0) child.Margin = new Thickness(8, 0, 8, 0);
             Grid.SetColumn(child, column);
             grid.Children.Add(child);
         }
-
-        static Border Card(UIElement child)
-        {
-            var card = new Border { CornerRadius = new CornerRadius(20), Padding = new Thickness(22, 20, 22, 20), BorderThickness = new Thickness(1), Child = child };
-            card.SetResourceReference(Border.BackgroundProperty, "Card");
-            card.SetResourceReference(Border.BorderBrushProperty, "Line");
-            return card;
-        }
-
-        static T Spaced<T>(T element) where T : FrameworkElement { element.Margin = new Thickness(0, 16, 0, 0); return element; }
 
         static TextBlock Text(string text, double size, string colour, FontWeight? weight = null)
         {
@@ -776,9 +857,10 @@ namespace PrivacyScanner
 
         static void Trim(TextBlock t) { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; }
 
-        TextBlock Glyph(string glyph, string colour, Thickness margin)
+        TextBlock Glyph(string glyph, string colour, Thickness margin, double size = 16)
         {
-            var t = new TextBlock { Style = (Style)window.FindResource("Glyph"), Text = glyph, Margin = margin };
+            var t = new TextBlock { Style = (Style)window.FindResource("Glyph"), Margin = margin, FontSize = size };
+            if (glyph != null) t.Text = glyph;
             t.SetResourceReference(TextBlock.ForegroundProperty, colour);
             return t;
         }
@@ -802,30 +884,28 @@ namespace PrivacyScanner
                 if (IsDark ? brightness > 0.12 : brightness < 0.85) return picture;
                 picture.Width = picture.Height = size * 0.72;
                 picture.HorizontalAlignment = HorizontalAlignment.Center;
-                var backing = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center, Child = picture };
+                var backing = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size / 4), VerticalAlignment = VerticalAlignment.Center, Child = picture };
                 backing.SetResourceReference(Border.BackgroundProperty, "Ink");
                 return backing;
             }
             // No icon usually means the app is gone, so its initial stands in
-            TextBlock letter = Text(name.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture), 13, "Quiet");
+            TextBlock letter = Text(name.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture), size * 0.42, "Quiet", FontWeights.SemiBold);
             letter.HorizontalAlignment = HorizontalAlignment.Center;
             letter.VerticalAlignment = VerticalAlignment.Center;
-            var tile = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center, Child = letter, ToolTip = name };
+            var tile = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size / 4), VerticalAlignment = VerticalAlignment.Center, Child = letter, ToolTip = name };
             tile.SetResourceReference(Border.BackgroundProperty, "Inset");
             return tile;
         }
 
-        static TextBlock Fact(Panel body, string label, string text)
+        void Fact(string label, string text)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 9) };
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
             TextBlock name = Text(label, 14, "Quiet");
-            name.Width = 138;
+            name.Width = 118;
             DockPanel.SetDock(name, Dock.Left);
             row.Children.Add(name);
-            TextBlock value = Text(text, 14, "Ink");
-            row.Children.Add(value);
-            body.Children.Add(row);
-            return value;
+            row.Children.Add(Text(text, 14, "Ink"));
+            page.Children.Add(row);
         }
 
         Button Action(string text, Action action, string id = null)
@@ -843,9 +923,7 @@ namespace PrivacyScanner
         Button Small(string text, Action action, string id = null)
         {
             Button b = Action(text, action, id);
-            b.FontSize = 13;
-            b.Padding = new Thickness(13, 6, 13, 7);
-            b.Margin = new Thickness(0, 0, 8, 10);
+            b.Margin = new Thickness(0, 0, 8, 8);
             return b;
         }
 

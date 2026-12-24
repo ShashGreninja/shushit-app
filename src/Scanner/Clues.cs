@@ -40,10 +40,10 @@ namespace PrivacyScanner
             {
                 List<string> active = ActiveAround(latest.Last.Value);
                 if (active.Count > 0)
-                    found.Add(Wording.List(active) + (active.Count == 1 ? " was" : " were") + " active within " + Seconds + " seconds of its last use, at " + latest.Last.Value.ToString("T") + ". That's a clue, not proof.");
+                    found.Add("Active at the same moment: " + Wording.List(active) + ". A clue, not proof.");
             }
             List<string> now = RunningFor(app.Id);
-            if (now.Count > 0) found.Add("Right now it's also running for " + Wording.List(now) + ", which may have nothing to do with it.");
+            if (now.Count > 0) found.Add("Running now for: " + Wording.List(now) + ".");
             return found;
         }
 

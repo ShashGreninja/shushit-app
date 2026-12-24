@@ -81,23 +81,23 @@ namespace PrivacyScanner
             string file = Path.GetFileName(app.Id);
             if (!File.Exists(app.Id))
             {
-                d.MadeBy = "Can't tell. The file is gone, so it was probably updated or uninstalled.";
+                d.MadeBy = "Can't tell. The file is gone.";
                 d.Query = SearchQuery(file, null);
                 return;
             }
             FileVersionInfo v = FileVersionInfo.GetVersionInfo(app.Id);
             string company = (v.CompanyName ?? "").Trim(), signer = Signer(app.Id);
-            if (IsPartOfWindows(app.Id)) d.MadeBy = "Microsoft. It's in the Windows folder.";
-            else if (signer != null) d.MadeBy = signer.TrimEnd('.') + ". Its digital signature is valid.";
-            else if (company.Length > 0) d.MadeBy = "It says " + company + ", but it isn't signed, so Windows can't confirm that.";
-            else d.MadeBy = "Unknown. It isn't signed and doesn't name a maker.";
+            if (IsPartOfWindows(app.Id)) d.MadeBy = "Microsoft, part of Windows";
+            else if (signer != null) d.MadeBy = signer.TrimEnd('.') + " (signature verified)";
+            else if (company.Length > 0) d.MadeBy = "Says " + company + ", but isn't signed";
+            else d.MadeBy = "Unknown, and not signed";
             d.Query = SearchQuery(file, company.Length > 0 ? company : signer);
         }
 
         static void DescribePackage(AppRow app, ProgramDetails d)
         {
             Package p = Package.Find(app.Id);
-            d.MadeBy = p == null ? "Can't tell. It's no longer installed for you." : p.Publisher ?? "Not stated.";
+            d.MadeBy = p == null ? "Can't tell. It's no longer installed." : p.Publisher ?? "Not stated";
             d.Where = p == null ? null : p.Folder;
             d.Query = SearchQuery(app.Name + " Windows app", p == null ? null : p.Publisher);
         }
