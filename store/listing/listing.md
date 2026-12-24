@@ -72,22 +72,26 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 | Question | Answer |
 |---|---|
 | Price | Free |
-| Category | Security if it's offered, otherwise Utilities & tools |
+| Category | Security, Personal security |
 | Does it access, collect or transmit personal information? | Yes. It reads which apps used what, even though it sends none of it |
 | Privacy policy | https://shashgreninja.github.io/shushit-site/privacy/ |
 | Support contact | helloanswer12346@gmail.com |
+| Automatic backups to OneDrive | Off, because the privacy policy says settings stay on the PC |
 | Website | Leave empty until there is one |
+| Publishing | Hold until Publish now is pressed |
 | Package | `bin\store\Shushit.msix`, made by `.\store\package.ps1 -Store` |
 
 Answer the age rating questions yourself. The app has no user content, chat, purchases or ads, and doesn't share anyone's location.
 
 ## Why it needs runFullTrust
 
-Paste this where it asks about restricted capabilities:
+Paste this under Restricted capabilities on Submission options. The limit is 500 characters:
 
-> Shushit is a classic desktop app (WPF, .NET Framework), so it needs runFullTrust to run at all. It uses this access to read which apps used the microphone, camera, location and screen capture. It reads that from the privacy pages of Windows Settings through UI Automation, and from the current user's and the PC's CapabilityAccessManager records in the registry. It also reads app names, publishers, icons and signatures, so it can say what each app is. When the user opens the details of a shared Windows helper such as COM Surrogate, it also reads the running programs and the names of event log sources, to suggest what started it. It runs as the normal user, never asks for administrator rights, installs no service or driver, and changes no permission.
+> Shushit is a classic desktop app (WPF, .NET Framework), so it needs runFullTrust to run. It reads which apps used the microphone, camera, location and screen capture, from the Windows Settings privacy pages (UI Automation) and CapabilityAccessManager registry records. To say what each app is, it also reads app names, publishers, icons, signatures, running programs and event log source names. It runs as the normal user, installs no service or driver, and changes no permission.
 
 ## Notes for certification
+
+These go on the Additional Testing Information page:
 
 > No account or setup is needed. Shushit scans when it opens, or when you press Scan again.
 >
@@ -96,3 +100,5 @@ Paste this where it asks about restricted capabilities:
 > Shushit only reads. It never presses a switch or changes a permission or any other Windows setting. Buttons such as "Windows microphone settings" open the normal Settings page for the user to decide.
 >
 > A PC where no app has used these permissions will show an empty list. Using the Camera or Sound Recorder app first gives the scan something to find.
+>
+> More on runFullTrust: Shushit reads the current user's and the PC's CapabilityAccessManager records in the registry. When the user opens the details of a shared Windows helper such as COM Surrogate, it also reads the running programs and the names of event log sources, to suggest what started it. It never asks for administrator rights.
