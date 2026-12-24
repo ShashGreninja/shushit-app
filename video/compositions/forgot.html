@@ -22,11 +22,11 @@
     document.querySelectorAll("#forgot-set .line span").forEach((s) => (s.style.display = "inline-block"));
     gsap.set(".line", { yPercent: -50 });
     gsap.set(["#blot", "#they"], { opacity: 0 });
-    tl.fromTo("#you span", { opacity: 0, filter: "blur(14px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.12, ease: "power2.out" }, 0.04);
-    tl.to("#you", { opacity: 0.12, duration: 0.3, ease: "power2.in" }, 0.62);
-    tl.set(["#blot", "#they"], { opacity: 1 }, 0.95);
-    tl.set("#you", { opacity: 0 }, 0.95);
-    tl.fromTo("#they span", { scale: 1.5 }, { scale: 1, duration: 0.3, stagger: 0.07, ease: "expo.out" }, 0.95);
+    tl.fromTo("#you span", { opacity: 0, filter: "blur(14px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.2, ease: "power2.out" }, 0);
+    tl.to("#you", { opacity: 0.12, duration: 0.3, ease: "power2.in" }, 0.86);
+    tl.set(["#blot", "#they"], { opacity: 1 }, 1.2);
+    tl.set("#you", { opacity: 0 }, 1.2);
+    tl.fromTo("#they span", { scale: 1.5 }, { scale: 1, duration: 0.3, stagger: 0.07, ease: "expo.out" }, 1.2);
     window.__timelines = window.__timelines || {};
     window.__timelines["forgot"] = tl;
    })();

@@ -28,7 +28,7 @@ for (const name of ["shushit", "shushit-tall"]) {
   const master = path.join(work, name + ".mp4");
   run(process.execPath, [cli, "render", "-o", master, "--fps", "30", "--quality", draft > 0 ? "draft" : "high", "--quiet"]);
   const film = path.join(out, name + ".mp4");
-  run("ffmpeg", ["-loglevel", "error", "-y", "-i", master, "-an", "-c:v", "libx264", "-preset", "veryslow", "-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", film]);
+  run("ffmpeg", ["-loglevel", "error", "-y", "-i", master, "-i", path.join(work, "assets", "music.m4a"), "-map", "0:v", "-map", "1:a", "-c:a", "copy", "-c:v", "libx264", "-preset", "veryslow", "-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", film]);
   run("ffmpeg", ["-loglevel", "error", "-y", "-ss", "0", "-i", film, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", path.join(out, name + ".webp")]);
   console.log(name, Math.round(fs.statSync(film).size / 1024) + " KB");
 }

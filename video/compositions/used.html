@@ -58,8 +58,8 @@
       <path id="pin" d="M${px} ${py}C${px - 60} ${py - 130} ${px - 170} ${py - 210} ${px - 170} ${py - 330}A170 170 0 1 1 ${px + 170} ${py - 330}C${px + 170} ${py - 210} ${px + 60} ${py - 130} ${px} ${py}Z" fill="#141217"/>
       <circle id="hole" cx="${px}" cy="${py - 330}" r="68" fill="#A6E847"/>`;
     tl.fromTo("#town", { scale: 1.5, rotation: -7 }, { scale: 1.05, rotation: 0, duration: 1.2, ease: "power3.out", svgOrigin: `${px} ${py}` }, 1.2);
-    tl.fromTo(["#pin", "#hole"], { y: -H }, { y: 0, duration: 0.34, ease: "power3.in" }, 1.2);
-    tl.fromTo("#ping", { scale: 0.1, opacity: 0.35, svgOrigin: `${px} ${py}` }, { scale: 2.6, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, 1.54);
+    tl.fromTo(["#pin", "#hole"], { y: -H }, { y: 0, duration: 0.4, ease: "power3.in" }, 1.2);
+    tl.fromTo("#ping", { scale: 0.1, opacity: 0.35, svgOrigin: `${px} ${py}` }, { scale: 2.6, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, 1.6);
     // A camera opens, looks, and shuts on us
     const cx = W / 2, cy = H * (tall ? 0.38 : 0.35), R = tall ? 370 : 285, iris = { r: 40, a: 0 };
     at("#lens").innerHTML = `<g id="barrel"><circle cx="${cx}" cy="${cy}" r="${R + 46}" fill="#141217"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#6A35F0"/><path id="blades" stroke="#3A1499" stroke-width="9" fill="none"/><path id="gap" fill="#141217"/><circle id="shine" cx="${cx - 90}" cy="${cy - 90}" r="38" fill="#fff"/></g>`;

@@ -39,29 +39,29 @@
     const alert = tall ? frame(584, 1560, 1180) : frame(700, 1630, 1720);
     tl.fromTo("#view", { clipPath: `circle(0px at ${W / 2}px ${V / 2}px)` }, { clipPath: `circle(${Math.hypot(W, V) / 2 + 20}px at ${W / 2}px ${V / 2}px)`, duration: 0.5, ease: "expo.out" }, 0);
     tl.fromTo("#band", { yPercent: 100 }, { yPercent: 0, duration: 0.3, ease: "expo.out" }, 0.16);
-    tl.fromTo("#cam-one", whole, { ...cards, duration: 0.55, ease: "power3.inOut" }, 0.5);
-    tl.to("#cam-one", { ...alert, duration: 0.5, ease: "power3.inOut" }, 1.42);
+    tl.fromTo("#cam-one", whole, { ...cards, duration: 0.55, ease: "power3.inOut" }, 0.4);
+    tl.to("#cam-one", { ...alert, duration: 0.5, ease: "power3.inOut" }, 1.1);
     const say = (id, t, out) => {
       tl.set(id, { opacity: 1 }, t);
       tl.fromTo(id, { filter: "blur(12px)", scale: 1.12 }, { filter: "blur(0px)", scale: 1, duration: 0.2, ease: "power3.out", immediateRender: false }, t);
       if (out) tl.set(id, { opacity: 0 }, out);
     };
     gsap.set("#say-who", { opacity: 0 });
-    say("#say-who", 0.34, 2.36); say("#say-when", 2.36, 3.36); say("#say-why", 3.36);
+    say("#say-who", 0.4, 2); say("#say-when", 2, 3.2); say("#say-why", 3.2);
     // Review is a real button in the app
     const bx = alert.x + 985 * alert.scale, by = alert.y + 1905 * alert.scale;
-    tl.fromTo("#app-set .cursor", { x: W * 1.05, y: V * 0.5 }, { x: bx, y: by, duration: 0.5, ease: "power3.out" }, 1.62);
-    tl.to("#app-set .cursor", { scale: 0.78, duration: 0.06, transformOrigin: "20% 10%" }, 2.2).to("#app-set .cursor", { scale: 1, duration: 0.1 }, 2.26);
-    tl.set("#second", { opacity: 1 }, 2.28);
-    tl.fromTo("#second", { clipPath: `circle(0px at ${bx}px ${by}px)` }, { clipPath: `circle(${Math.hypot(W, V)}px at ${bx}px ${by}px)`, duration: 0.34, ease: "power2.in" }, 2.28);
-    tl.to("#app-set .cursor", { opacity: 0, duration: 0.1 }, 2.4);
+    tl.fromTo("#app-set .cursor", { x: W * 1.05, y: V * 0.5 }, { x: bx, y: by, duration: 0.5, ease: "power3.out" }, 1.36);
+    tl.to("#app-set .cursor", { scale: 0.78, duration: 0.06, transformOrigin: "20% 10%" }, 1.94).to("#app-set .cursor", { scale: 1, duration: 0.1 }, 2);
+    tl.set("#second", { opacity: 1 }, 2);
+    tl.fromTo("#second", { clipPath: `circle(0px at ${bx}px ${by}px)` }, { clipPath: `circle(${Math.hypot(W, V)}px at ${bx}px ${by}px)`, duration: 0.34, ease: "power2.in" }, 2);
+    tl.to("#app-set .cursor", { opacity: 0, duration: 0.1 }, 2.12);
     const table = tall ? frame(1770, 660, 1020) : frame(1130, 660, 2200);
     const panel = tall ? frame(3120, 760, 980) : frame(2750, 690, 1700);
-    tl.fromTo("#cam-two", { ...table, scale: table.scale }, { ...table, duration: 0.01 }, 2.28);
-    tl.to("#cam-two", { ...panel, duration: 0.55, ease: "power3.inOut" }, 3.2);
+    tl.fromTo("#cam-two", { ...table, scale: table.scale }, { ...table, duration: 0.01 }, 2);
+    tl.to("#cam-two", { ...panel, duration: 0.55, ease: "power3.inOut" }, 2.92);
     // The strip takes over the screen
-    tl.to("#say-why", { opacity: 0, duration: 0.1 }, 4.3);
-    tl.to("#band", { scaleY: 5, backgroundColor: "#A6E847", transformOrigin: "50% 100%", duration: 0.32, ease: "power3.in" }, 4.33);
+    tl.to("#say-why", { opacity: 0, duration: 0.1 }, 4.03);
+    tl.to("#band", { scaleY: 5, backgroundColor: "#A6E847", transformOrigin: "50% 100%", duration: 0.32, ease: "power3.in" }, 4.06);
     window.__timelines = window.__timelines || {};
     window.__timelines["app"] = tl;
    })();

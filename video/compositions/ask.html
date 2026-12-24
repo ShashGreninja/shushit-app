@@ -34,7 +34,7 @@
     const W = main ? +main.dataset.width : 1920, H = main ? +main.dataset.height : 1080, tall = H > W;
     const at = (s) => document.querySelector(s), tl = gsap.timeline({ paused: true });
     if (tall) at('[data-composition-id="ask"] .set').classList.add("tall");
-    const cards = ["#a1", "#a2", "#a3", "#a4"], clicks = [0.75, 1.3, 1.72, 2.05];
+    const cards = ["#a1", "#a2", "#a3", "#a4"], clicks = [0.8, 1.4, 1.8, 2];
     const grounds = ["#FF6B3D", "#A6E847", "#141217"];
     // Where the Allow button is, from the middle of the screen
     const bx = W / 2 + (tall ? 120 : 330), by = H / 2 + (tall ? 200 : 225);
@@ -60,13 +60,13 @@
       c.id = "pile-" + i;
       pile.appendChild(c);
       gsap.set(c, { opacity: 0, x: s[0] * W, y: s[1] * H, rotation: s[2], scale: 0.72 });
-      tl.set(c, { opacity: 1 }, 2.12 + i * 0.05);
-      tl.fromTo(c, { scale: 0.95 }, { scale: 0.72, duration: 0.2, ease: "power4.out", immediateRender: false }, 2.12 + i * 0.05);
+      tl.set(c, { opacity: 1 }, 2.1 + i * 0.05);
+      tl.fromTo(c, { scale: 0.95 }, { scale: 0.72, duration: 0.2, ease: "power4.out", immediateRender: false }, 2.1 + i * 0.05);
     });
     tl.fromTo("#a4", { scale: 1 }, { scale: 1.06, duration: 0.55, ease: "power2.in", immediateRender: false }, 2.12);
     // The last Allow becomes the whole screen
-    tl.set("#flood", { opacity: 1 }, 2.8);
-    tl.fromTo("#flood", { scale: 1.06 }, { scale: 16, borderRadius: 4, duration: 0.42, ease: "power3.in", immediateRender: false }, 2.8);
+    tl.set("#flood", { opacity: 1 }, 2.7);
+    tl.fromTo("#flood", { scale: 1.06 }, { scale: 16, borderRadius: 4, duration: 0.42, ease: "power3.in", immediateRender: false }, 2.7);
     window.__timelines = window.__timelines || {};
     window.__timelines["ask"] = tl;
    })();

@@ -40,15 +40,15 @@
     [-0.56, 0, 0.56].forEach((u) => { const y = y0 + down * Math.pow(1 - u * u, 0.88) + thick * 0.4; lash += `M${x0 + u * half} ${y}l${u * 90} ${84 - Math.abs(u) * 24}`; });
     at("#lash").setAttribute("d", lash);
     draw();
-    tl.to(lid, { open: 0.16, duration: 0.09, ease: "power2.out", onUpdate: draw }, 0.2);
-    tl.to(lid, { open: 0, duration: 0.09, ease: "power2.in", onUpdate: draw }, 0.32);
-    tl.to(lid, { open: 1, duration: 0.42, ease: "back.out(1.5)", onUpdate: draw }, 0.48);
+    tl.to(lid, { open: 0.16, duration: 0.09, ease: "power2.out", onUpdate: draw }, 0.1);
+    tl.to(lid, { open: 0, duration: 0.09, ease: "power2.in", onUpdate: draw }, 0.22);
+    tl.to(lid, { open: 1, duration: 0.42, ease: "back.out(1.5)", onUpdate: draw }, 0.4);
     tl.fromTo("#look", { x: -half * 0.34 }, { x: half * 0.32, duration: 0.24, ease: "power4.inOut" }, 0.86);
     tl.to("#look", { x: 0, duration: 0.24, ease: "power4.inOut" }, 1.24);
-    tl.fromTo("#now span", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.09, ease: "power2.out" }, 0.62);
+    tl.fromTo("#now span", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.1, ease: "power2.out" }, 0.8);
     // In through the pupil
-    tl.to("#now", { opacity: 0, filter: "blur(10px)", duration: 0.14 }, 1.66);
-    tl.to("#whole", { scale: 9, duration: 0.5, ease: "power3.in", svgOrigin: `${x0} ${y0 - 6}` }, 1.68);
+    tl.to("#now", { opacity: 0, filter: "blur(10px)", duration: 0.14 }, 1.86);
+    tl.to("#whole", { scale: 9, duration: 0.5, ease: "power3.in", svgOrigin: `${x0} ${y0 - 6}` }, 1.88);
     window.__timelines = window.__timelines || {};
     window.__timelines["open"] = tl;
    })();
