@@ -31,6 +31,7 @@ namespace PrivacyScanner
         public string LastUsedText;
 
         public bool HasBeenUsed { get { return LastUsedText != null; } }
+        public bool IsPartOfWindows { get { return IsDesktop && Id.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\", StringComparison.OrdinalIgnoreCase); } }
     }
 
     public sealed class PermissionReport

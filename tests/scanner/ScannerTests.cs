@@ -91,6 +91,10 @@ static class ScannerTests
         AddDesktop(page, @"D:\B\tool.exe", "Tool", Used("02-12-2026", "10:00:00"));
         Check("different programs with one name stay apart", 2, PageParser.Parse(Permission.Camera, page, India).Apps.Count);
 
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        Check("Windows' own programs are recognised", true, new AppUse { IsDesktop = true, Id = windows + @"\System32\dllhost.exe" }.IsPartOfWindows);
+        Check("a folder that only starts the same is not Windows", false, new AppUse { IsDesktop = true, Id = windows + @"Tools\x.exe" }.IsPartOfWindows);
+
         // A program listed without a time
         page = Page(Permission.Camera, true, true, true);
         AddDesktop(page, @"C:\Apps\Flow\Flow.exe", "Flow", null);

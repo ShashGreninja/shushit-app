@@ -98,8 +98,10 @@ namespace PrivacyScanner
     public sealed class HiddenSettings : IDisposable
     {
         const string AppId = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+        const uint KeepSize = 0x1, KeepOrder = 0x4, NoActivate = 0x10;
         readonly Thread watcher;
-        volatile bool running = true;
+        volatile bool running = true, restoring;
+        Native.RECT home;
         long window;
 
         /// <summary>How long the window was actually visible. Should be zero; checked by the live test.</summary>
@@ -132,8 +134,12 @@ namespace PrivacyScanner
                     if (OnDesktop(h))
                     {
                         if (IsShown(h) && !Native.IsIconic(h)) VisibleMs += now - last;
-                        int x = Native.GetSystemMetrics(76) - 3000;
-                        Native.SetWindowPos(h, new IntPtr(1), x, 100, 1200, 900, 0x10 /* no activate */);
+                        if (!restoring)
+                        {
+                            Native.GetWindowRect(h, out home);
+                            int x = Native.GetSystemMetrics(76) - (home.Right - home.Left) - 1000;
+                            Native.SetWindowPos(h, new IntPtr(1), x, home.Top, 0, 0, KeepSize | NoActivate);
+                        }
                     }
                 }
                 last = now;
@@ -144,11 +150,18 @@ namespace PrivacyScanner
 
         public void Dispose()
         {
-            var clock = Stopwatch.StartNew();
-            while (clock.ElapsedMilliseconds < 3000)
+            // Windows remembers where Settings was closed, so make it invisible and put it back first
+            restoring = true;
+            Thread.Sleep(50);
+            IntPtr h = Window;
+            if (h != IntPtr.Zero && home.Right > home.Left)
             {
-                IntPtr h = Find(false);
-                if (h == IntPtr.Zero) break;
+                Native.ShowWindow(h, 0 /* hide */);
+                Native.SetWindowPos(h, IntPtr.Zero, home.Left, home.Top, 0, 0, KeepSize | KeepOrder | NoActivate);
+            }
+            var clock = Stopwatch.StartNew();
+            while (h != IntPtr.Zero && clock.ElapsedMilliseconds < 3000 && Native.IsWindow(h) && !IsCloaked(h))
+            {
                 Native.PostMessage(h, 0x10 /* close */, IntPtr.Zero, IntPtr.Zero);
                 Thread.Sleep(200);
             }
@@ -173,12 +186,14 @@ namespace PrivacyScanner
             return found;
         }
 
-        static bool IsShown(IntPtr h)
+        static bool IsCloaked(IntPtr h)
         {
             int cloaked;
             Native.DwmGetWindowAttribute(h, 14, out cloaked, 4);
-            return Native.IsWindowVisible(h) && cloaked == 0;
+            return cloaked != 0;
         }
+
+        static bool IsShown(IntPtr h) { return Native.IsWindowVisible(h) && !IsCloaked(h); }
 
         static bool OnDesktop(IntPtr h)
         {
@@ -197,6 +212,8 @@ namespace PrivacyScanner
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
