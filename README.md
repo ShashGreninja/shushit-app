@@ -1,12 +1,12 @@
-# Privacy autopilot (working title)
+# Shushit
 
 A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
 
 The first piece is a free scanner. It shows which apps have used your mic, camera and location or captured your screen, and when. It only reads and never changes anything. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
 
-
 - `.plans/privacy-autopilot-spec.md` is the product spec.
 - `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
+- `logo/` holds the logo. The app draws it from the same shapes, in `MainWindow.xaml`.
 - `src/Scanner/fonts/` holds Outfit, the font the scanner uses. It is free to ship under the licence next to it.
 - `tests/scanner/` has its tests. The rest of `tests/` is experiments, with the output of each run next to its script.
 
@@ -16,13 +16,13 @@ The first piece is a free scanner. It shows which apps have used your mic, camer
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1
 ```
 
-That runs the tests and leaves `PrivacyScanner.exe` in `bin/`. It uses the C# compiler that comes with Windows, so there's nothing to install.
+That runs the tests and leaves `Shushit.exe` in `bin/`. It uses the C# compiler that comes with Windows, so there's nothing to install.
 
 A scan opens Windows Settings off-screen to read it, closing it first if you have it open, so hold off typing until it's done.
 
 Windows logs only some kinds of screen capture, so that list can have gaps. Older versions of Windows don't log any, and the scanner says so.
 
-Your choices are kept in `%APPDATA%\PrivacyScanner\settings.txt`. Run it with `--settings some-file.txt` to try things without touching them.
+Your choices are kept in `%APPDATA%\Shushit\settings.txt`. If you used it while it was called Privacy Scanner, your old choices are copied over the first time it opens. Run it with `--settings some-file.txt` to try things without touching them.
 
 ## Running the experiments
 

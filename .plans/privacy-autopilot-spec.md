@@ -1,6 +1,6 @@
-# Privacy autopilot for Windows: product spec
+# Shushit: product spec
 
-Working title only; no name has been chosen. Written 2026-12-24 from an interview with the founder.
+The name and logo were chosen on 2026-12-24. The name has not had a trademark check. Written 2026-12-24 from an interview with the founder.
 
 **How to read this:** items marked **[Decided]** came from the interview. Items marked **[Proposed]** are defaults filled in while writing, and can be changed freely. Items marked **[Unverified]** must be tested before anything depends on them.
 
@@ -366,7 +366,7 @@ A read-only tool showing which apps can use, and recently used, the camera, mic,
 - **Web search:** a button opens the browser with only the file name and maker, never the folder, which can contain the user's name.
 - **No AI lookup yet:** a key shipped inside an open-source app is public, and OpenRouter's free limit is shared by the whole account (50 requests a day, or 1,000 after buying credits). It would need a small server of ours, and would send app names off the device, so it must be opt-in.
 
-Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, an icon, a name, and a way to send feedback.
+Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, a trademark check on the name, and a way to send feedback.
 
 Because there are no analytics, measure with downloads, voluntary feedback, an optional email list and 10 to 15 user conversations.
 
@@ -414,7 +414,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 
 ## 12. Open questions
 
-1. Product name and trademark check.
+1. Trademark check on the name Shushit.
 2. Launch countries. This affects which cookie banners matter and what the law requires.
 3. Should Strict ask at accept-or-pay walls, as proposed?
 4. Price and payment structure.
