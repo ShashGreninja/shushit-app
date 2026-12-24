@@ -78,7 +78,7 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 | Support contact | helloanswer12346@gmail.com |
 | Automatic backups to OneDrive | Off, because the privacy policy says settings stay on the PC |
 | Website | Leave empty until there is one |
-| Publishing | Hold until Publish now is pressed |
+| Publishing | As soon as it passes certification |
 | Package | `bin\store\Shushit.msix`, made by `.\store\package.ps1 -Store` |
 
 Answer the age rating questions yourself. The app has no user content, chat, purchases or ads, and doesn't share anyone's location.

@@ -329,7 +329,7 @@ Anyone could build a copy with the local paid features unlocked. So:
 - **It could be rejected.** [Rule 10.2.8](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) wants "supported methods" and consent for changing Windows settings or the "settings UI". The scanner changes no permission, but it closes Settings, opens it off-screen and blocks input to it. If it is refused, the same scanner goes on the website.
 - **The account must be the founder's.** Microsoft checks an ID and a selfie. Registration is free for individuals in most countries; India was not confirmed.
 - **The privacy policy** is at https://shashgreninja.github.io/shushit-site/privacy/, since the rules always ask desktop apps for one. Update it before the app handles information any differently.
-- **The Store page** is written in `store/listing/`.
+- **The Store page** is written in `store/listing/`. The scanner goes live by itself as soon as it passes review.
 - **Versions** can't start with 0 and must end with 0, so the first release is 1.0.0.0.
 - **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
 
@@ -385,6 +385,18 @@ Because there are no analytics, measure with downloads, voluntary feedback, an o
 
 **Continue if [Proposed]:** at least 1,000 downloads in the first month, at least 100 people join the list for the full version, and most people interviewed are surprised by something it found. **Set the final numbers before launch,** so the result cannot be explained away.
 
+### After the scanner launches
+The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and building the full app still waits for the scanner's results.
+
+| Order | What | Notes |
+|---|---|---|
+| 1 | A bigger list of known apps | Shushit had no entry for Docker, which the first outside tester noticed. Add a kind for developer tools too. Goes out as a scanner update |
+| 2 | Our own website, then the full app | Start with a page and an email list. The app is Phase 2 |
+| 3 | A command-line version | Easiest once scanning is separated from the window, which the full app needs anyway. A scan would still open Settings, so it needs a signed-in desktop |
+| 4 | Live updates for each website, not just the browser | Needs the extension, because Windows only sees the browser. Build it with cookie rejection, Phase 3 |
+| 5 | Family mode | Rules only, encrypted. Needs a server, so it stays last in Phase 4 |
+| 6 | Other systems, Linux first | Close to a new product: the window and the scan are both Windows-only. What Linux records about app use is **[Unverified]** |
+
 ### Phase 2: Windows app v1
 Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissions, signed updates, clean uninstall.
 
@@ -395,7 +407,7 @@ Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, wal
 Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
 
 ### Later
-Answer Windows' own prompts if Microsoft allows it. Consider internet blocking, then Android.
+Answer Windows' own prompts if Microsoft allows it. Linux comes before Android. Consider internet blocking.
 
 ## 10. Acceptance criteria for v1
 
