@@ -306,7 +306,7 @@ static class ScannerTests
         double seconds = clock.Elapsed.TotalSeconds;
         foreach (PermissionReport r in all)
         {
-            Console.WriteLine(r.Permission + " | apps allowed: " + r.AppsAllowed + " | desktop allowed: " + r.DesktopAllowed + " | used by " + r.UsedCount);
+            Console.WriteLine(r.Permission + " | " + r.Apps.Count + " apps | apps allowed: " + r.AppsAllowed + " | desktop allowed: " + r.DesktopAllowed + " | used by " + r.UsedCount);
             foreach (AppUse a in r.Apps)
                 Console.WriteLine("  " + (a.IsDesktop ? "desktop" : a.On == true ? "on     " : "off    ") + " " + a.Name + " | " + (a.LastUsed.HasValue ? a.LastUsed.Value.ToString("yyyy-MM-dd HH:mm:ss") : a.LastUsedText ?? "-"));
         }

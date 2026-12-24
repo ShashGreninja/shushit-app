@@ -87,7 +87,7 @@ namespace PrivacyScanner
                 Put(steps, one, i * 2, 0);
             }
             body.Children.Add(steps);
-            body.Children.Add(Centred(Text("Please don't type until it's done.", S, "Quiet")));
+            body.Children.Add(Centred(Text("Typing may not register until it's done.", S, "Quiet")));
             UpdateSteps();
         }
 

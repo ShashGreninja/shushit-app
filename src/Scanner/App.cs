@@ -15,7 +15,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Privacy Scanner")]
-[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.7.1.0")]
 
 namespace PrivacyScanner
 {
@@ -87,7 +87,7 @@ namespace PrivacyScanner
             window.SourceInitialized += delegate { ApplyTheme(); };
             UserPreferenceChangedEventHandler themeChanged = delegate { window.Dispatcher.BeginInvoke(new Action(ApplyTheme)); };
             SystemEvents.UserPreferenceChanged += themeChanged;
-            window.Closed += delegate { SystemEvents.UserPreferenceChanged -= themeChanged; };
+            window.Closed += delegate { SystemEvents.UserPreferenceChanged -= themeChanged; HiddenSettings.Abandon(); };
             window.ContentRendered += delegate { if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
             status.Text = "Not scanned yet";
             scan.Content = "Scan this PC";

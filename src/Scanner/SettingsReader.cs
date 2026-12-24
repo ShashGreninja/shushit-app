@@ -71,10 +71,10 @@ namespace PrivacyScanner
         {
             for (int attempt = 0; attempt < attempts; attempt++)
             {
-                Process.Start(new ProcessStartInfo(page.Address) { UseShellExecute = true });
+                if (!settings.Open(page.Address)) return null;
                 var clock = Stopwatch.StartNew();
                 int last = -1, same = 0;
-                while (clock.Elapsed.TotalSeconds < 10)
+                while (clock.Elapsed.TotalSeconds < 10 && !settings.IsClosing)
                 {
                     Thread.Sleep(250);
                     List<PageItem> items = TryRead(settings.Window);
@@ -131,17 +131,43 @@ namespace PrivacyScanner
         volatile bool running = true, restoring;
         Native.RECT home;
         long window;
+        readonly object opening = new object(), cleaning = new object();
+        volatile bool closing;
+        bool opened, disposed;
+        static HiddenSettings current;
 
         /// <summary>How long the window was actually visible. Should be zero; checked by the live test.</summary>
         public static double VisibleMs { get; private set; }
 
         public IntPtr Window { get { return new IntPtr(Interlocked.Read(ref window)); } }
 
+        public bool IsClosing { get { return closing; } }
+
         public HiddenSettings()
         {
             VisibleMs = 0;
+            current = this;
             watcher = new Thread(Watch) { IsBackground = true, Priority = ThreadPriority.Highest };
             watcher.Start();
+        }
+
+        /// <summary>Opens a page, unless the scan is being stopped.</summary>
+        public bool Open(string address)
+        {
+            lock (opening)
+            {
+                if (closing) return false;
+                opened = true;
+                Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+                return true;
+            }
+        }
+
+        /// <summary>Puts Settings back if the scanner is closed mid-scan. Otherwise it would stay off-screen and ignore the user.</summary>
+        public static void Abandon()
+        {
+            HiddenSettings scan = current;
+            if (scan != null) scan.Dispose();
         }
 
         /// <summary>True if the user has Settings open, including minimised.</summary>
@@ -151,6 +177,12 @@ namespace PrivacyScanner
         public static bool CloseOpenWindow()
         {
             IntPtr h = Find(false);
+            // A scan that was cut off, by a crash for example, leaves Settings like this
+            if (h != IntPtr.Zero && !Native.IsWindowEnabled(h))
+            {
+                Native.EnableWindow(h, true);
+                if (!Native.IsIconic(h) && !OnDesktop(h)) Native.SetWindowPos(h, IntPtr.Zero, 60, 60, 0, 0, KeepSize | KeepOrder | NoActivate);
+            }
             var clock = Stopwatch.StartNew();
             while (h != IntPtr.Zero && clock.ElapsedMilliseconds < 4000)
             {
@@ -170,6 +202,9 @@ namespace PrivacyScanner
             {
                 double now = clock.Elapsed.TotalMilliseconds;
                 IntPtr h = Find(true);
+                // Settings opens with a real switch focused, where a stray Space would press it, so it gets no input at all.
+                // Taking the keyboard away from it instead makes it stop loading its pages.
+                if (h != IntPtr.Zero && !restoring && Native.IsWindowEnabled(h)) Native.EnableWindow(h, false);
                 if (h != IntPtr.Zero)
                 {
                     Interlocked.Exchange(ref window, h.ToInt64());
@@ -192,16 +227,32 @@ namespace PrivacyScanner
 
         public void Dispose()
         {
+            lock (opening) closing = true;
+            // Closing the app can come here while the scan is already cleaning up, and must wait for it
+            lock (cleaning)
+            {
+                if (disposed) return;
+                disposed = true;
+                CleanUp();
+            }
+        }
+
+        void CleanUp()
+        {
+            // Settings may still be on its way
+            var clock = Stopwatch.StartNew();
+            while (opened && Window == IntPtr.Zero && clock.ElapsedMilliseconds < 3000) Thread.Sleep(10);
             // Windows remembers where Settings was closed, so make it invisible and put it back first
             restoring = true;
             Thread.Sleep(50);
             IntPtr h = Window;
+            if (h != IntPtr.Zero) Native.EnableWindow(h, true);
             if (h != IntPtr.Zero && home.Right > home.Left)
             {
                 Native.ShowWindow(h, 0 /* hide */);
                 Native.SetWindowPos(h, IntPtr.Zero, home.Left, home.Top, 0, 0, KeepSize | KeepOrder | NoActivate);
             }
-            var clock = Stopwatch.StartNew();
+            clock.Restart();
             while (h != IntPtr.Zero && clock.ElapsedMilliseconds < 3000 && Native.IsWindow(h) && !IsCloaked(h))
             {
                 Native.PostMessage(h, 0x10 /* close */, IntPtr.Zero, IntPtr.Zero);
@@ -209,8 +260,8 @@ namespace PrivacyScanner
             }
             running = false;
             watcher.Join();
+            if (current == this) current = null;
         }
-
         static IntPtr Find(bool includeHidden)
         {
             IntPtr found = IntPtr.Zero;
@@ -252,6 +303,8 @@ namespace PrivacyScanner
         public delegate bool EnumProc(IntPtr h, IntPtr p);
         [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr p);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool on);
+        [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
