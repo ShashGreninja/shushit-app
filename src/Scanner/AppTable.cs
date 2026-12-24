@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Win32;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     public enum Period { Week, Month, Year, All }
 

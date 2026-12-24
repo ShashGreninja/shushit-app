@@ -11,7 +11,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>The parts every page is built from, so they all share the same sizes, corners and spacing.</summary>
     sealed partial class MainWindow

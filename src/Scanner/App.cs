@@ -14,10 +14,11 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Privacy Scanner")]
-[assembly: AssemblyVersion("0.7.1.0")]
+[assembly: AssemblyTitle("Shushit")]
+[assembly: AssemblyProduct("Shushit")]
+[assembly: AssemblyVersion("0.8.0.0")]
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>The window itself: scanning, saving choices, moving between pages, motion and colours. Pages.cs draws the pages.</summary>
     sealed partial class MainWindow
@@ -56,8 +57,10 @@ namespace PrivacyScanner
         static void Main(string[] args)
         {
             // "--settings <file>" keeps a separate set of choices, for testing
+            bool separate = args.Length == 2 && args[0] == "--settings";
+            if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
             var app = new Application();
-            app.Run(new MainWindow(args.Length == 2 && args[0] == "--settings" ? args[1] : Settings.DefaultPath).window);
+            app.Run(new MainWindow(separate ? args[1] : Settings.DefaultPath).window);
         }
 
         MainWindow(string path)
@@ -68,7 +71,6 @@ namespace PrivacyScanner
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
                 window = (Window)XamlReader.Load(xaml);
             window.FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./fonts/#Outfit, Segoe UI");
-            Get<Image>("Logo").Source = BitmapDecoder.Create(Application.GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.First(f => f.PixelWidth == 64);
             root = Get<Grid>("Root");
             status = Get<TextBlock>("Status");
             pageTitle = Get<TextBlock>("PageTitle");
@@ -275,6 +277,7 @@ namespace PrivacyScanner
             Color("VioletDim", dark ? "#4A3F85" : "#B9AAFA");
             Color("VioletFaint", dark ? "#322B58" : "#DAD2FC");
             Color("Lime", dark ? "#A6E847" : "#93D632");
+            Color("LogoDot", dark ? "#A6E847" : "#5C9E12");
             Color("Hot", dark ? "#FF6B3D" : "#FF7A50");
             Color("HotText", dark ? "#FF8A64" : "#B83A12");
             Color("OnBright", "#14120F");

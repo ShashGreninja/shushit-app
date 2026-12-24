@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Automation;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>A problem worth explaining to the user in its own words.</summary>
     public sealed class ScanException : Exception { public ScanException(string message) : base(message) { } }

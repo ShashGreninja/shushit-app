@@ -3,7 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using PrivacyScanner;
+using System.IO;
+using Shushit;
 
 // Small self-contained test runner. "--live" scans this PC instead and prints what it finds.
 static class ScannerTests
@@ -276,6 +277,25 @@ static class ScannerTests
         before.Expect(Category.Calls, Permission.Screen, false);
         Check("turning it off is remembered", false, Settings.Parse(before.ToText()).Expects(Category.Calls, Permission.Screen));
         Check("an old preset stays that preset", Preset.Strict, Settings.Parse("preset=Strict").Preset);
+
+        // The app used to be called Privacy Scanner, and kept its settings in a folder with that name
+        string folder = Path.Combine(Path.GetTempPath(), "shushit-test-" + Guid.NewGuid().ToString("N"));
+        string oldFile = Path.Combine(folder, "old", "settings.txt"), newFile = Path.Combine(folder, "new", "settings.txt");
+        try
+        {
+            Settings.CarryOver(oldFile, newFile);
+            Check("nothing to carry over leaves no file", false, File.Exists(newFile));
+            Settings mine = Settings.Parse("preset=Strict\nlook=Light\nperiod=Year\napp=m|C:\\Apps\\zoom.exe|Zoom");
+            mine.Save(oldFile);
+            Settings.CarryOver(oldFile, newFile);
+            Check("choices survive the new name", mine.ToText(), Settings.Load(newFile).ToText());
+            Check("the old file is left alone", mine.ToText(), File.ReadAllText(oldFile));
+            new Settings().Save(newFile);
+            Settings.CarryOver(oldFile, newFile);
+            Check("newer choices are never replaced", Preset.Balanced, Settings.Load(newFile).Preset);
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        Check("the old and new folders", "PrivacyScanner Shushit", Path.GetFileName(Path.GetDirectoryName(Settings.OldPath)) + " " + Path.GetFileName(Path.GetDirectoryName(Settings.DefaultPath)));
         // Clues
         Check("log sources become names", "Windows Backup, Legion Space", string.Join(", ", Clues.Name(new[] { "Microsoft-Windows-CloudStore", "LegionSpace", "Microsoft-Windows-CloudRestoreLauncher", "Microsoft-Windows-Bits-Client", "Microsoft-Windows-Something", "BTHUSB", "Intel-SST-OED" })));
         Check("nothing useful gives nothing", 0, Clues.Name(new[] { "Microsoft-Windows-Kernel-General", "" }).Count);

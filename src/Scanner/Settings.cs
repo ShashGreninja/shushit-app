@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     public enum Category { Browser, Calls, Recording, Assistant, Exam, Game, Windows, Other, Helper, Unknown }
     public enum Preset { Relaxed, Balanced, Strict, Custom }
@@ -34,7 +34,11 @@ namespace PrivacyScanner
             { Preset.Balanced, Table("mcls", "mcs", "mcs", "mc", "mcs", "m", "mcls", "", "", "") },
             { Preset.Strict, Table("mc", "mc", "ms", "m", "mcs", "", "l", "", "", "") } };
 
-        public static readonly string DefaultPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PrivacyScanner", "settings.txt");
+        public static readonly string DefaultPath = PathIn("Shushit");
+        /// <summary>Where they were while the app was called Privacy Scanner.</summary>
+        public static readonly string OldPath = PathIn("PrivacyScanner");
+
+        static string PathIn(string folder) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), folder, "settings.txt"); }
 
         public Settings() { Use(Preset.Balanced); }
 
@@ -102,7 +106,7 @@ namespace PrivacyScanner
 
         public string ToText()
         {
-            var s = new StringBuilder("# Privacy Scanner settings. Safe to delete: the app goes back to its defaults.\r\n");
+            var s = new StringBuilder("# Shushit settings. Safe to delete: the app goes back to its defaults.\r\n");
             s.AppendLine("version=2").AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
@@ -161,6 +165,19 @@ namespace PrivacyScanner
             var app = new AppRow { Id = id, IsDesktop = PageParser.IsDesktopId(id) };
             if (!app.IsDesktop && id.LastIndexOf('_') < 1) return;
             AddRule(id, ProgramInfo.NameOf(id), ProgramInfo.CategoryOf(app)).Expected.Add(p);
+        }
+
+        /// <summary>Copies the choices made under the old name, once. The old file stays where it is.</summary>
+        public static void CarryOver(string from, string to)
+        {
+            try
+            {
+                if (File.Exists(to) || !File.Exists(from)) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                File.Copy(from, to);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         public static Settings Load(string path)

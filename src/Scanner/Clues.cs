@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>
     /// Some programs only do work for others, and Windows doesn't record who asked. This looks for hints:

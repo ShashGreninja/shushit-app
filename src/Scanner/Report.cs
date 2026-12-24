@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     public enum Permission { Microphone, Camera, Location, Screen }
 

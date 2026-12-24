@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shushit">
+  <defs><linearGradient id="l3v2-g" x1="12" y1="3" x2="50" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#9C66FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient></defs>
+  <path fill="url(#l3v2-g)" d="M24 2H40A22 22 0 0 1 62 24V32A22 22 0 0 1 40 54H29L20.5 60.8C18 62.7 14 61.2 14 57.7V51.6A22 22 0 0 1 2 32V24A22 22 0 0 1 24 2Z"/>
+  <rect x="16" y="12" width="12" height="12" rx="4" fill="#FFF"/>
+  <rect x="36" y="12" width="12" height="12" rx="4" fill="#FFF"/>
+  <rect x="12" y="31" width="40" height="11" rx="2" transform="rotate(-8 32 36.5)" fill="#A6E847"/>
+</svg>

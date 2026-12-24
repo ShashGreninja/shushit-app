@@ -13,7 +13,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>What each page shows. Pieces.cs has the parts they are all built from.</summary>
     sealed partial class MainWindow

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>One app's latest use of one permission.</summary>
     public sealed class LastUse

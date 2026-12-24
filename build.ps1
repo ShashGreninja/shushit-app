@@ -25,14 +25,13 @@ if (Test-Path "$src\App.cs") {
     $clash = [regex]::Matches([IO.File]::ReadAllText("$src\MainWindow.xaml"), 'x:Key="(\w+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $colours -contains $_ }
     if ($clash) { throw "Both a colour and a style: $clash" }
     # WPF only loads fonts from a resource with this name
-    $fonts = "$out\PrivacyScanner.g.resources"
+    $fonts = "$out\Shushit.g.resources"
     $writer = New-Object System.Resources.ResourceWriter $fonts
     foreach ($f in Get-ChildItem "$src\fonts\*.ttf") { $writer.AddResource("fonts/$($f.Name.ToLower())", (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($f.FullName)))) }
-    $writer.AddResource('app.ico', (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes("$src\app.ico"))))
     $writer.Close()
-    & $csc @common /target:winexe "/out:$out\PrivacyScanner.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,PrivacyScanner.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs"
+    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs"
     Remove-Item $fonts
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
-    "Built $out\PrivacyScanner.exe ($([Math]::Round((Get-Item "$out\PrivacyScanner.exe").Length / 1KB)) KB)"
+    "Built $out\Shushit.exe ($([Math]::Round((Get-Item "$out\Shushit.exe").Length / 1KB)) KB)"
 }
 if ($Live) { & "$out\ScannerTests.exe" --live }

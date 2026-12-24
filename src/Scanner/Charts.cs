@@ -10,7 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>Shared drawing for the overview's charts. Colours come from the window, so they follow the theme.</summary>
     abstract class Chart : FrameworkElement

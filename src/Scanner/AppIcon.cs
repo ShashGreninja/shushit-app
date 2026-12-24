@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>The icon Windows itself shows for an app.</summary>
     static class AppIcon

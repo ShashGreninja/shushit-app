@@ -12,7 +12,7 @@ using System.Text.RegularExpressions;
 using System.Xml;
 using Microsoft.Win32;
 
-namespace PrivacyScanner
+namespace Shushit
 {
     /// <summary>An entry from KnownApps.txt.</summary>
     public sealed class KnownApp
