@@ -223,12 +223,12 @@
       Strict:   { Browser: 'mc', Calls: 'mc', Recording: 'ms', Assistant: 'm', Exam: 'mcs', Game: '', Windows: 'l', Other: '', Helper: '', Unknown: '' }
     };
     var NOTES = {
-      Relaxed: 'Flags only unrecognised apps, and games using more than your mic.',
-      Balanced: 'Flags anything unusual for that kind of app.',
-      Strict: 'Expects only the basics, like the mic and camera for calls.'
+      Relaxed: 'Why did a puzzle game use your location?',
+      Balanced: 'Why did a wallpaper app use your mic last night?',
+      Strict: 'Did you mean to share your screen on that call?'
     };
     var KINDS = { Browser: 'Browsers', Calls: 'Calls and messages', Recording: 'Recording and dictation', Assistant: 'AI assistants', Game: 'Games', Windows: 'Parts of Windows', Other: 'Other known apps', Unknown: 'Unrecognised apps' };
-    var DOING = { m: 'microphone', c: 'camera', l: 'location', s: 'screen capture' };
+    var DOING = { m: 'mic', c: 'camera', l: 'location', s: 'screen' };
     var OPEN = { Relaxed: .5, Balanced: .76, Strict: 1 }, AT = { Relaxed: 0, Balanced: 1, Strict: 2 };
     var body = $('.apps tbody'), rows = all('tr', body), small = matchMedia('(max-width: 820px)'), radios = all('.presets input'), svg = $('#count'), pupil = $('[data-pupil]', svg), number = $('text', svg);
     var open = calm ? .76 : 0, seen = calm, run = 0;
@@ -276,8 +276,7 @@
         if (odd.length) {
           flagged++;
           var things = odd.length > 1 ? odd.slice(0, -1).join(', ') + ' and ' + odd[odd.length - 1] : odd[0];
-          var plain = /^AI/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
-          note.textContent = things.charAt(0).toUpperCase() + things.slice(1) + (odd.length > 1 ? " aren't" : " isn't") + ' expected for ' + plain + '.';
+          note.textContent = 'Used your ' + things;
         } else note.textContent = label;
         row.classList.toggle('flagged', odd.length > 0);
       });
