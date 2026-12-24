@@ -24,6 +24,14 @@ Windows logs only some kinds of screen capture, so that list can have gaps. Olde
 
 Your choices are kept in `%APPDATA%\Shushit\settings.txt`. If you used it while it was called Privacy Scanner, your old choices are copied over the first time it opens. Run it with `--settings some-file.txt` to try things without touching them.
 
+## Packing it for the Microsoft Store
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\store\package.ps1
+```
+
+That makes `bin/store/Shushit-test.msix`, a test package for your own PC. The top of the script says how to make the real one.
+
 ## Running the experiments
 
 They need Windows 11 and Windows PowerShell 5.1. No admin rights.
