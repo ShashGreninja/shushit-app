@@ -345,11 +345,11 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 ### Phase 1: Free scanner
 A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
 
-**Status:** third version built on 2026-12-24 in `src/Scanner`.
+**Status:** fourth version built on 2026-12-24 in `src/Scanner`.
 
 - **Four pages:** Overview, Apps, Rules and Settings, with a sidebar. The look takes after Wispr Flow.
-- **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". Every rule can be changed, and one app can be marked as fine. Rules never block anything in the scanner, and the page says so.
-- **Who asked, for shared helpers like COM Surrogate:** Windows doesn't record it, and the parent process is always a Windows service. The "?" shows what else Windows logged within three seconds, as a clue rather than proof. On the test PC, Windows Backup finished in the same second as COM Surrogate's location use. The full app could do better by watching live, when the helper's command line names the component it is running.
+- **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". The rules look only at the kind of app and the permission, never at behaviour, and the presets are our own judgement rather than data. Every rule can be changed. Any app can also get its own rules, which win over its kind and survive a change of preset; "This is fine" makes one. The "?" names the rule behind each flag. Rules never block anything in the scanner, and the page says so.
+- **Who asked, for shared helpers like COM Surrogate:** shown only for programs marked `Helper` in `KnownApps.txt`. Windows doesn't record it, and the parent process is always a Windows service. The "?" shows what else Windows logged within three seconds, as a clue rather than proof. On the test PC, Windows Backup finished in the same second as COM Surrogate's location use. The full app could do better by watching live, when the helper's command line names the component it is running.
 
 - **One table:** a row per app, with a column each for microphone, camera and location.
 - **Periods:** 7 days (the default), 30 days, 1 year and all time. Windows only gives each app's *latest* use, so one scan covers every period and switching is instant. Older uses come from the out-of-date registry records in section 3; on the test PC they reach back to July 2026.
