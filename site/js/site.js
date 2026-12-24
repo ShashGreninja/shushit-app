@@ -308,12 +308,37 @@
       ['The security camera became a privacy risk.', 'Ring settled FTC charges over unauthorized access to private videos. The FTC announced over $5.6 million in refunds.', 'https://www.ftc.gov/news-events/news/press-releases/2024/04/ftc-sends-refunds-ring-customers-stemming-2023-settlement-over-charges-company-failed-block']
     ];
     var index = 0;
-    function show(step) {
-      index = (index + step + stories.length) % stories.length;
+    var content = $('#story-title').parentNode;
+    var motion, revision = 0;
+    function updateStory() {
       $('#story-title').textContent = stories[index][0];
       $('#story-text').textContent = stories[index][1];
       $('#story-link').href = stories[index][2];
       $('#story-count').textContent = (index + 1) + ' / ' + stories.length;
+    }
+    function show(step) {
+      index = (index + step + stories.length) % stories.length;
+      var current = ++revision;
+      var visible = getComputedStyle(content);
+      var opacity = visible.opacity, transform = visible.transform;
+      if (motion) motion.cancel();
+      if (calm || !content.animate) {
+        updateStory();
+        return;
+      }
+      motion = content.animate([
+        { opacity: opacity, transform: transform },
+        { opacity: 0, transform: 'translateY(' + (-step * 8) + 'px)' }
+      ], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+      motion.onfinish = function () {
+        if (current !== revision) return;
+        updateStory();
+        motion.cancel();
+        motion = content.animate([
+          { opacity: 0, transform: 'translateY(' + (step * 12) + 'px)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ], { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' });
+      };
     }
     $('.story-controls').hidden = false;
     $('#story-prev').addEventListener('click', function () { show(-1); });
