@@ -7,6 +7,7 @@ The first piece is a free scanner. It shows which apps have used your mic, camer
 
 - `.plans/privacy-autopilot-spec.md` is the product spec.
 - `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
+- `src/Scanner/fonts/` holds Outfit, the font the scanner uses. It is free to ship under the licence next to it.
 - `tests/scanner/` has its tests. The rest of `tests/` is experiments, with the output of each run next to its script.
 
 ## Building the scanner

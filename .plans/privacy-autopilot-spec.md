@@ -345,9 +345,11 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 ### Phase 1: Free scanner
 A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
 
-**Status:** fifth version built on 2026-12-24 in `src/Scanner`.
+**Status:** sixth version built on 2026-12-24 in `src/Scanner`.
 
-- **Pages:** Overview, Apps, one for each permission, Rules and Settings. The layout takes after Slack: a dark sidebar, one flat pane, tabs for the period, and a panel at the side for one app's details. **Before launch,** choose our own sidebar colour, since this purple is close to Slack's.
+- **Pages:** Overview, Apps, Rules and Settings. Overview is a dark dashboard of cards and charts; Apps is one table, filtered by permission, with a panel at the side for one app's details. Dark is the default, and light is a setting.
+- **One set of sizes:** four text sizes (12, 14, 20 and 34), one font (Outfit), and the same card corners, padding and gaps on every page. They live in `Pieces.cs` and `MainWindow.xaml`, so new pages should be built from those parts.
+- **Charts:** they count each app's latest use, because that is all Windows keeps. They show when apps were last active, not how often. Never label them as totals.
 - **Wording:** one short sentence per fact. Say why an app is flagged, not how the rules work.
 - **During a scan:** a progress bar and the step it is on. No promised time, since that depends on the PC.
 - **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". The rules look only at the kind of app and the permission, never at behaviour, and the presets are our own judgement rather than data. Every rule can be changed. Any app can also get its own rules, which win over its kind and survive a change of preset; "This is fine" makes one. The "?" names the rule behind each flag. Rules never block anything in the scanner, and the page says so.
