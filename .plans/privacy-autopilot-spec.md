@@ -16,6 +16,8 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 
 **Against antivirus apps:** they are ahead on blocking. [Kaspersky](https://support.kaspersky.com/us/kaspersky-for-windows/82474) and [Bitdefender](https://www.bitdefender.com/consumer/support/answer/2028/) can stop an app reaching the webcam as it happens, and [ESET](https://www.eset.com/us/home/protection-plans/learn-more-about-privacy-protection/) alerts on the webcam and microphone. So never sell this as "tells you who used your camera". They ask whether a program is trusted. We ask whether a trusted program needs what it takes, which is where most everyday data collection happens. We also show the history, cover location and screen, and will answer cookie banners. This comes from their public pages, not from testing them.
 
+**Research:** papers we can build on, and where they disagree with this plan, are in [research-papers.md](research-papers.md).
+
 ## 2. Decisions
 
 | Topic | Decision |
@@ -154,7 +156,9 @@ Scripts and results are in `tests/`.
 
 **Marketing rule:** never claim the app "blocks" desktop programs. Say it "watches" them and "alerts you".
 
-**Changing ground:** Microsoft [announced](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/) phone-style permission prompts in February 2026. Per-app camera and microphone prompts for desktop programs are [reported](https://mallory.ai/stories/01a01834-8eed-7786-93e6-47781ac20005) in an experimental build. No release date was found.
+**Changing ground:** Microsoft [announced](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/) phone-style permission prompts in February 2026. Per-app camera and microphone prompts for desktop programs are [confirmed by Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/giving-you-more-control-over-camera-microphone-and-location/4559374) on 23 September 2026, along with location. They are in the Experimental Insider channel, with a prompt the first time a newly installed app asks. There is no general release date, and nothing about letting other apps manage them.
+
+Once that reaches everyone, "not per program" in the table above stops being true. The full app might then switch desktop programs off the way it does Store apps **[Unverified]**. Test it on an Experimental build before designing version 1.
 
 ## 4. User experience
 
@@ -266,7 +270,7 @@ Windows app (tray + dashboard)
 - App: C# and .NET, for direct access to Windows features.
 - Extension: TypeScript, one codebase with small per-browser differences.
 - Connection: the browsers' native messaging feature, restricted to the product's own extension ID.
-- Cookie rules: start from [DuckDuckGo's autoconsent](https://www.github.com/duckduckgo/autoconsent), which also supports Consent-O-Matic rules. **Check both licences at source**; upstream's was not confirmed.
+- Cookie rules: start from [DuckDuckGo's autoconsent](https://www.github.com/duckduckgo/autoconsent), licensed MPL-2.0. Its page doesn't mention Consent-O-Matic rules, so don't count on those.
 - Store: local SQLite database, readable only by the user's Windows account.
 
 **Website permissions, two routes:**
@@ -441,7 +445,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 
 1. Trademark check on the name Shushit.
 2. Launch countries. This affects which cookie banners matter and what the law requires.
-3. Should Strict ask at accept-or-pay walls, as proposed?
+3. Should every preset ask at accept-or-pay walls, not only Strict? These sites set 42 times more tracking cookies, and wiping can't undo what was already sent.
 4. Price and payment structure.
 5. Final licences.
 6. Final pass marks for the scanner.
