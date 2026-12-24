@@ -5,7 +5,7 @@
   color-scheme: dark;
   --ground: #000; --card: #121214; --raised: #1C1C1F; --edge: #29292D;
   --ink: #F7F7F8; --quiet: #A3A3AB;
-  --violet: #9180FF; --lid: #8450F8; --deep: #5F2CE0; --lime: #A6E847; --hot: #FF6B3D; --night: #141217;
+  --violet: #9180FF; --lid: #8450F8; --deep: #5F2CE0; --pale: #E3DAFF; --hot: #FF6B3D; --night: #141217;
   --brand: linear-gradient(#9C66FF, #6A35F0); /* brand button colour, taste-skill-ignore */
 
   /* Six sizes, used everywhere. Small is only for the inside of the app list */
@@ -66,7 +66,7 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 .say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 48px; align-items: end; padding-top: clamp(12px, 2.4vh, 32px); }
 .say h1 + .lead { max-width: 27em; margin-top: 28px; }
 .offer { justify-self: end; width: 100%; max-width: 480px; }
-.offer-line { font-size: clamp(28px, 2.5vw, 44px); line-height: 1.08; letter-spacing: -.03em; color: var(--lime); }
+.offer-line { font-size: clamp(28px, 2.5vw, 44px); line-height: 1.08; letter-spacing: -.03em; color: var(--pale); }
 .offer .btn, .offer .join { margin-top: 24px; }
 .offer-store { margin-top: 16px; }
 .join { grid-template-columns: 1fr auto; gap: 8px; padding: 6px; border-radius: 34px; background: var(--raised); }
@@ -89,7 +89,7 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
   .intro-track { width: 100%; height: 3px; background: #211735; overflow: hidden; border-radius: 8px; }
   .intro-track::before {
     content: ""; display: block; height: 100%; transform-origin: left;
-    background: linear-gradient(90deg, #6836F7, #B19AFF 88%, var(--lime));
+    background: linear-gradient(90deg, #6836F7, #B19AFF 88%, var(--pale));
     animation: load-mark .8s .04s cubic-bezier(.55, .1, .24, 1) both;
   }
 }
@@ -99,11 +99,8 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 
 .eye { margin-top: clamp(64px, 8vw, 136px); }
 .eye-stage { position: relative; }
-.eye-pic { display: block; width: 100%; height: auto; background: #6A35F0; border-radius: 18px; }
-.eye-buttons { position: absolute; z-index: 2; display: flex; gap: 8px; transition: opacity .25s; }
-.eye-buttons[hidden] { display: none; }
-.eye-buttons button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 99px; background: #141217; color: #fff; font: 400 16px/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; transition: background-color .2s; }
-.eye-buttons button:hover { background: #3A1499; }
+.eye-pic { width: 100%; }
+.eye-pic img { width: 100%; }
 .eye.is-live .iris { display: block; position: absolute; left: 0; width: 100%; pointer-events: none; }
 .eye-soon .eye:not(.is-live) { margin-top: 0; height: 100svh; overflow: hidden; }
 .eye-soon .eye:not(.is-live) .eye-lens { opacity: 0; }
@@ -178,7 +175,7 @@ html:not(.js) .presets { display: none; }
 [data-ui] td .off { color: var(--quiet); }
 
 /* The apps it knows */
-.known { margin-top: var(--gap); padding-block: clamp(36px, 4vw, 72px); background: var(--lime); color: var(--night); overflow: hidden; }
+.known { margin-top: var(--gap); padding-block: clamp(36px, 4vw, 72px); background: var(--pale); color: var(--night); overflow: hidden; }
 .known-say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 48px; align-items: end; padding-block: clamp(40px, 5vw, 88px); }
 .known-say h2 { font-size: clamp(56px, 9.4vw, 176px); line-height: .92; letter-spacing: -.05em; }
 .known-say p { justify-self: end; max-width: 24em; }

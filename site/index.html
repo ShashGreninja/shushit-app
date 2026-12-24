@@ -73,17 +73,20 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   </div>
 </section>
 
-<!-- The eye opens on our 20-second film, which starts as you scroll. Its source is in /video -->
-<section class="eye" id="eye" aria-label="Shushit in 20 seconds">
+<!-- The eye opens, and what it sees becomes the app -->
+<section class="eye" id="eye" aria-label="What Shushit shows you">
   <div class="eye-stage wrap">
     <canvas class="iris" aria-hidden="true"></canvas>
     <div class="eye-scene">
       <div class="eye-case" aria-hidden="true"></div>
       <div class="eye-lens">
-        <video class="eye-pic" src="video/shushit.mp4" poster="video/shushit.webp" width="1920" height="1080" muted playsinline controls preload="metadata" aria-label="A film with music and no speech. You tap Allow for app after app, then forget. The apps don’t. Shushit opens its eye and shows who used your microphone, camera and location, when, and why it stands out."></video>
+        <picture class="eye-pic">
+          <source media="(max-width: 560px)" srcset="img/mic.webp" width="680" height="1028">
+          <img src="img/overview-1400.webp" srcset="img/overview-1400.webp 1400w, img/overview-2400.webp 2400w" sizes="(min-width: 1800px) 1640px, 92vw" width="2400" height="1350" fetchpriority="high" alt="The Overview in Shushit. Six apps used the microphone this week, and one of them is marked to check.">
+        </picture>
       </div>
+
     </div>
-    <div class="eye-buttons" hidden><button type="button">Turn sound on</button><button type="button">Pause</button></div>
   </div>
 </section>
 

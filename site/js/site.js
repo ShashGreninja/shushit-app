@@ -53,8 +53,7 @@
   function redraw() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; onScroll.forEach(function (f) { f(); }); }); } }
 
   /* The first eye is drawn at display resolution once per resize. Scrolling
-     moves the two layers and opens a circular view through the pupil, onto a
-     film that starts as soon as there is something of it to see. */
+     moves the two layers and opens a circular view through the pupil. */
   (function () {
     function dismiss() {
       root.classList.remove('opening');
@@ -79,34 +78,6 @@
     if (!ctx || !CSS.supports('clip-path', 'circle(10px)')) return;
     box.classList.add('is-live');
     var width, height, center, run, radius, entrance;
-
-    var film = picture, buttons = $('.eye-buttons', box), sound = $('button', buttons), button = sound.nextElementSibling, held = false;
-    film.controls = false;
-    film.muted = true;
-    buttons.hidden = false;
-    function name() { button.textContent = film.ended ? 'Watch again' : film.paused ? 'Play' : 'Pause'; }
-    ['play', 'pause', 'ended'].forEach(function (event) { film.addEventListener(event, name); });
-    // A browser may refuse to start it, to save power for example. The button then says Play
-    function start() { var going = film.play(); if (going) going.catch(name); }
-    // Browsers only let a film start by itself on mute
-    sound.addEventListener('click', function () {
-      film.muted = !film.muted;
-      sound.textContent = film.muted ? 'Turn sound on' : 'Turn sound off';
-      if (!film.muted && film.paused) { held = false; start(); }
-    });
-    button.addEventListener('click', function () {
-      held = !film.paused;
-      if (held) film.pause(); else start();
-    });
-    function follow(p) {
-      var seen = p > .16 && box.getBoundingClientRect().bottom > innerHeight * .25, open = p > .9;
-      if (seen && !held && film.paused && !film.ended) start();
-      if (!seen && !film.paused) film.pause();
-      // Back at the top it goes to its beginning, ready for the next look
-      if (p < .02 && !held && film.currentTime > 0) film.currentTime = 0;
-      buttons.style.opacity = open ? 1 : 0;
-      buttons.style.visibility = open ? 'visible' : 'hidden';
-    }
 
     function paintIris() {
       var density = Math.min(devicePixelRatio || 1, 2);
@@ -202,19 +173,15 @@
       radius = Math.min(width * .194, Math.max(width * .095, (innerHeight - above - gap - 34) / 2.75), 248);
       center = gap + radius * 1.34;
       run = above + Math.min(height * .57, width * .66);
-      var ratio = width <= 560 ? 1350 / 1080 : 1080 / 1920;
-      var file = 'video/shushit' + (width <= 560 ? '-tall' : '');
-      if (film.getAttribute('src') !== file + '.mp4') { film.poster = file + '.webp'; film.src = file + '.mp4'; name(); }
+      var ratio = width <= 560 ? 1028 / 680 : 1350 / 2400;
       var w = Math.min(width - 2 * clamp(width * .044, 16, 88), (height - 64) / ratio, 1640);
       var h = w * ratio;
-      box.style.height = (height * 1.45 + run - above) + 'px';
+      box.style.height = (height * 1.18 + run - above) + 'px';
       box.style.marginBottom = -Math.max(0, (height - h) / 2 - 32) + 'px';
       picture.style.width = w + 'px';
       picture.style.height = h + 'px';
       picture.style.left = (width - w) / 2 + 'px';
       picture.style.top = (height - h) / 2 + 'px';
-      buttons.style.right = ((width - w) / 2 + 14) + 'px';
-      buttons.style.top = ((height + h) / 2 - 58) + 'px';
       frame.style.width = (w + 10) + 'px';
       frame.style.height = (h + 10) + 'px';
       paintIris();
@@ -234,7 +201,6 @@
       scene.style.clipPath = p === 1 ? 'none' : 'circle(' + aperture + 'px at center)';
       frame.style.opacity = smooth((p - .72) / .28);
       stage.style.setProperty('--stage-light', .36 * reveal);
-      follow(p);
     }
     measure();
     if (canvas.animate && root.classList.contains('opening')) {
@@ -438,7 +404,7 @@
   /* ---- The last eye goes to sleep ---- */
   (function () {
     var svg = $('#end-eye');
-    svg.innerHTML = '<defs><linearGradient id="end-tone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="#A273FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient><clipPath id="end-clip"><path data-fill/></clipPath></defs><g clip-path="url(#end-clip)"><rect data-white fill="#F7F7F8"/><circle data-pupil fill="#3A1499"/></g><path class="lid full" data-low/><path class="lid full" data-up/><path class="lid" data-lash/><circle data-light fill="#A6E847"/>';
+    svg.innerHTML = '<defs><linearGradient id="end-tone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="#A273FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient><clipPath id="end-clip"><path data-fill/></clipPath></defs><g clip-path="url(#end-clip)"><rect data-white fill="#F7F7F8"/><circle data-pupil fill="#3A1499"/></g><path class="lid full" data-low/><path class="lid full" data-up/><path class="lid" data-lash/><circle data-light fill="#E3DAFF"/>';
     function draw() {
       var b = svg.getBoundingClientRect(), w = b.width, h = b.height, vh = innerHeight;
       if (b.top > vh) return;
