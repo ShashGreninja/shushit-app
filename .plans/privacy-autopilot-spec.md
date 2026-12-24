@@ -40,6 +40,7 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 | Source code | Everything open source |
 | If Microsoft adds app prompts | Become the autopilot that answers them |
 | Validation | Release a free scanner first |
+| Launch | Scanner on the Microsoft Store; full app from our own website |
 | Builder | One person, full-time |
 
 ### Not in v1
@@ -321,6 +322,16 @@ Anyone could build a copy with the local paid features unlocked. So:
 - Protect the name and logo as trademarks, so copies cannot pose as the original.
 - Prefer a licence that requires modified versions to stay open, such as GPL for the app and AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
 - Accept that some technical users will never pay. They bring trust and contributions.
+
+### Launch
+**The scanner goes on the Microsoft Store.** [Signing is free there and people see no security warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). `store/package.ps1` builds the package.
+- **It could be rejected.** [Rule 10.2.8](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) wants "supported methods" and consent for changing Windows settings or the "settings UI". The scanner changes no permission, but it closes Settings, opens it off-screen and blocks input to it. If it is refused, the same scanner goes on the website.
+- **The account must be the founder's.** Microsoft checks an ID and a selfie. Registration is free for individuals in most countries; India was not confirmed.
+- **A privacy policy page is needed,** since the rules always ask desktop apps for one.
+- **Versions** can't start with 0 and must end with 0, so the first release is 1.0.0.0.
+- **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
+
+**The full app comes from our own website,** as a signed installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. A certificate costs about $150 to $300 a year, or nothing if [SignPath](https://signpath.org/terms) accepts the project. New downloads can still show a warning at first.
 
 ### Pricing test
 Once the free app has steady users, offer different prices and structures (yearly, one-time, family) and compare **actual purchases**, not survey answers.
