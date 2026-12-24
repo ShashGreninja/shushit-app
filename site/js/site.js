@@ -53,7 +53,8 @@
   function redraw() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; onScroll.forEach(function (f) { f(); }); }); } }
 
   /* The first eye is drawn at display resolution once per resize. Scrolling
-     moves the two layers and opens a circular view through the pupil. */
+     moves the two layers and opens a circular view through the pupil, onto a
+     film that starts as soon as there is something of it to see. */
   (function () {
     function dismiss() {
       root.classList.remove('opening');
@@ -78,6 +79,28 @@
     if (!ctx || !CSS.supports('clip-path', 'circle(10px)')) return;
     box.classList.add('is-live');
     var width, height, center, run, radius, entrance;
+
+    var film = picture, button = $('.eye-button', box), held = false;
+    film.controls = false;
+    film.muted = true;
+    button.hidden = false;
+    function name() { button.textContent = film.ended ? 'Watch again' : film.paused ? 'Play' : 'Pause'; }
+    ['play', 'pause', 'ended'].forEach(function (event) { film.addEventListener(event, name); });
+    // A browser may refuse to start it, to save power for example. The button then says Play
+    function start() { var going = film.play(); if (going) going.catch(name); }
+    button.addEventListener('click', function () {
+      held = !film.paused;
+      if (held) film.pause(); else start();
+    });
+    function follow(p) {
+      var seen = p > .16 && box.getBoundingClientRect().bottom > innerHeight * .25, open = p > .9;
+      if (seen && !held && film.paused && !film.ended) start();
+      if (!seen && !film.paused) film.pause();
+      // Back at the top it goes to its beginning, ready for the next look
+      if (p < .02 && !held && film.currentTime > 0) film.currentTime = 0;
+      button.style.opacity = open ? 1 : 0;
+      button.style.visibility = open ? 'visible' : 'hidden';
+    }
 
     function paintIris() {
       var density = Math.min(devicePixelRatio || 1, 2);
@@ -173,15 +196,19 @@
       radius = Math.min(width * .194, Math.max(width * .095, (innerHeight - above - gap - 34) / 2.75), 248);
       center = gap + radius * 1.34;
       run = above + Math.min(height * .57, width * .66);
-      var ratio = width <= 560 ? 1028 / 680 : 1350 / 2400;
+      var ratio = width <= 560 ? 1350 / 1080 : 1080 / 1920;
+      var file = 'video/shushit' + (width <= 560 ? '-tall' : '');
+      if (film.getAttribute('src') !== file + '.mp4') { film.poster = file + '.webp'; film.src = file + '.mp4'; name(); }
       var w = Math.min(width - 2 * clamp(width * .044, 16, 88), (height - 64) / ratio, 1640);
       var h = w * ratio;
-      box.style.height = (height * 1.18 + run - above) + 'px';
+      box.style.height = (height * 1.45 + run - above) + 'px';
       box.style.marginBottom = -Math.max(0, (height - h) / 2 - 32) + 'px';
       picture.style.width = w + 'px';
       picture.style.height = h + 'px';
       picture.style.left = (width - w) / 2 + 'px';
       picture.style.top = (height - h) / 2 + 'px';
+      button.style.right = ((width - w) / 2 + 14) + 'px';
+      button.style.top = ((height + h) / 2 - 58) + 'px';
       frame.style.width = (w + 10) + 'px';
       frame.style.height = (h + 10) + 'px';
       paintIris();
@@ -201,6 +228,7 @@
       scene.style.clipPath = p === 1 ? 'none' : 'circle(' + aperture + 'px at center)';
       frame.style.opacity = smooth((p - .72) / .28);
       stage.style.setProperty('--stage-light', .36 * reveal);
+      follow(p);
     }
     measure();
     if (canvas.animate && root.classList.contains('opening')) {
@@ -299,13 +327,42 @@
     if (!calm) whenSeen([svg], .4, function () { seen = true; turn(OPEN[now()]); });
   })();
 
+  /* ---- The names of the apps slide as the page moves ---- */
+  (function () {
+    var box = $('#known'), rows = all('.known-row', box);
+    if (calm) return;
+    function draw() {
+      var r = box.getBoundingClientRect(), part = clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
+      rows.forEach(function (row, i) {
+        var spare = Math.max(0, row.offsetWidth - root.clientWidth);
+        row.style.transform = 'translateX(' + (-spare * (i ? 1 - part : part)).toFixed(1) + 'px)';
+      });
+    }
+    draw(); onScroll.push(draw);
+  })();
+
+  /* ---- The mailing list. The form also works without this, by leaving the page ---- */
+  all('.join').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      var note = $('.join-note', form), button = $('button', form);
+      event.preventDefault();
+      if (!form.getAttribute('action')) { note.textContent = 'The list isn’t open yet. Please try again later.'; return; }
+      button.disabled = true;
+      fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } }).then(function (reply) {
+        if (!reply.ok) throw new Error();
+        form.reset();
+        note.textContent = 'You’re on the list.';
+      }).catch(function () { note.textContent = 'That didn’t work. Please try again.'; }).then(function () { button.disabled = false; });
+    });
+  });
+
   /* Real privacy cases in the orange eye. */
   (function () {
     var stories = [
-      ['Your location had a price.', 'The FTC alleged InMarket collected location data for advertising without adequately informing users.', 'https://www.ftc.gov/news-events/news/press-releases/2024/05/ftc-finalizes-order-inmarket-prohibiting-it-selling-or-sharing-precise-location-data'],
-      ['Your privacy app sold your privacy.', 'Avast agreed to pay $16.5 million to settle FTC charges involving the sale of browsing data.', 'https://consumer.ftc.gov/consumer-alerts/2024/02/software-provider-avast-will-pay-165-million-compromising-consumers-privacy'],
-      ['Your most private answers became ads.', 'BetterHelp agreed to a $7.8 million settlement over allegations it shared sensitive health information for advertising.', 'https://www.ftc.gov/news-events/news/press-releases/2023/07/ftc-gives-final-approval-order-banning-betterhelp-sharing-sensitive-health-data-advertising'],
-      ['The security camera became a privacy risk.', 'Ring settled FTC charges over unauthorized access to private videos. The FTC announced over $5.6 million in refunds.', 'https://www.ftc.gov/news-events/news/press-releases/2024/04/ftc-sends-refunds-ring-customers-stemming-2023-settlement-over-charges-company-failed-block']
+      ['Your location became an ad.', 'The FTC said InMarket didn’t fully tell people their location would be used for targeted ads. It’s now banned from selling precise locations.', 'https://www.ftc.gov/news-events/news/press-releases/2024/05/ftc-finalizes-order-inmarket-prohibiting-it-selling-or-sharing-precise-location-data'],
+      ['Your privacy app sold your privacy.', 'The FTC said Avast’s antivirus collected people’s information and sold it without their consent. Avast agreed to pay $16.5 million.', 'https://consumer.ftc.gov/consumer-alerts/2024/02/software-provider-avast-will-pay-165-million-compromising-consumers-privacy'],
+      ['Your most private answers became ads.', 'The FTC said BetterHelp shared health answers with Facebook, Snapchat and others for ads, after promising privacy. It agreed to pay $7.8 million.', 'https://www.ftc.gov/news-events/news/press-releases/2023/07/ftc-gives-final-approval-order-banning-betterhelp-sharing-sensitive-health-data-advertising'],
+      ['The security camera became a privacy risk.', 'The FTC said Ring gave staff and contractors access to customers’ private videos and didn’t keep hackers out. Customers got over $5.6 million back.', 'https://www.ftc.gov/news-events/news/press-releases/2024/04/ftc-sends-refunds-ring-customers-stemming-2023-settlement-over-charges-company-failed-block']
     ];
     var index = 0;
     var content = $('#story-title').parentNode;

@@ -3,14 +3,19 @@
   THE STORE SWITCH
   data-store="soon"  every Store button says "Coming soon to the Microsoft Store" and leads to the answer about when.
   data-store="live"  every Store button says "Get it from the Microsoft Store" and opens the Store page.
-  Change that one word on the next line. It works with scripts off.
+
+  THE MAILING LIST SWITCH
+  data-list="mail"   "Join the mailing list" opens an email to us, already written. Nothing else is needed.
+  data-list="form"   shows an email box instead. First put the mailing service's address in both <form action="">.
+
+  Change the words on the next line. Both work with scripts off.
 -->
-<html lang="en" data-store="soon">
+<html lang="en" data-store="soon" data-list="mail">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shushit | What’s your PC hiding?</title>
-<meta name="description" content="A free Windows 11 app that shows which apps used your microphone, camera, location and screen, and when. It flags anything unusual and explains why.">
+<meta name="description" content="A free Windows 11 app that shows which apps used your microphone, camera, location and screen, and when. It recognises over 1,000 apps and explains anything unusual.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="shushit-mark.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -50,28 +55,35 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 <main id="main">
 
 <section class="wrap say">
-  <h1>What’s your PC hiding?</h1>
-  <div class="say-more">
-    <p class="lead">Meet Shushit, the privacy check Windows was missing. Free for Windows 11.</p>
-    <a class="btn if-soon" href="#when">Coming soon to the Microsoft Store</a>
-    <a class="btn if-live" href="https://apps.microsoft.com/detail/9NT1CNQ1J2LQ">Get it from the Microsoft Store</a>
+  <div>
+    <h1>What’s your PC hiding?</h1>
+    <p class="lead">Shushit shows which apps used your mic, camera, location and screen. It recognises over 1,000 apps.</p>
+  </div>
+  <div class="offer">
+    <p class="offer-line">The first 1,000 people on the mailing list get lifetime free access.</p>
+    <a class="btn if-mail" href="mailto:helloanswer12346@gmail.com?subject=Put%20me%20on%20the%20Shushit%20list&amp;body=Please%20add%20this%20address%20to%20the%20Shushit%20mailing%20list.">Join the mailing list</a>
+    <form class="join if-form" action="" method="post">
+      <label class="sr" for="email-top">Your email</label>
+      <input id="email-top" name="email" type="email" autocomplete="email" placeholder="Your email" required>
+      <button class="btn">Join</button>
+      <p class="join-note" role="status"></p>
+    </form>
+    <p class="offer-store if-soon"><a href="#when">Coming soon to the Microsoft Store</a></p>
+    <p class="offer-store if-live"><a href="https://apps.microsoft.com/detail/9NT1CNQ1J2LQ">Get it from the Microsoft Store</a></p>
   </div>
 </section>
 
-<!-- The eye opens, and what it sees becomes the app -->
-<section class="eye" id="eye" aria-label="What Shushit shows you">
+<!-- The eye opens on our 20-second film, which starts as you scroll. Its source is in /video -->
+<section class="eye" id="eye" aria-label="Shushit in 20 seconds">
   <div class="eye-stage wrap">
     <canvas class="iris" aria-hidden="true"></canvas>
     <div class="eye-scene">
       <div class="eye-case" aria-hidden="true"></div>
       <div class="eye-lens">
-        <picture class="eye-pic">
-          <source media="(max-width: 560px)" srcset="img/mic.webp" width="680" height="1028">
-          <img src="img/overview-1400.webp" srcset="img/overview-1400.webp 1400w, img/overview-2400.webp 2400w" sizes="(min-width: 1800px) 1640px, 92vw" width="2400" height="1350" fetchpriority="high" alt="The Overview in Shushit. Six apps used the microphone this week, and one of them is marked to check.">
-        </picture>
+        <video class="eye-pic" src="video/shushit.mp4" poster="video/shushit.webp" width="1920" height="1080" muted playsinline controls preload="metadata" aria-label="A silent film. You tap Allow for app after app, then forget. The apps don’t. Shushit opens its eye and shows who used your microphone, camera and location, when, and why it stands out."></video>
       </div>
-
     </div>
+    <button type="button" class="eye-button" hidden>Pause</button>
   </div>
 </section>
 
@@ -123,6 +135,16 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   </div>
 </section>
 
+<!-- Real names from the app list. They slide as you scroll -->
+<section class="known" id="known">
+  <div class="known-row" aria-hidden="true">Chrome  Discord  Zoom  Docker  Steam  OBS Studio  Slack  Firefox  Teams  WhatsApp  Telegram  Signal  Notion  Spotify</div>
+  <div class="wrap known-say">
+    <h2>1,000+ apps recognised.</h2>
+    <p class="lead">Shushit knows what each one is, so it can tell when a game wants your location. Apps it doesn’t know stand out too.</p>
+  </div>
+  <div class="known-row" aria-hidden="true">Valorant  Fortnite  Minecraft  Roblox  Elden Ring  Overwatch  Photoshop  Blender  Figma  VS Code  Cursor  ChatGPT  Claude</div>
+</section>
+
 <section class="sec wrap why">
   <div class="shot rise"><img src="img/why.webp" width="850" height="1006" loading="lazy" alt="Details for Wallpaper Changer. Why it's flagged: microphone isn't expected for unrecognised apps. Made by: unknown, and not signed. Below are the file's location and buttons to accept it, set rules, search the web or open Windows microphone settings."></div>
   <div>
@@ -143,8 +165,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   <div class="stories">
     <div class="story-stack">
     <div aria-live="polite" aria-atomic="true">
-      <h2 id="story-title">Your location had a price.</h2>
-      <p class="lead" id="story-text">The FTC alleged InMarket collected location data for advertising without adequately informing users.</p>
+      <h2 id="story-title">Your location became an ad.</h2>
+      <p class="lead" id="story-text">The FTC said InMarket didn’t fully tell people their location would be used for targeted ads. It’s now banned from selling precise locations.</p>
       <a id="story-link" href="https://www.ftc.gov/news-events/news/press-releases/2024/05/ftc-finalizes-order-inmarket-prohibiting-it-selling-or-sharing-precise-location-data">Read the story</a>
     </div>
     </div>
@@ -177,7 +199,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     <div class="rise"><dt>Changes</dt><dd>Nothing in Windows. It can't block an app.</dd></div>
     <div class="rise" style="--i:1"><dt>Saves</dt><dd>Your choices, in one small file on your PC.</dd></div>
   </dl>
-  <p class="more lead rise">No accounts, ads or tracking. <a href="https://shashgreninja.github.io/shushit-site/privacy/">Read the privacy policy</a></p>
+  <p class="more lead rise">No accounts, ads or tracking. If you join the mailing list, your email is used only for that. <a href="https://shashgreninja.github.io/shushit-site/privacy/">Read the privacy policy</a></p>
 </section>
 
 <section class="sec wrap asks">
@@ -187,6 +209,10 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       <summary>When can I get it?<svg viewBox="0 0 34 24" aria-hidden="true"><path class="lid up" stroke-width="4" d="M3 8Q17 21 31 8"/></svg></summary>
       <p class="lead if-soon">Soon. It will be available in the Microsoft Store. It's free, and it needs Windows 11.</p>
       <p class="lead if-live">Now. It's in the Microsoft Store. It's free, and it needs Windows 11.</p>
+    </details>
+    <details>
+      <summary>What do the first 1,000 people get?<svg viewBox="0 0 34 24" aria-hidden="true"><path class="lid up" stroke-width="4" d="M3 8Q17 21 31 8"/></svg></summary>
+      <p class="lead">Lifetime free access to everything we add to Shushit, including features that others will pay for. The scanner itself is free for everyone.</p>
     </details>
     <details>
       <summary>Does it block apps?<svg viewBox="0 0 34 24" aria-hidden="true"><path class="lid up" stroke-width="4" d="M3 8Q17 21 31 8"/></svg></summary>
@@ -211,10 +237,15 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 <section class="end">
   <div class="wrap say">
     <h2 class="rise">Take a closer look.</h2>
-    <div class="say-more rise" style="--i:1">
-      <p class="lead">Shushit launches free on Windows 11. The next update will recognise 1,000+ desktop app names.</p>
-      <a class="btn if-soon" href="#when">Coming soon to the Microsoft Store</a>
-      <a class="btn if-live" href="https://apps.microsoft.com/detail/9NT1CNQ1J2LQ">Get it from the Microsoft Store</a>
+    <div class="offer rise" style="--i:1">
+    <p class="lead">Be one of the first 1,000 on the mailing list, and your access is free for life.</p>
+    <a class="btn if-mail" href="mailto:helloanswer12346@gmail.com?subject=Put%20me%20on%20the%20Shushit%20list&amp;body=Please%20add%20this%20address%20to%20the%20Shushit%20mailing%20list.">Join the mailing list</a>
+    <form class="join if-form" action="" method="post">
+      <label class="sr" for="email-end">Your email</label>
+      <input id="email-end" name="email" type="email" autocomplete="email" placeholder="Your email" required>
+      <button class="btn">Join</button>
+      <p class="join-note" role="status"></p>
+    </form>
     </div>
   </div>
   <svg class="end-eye" id="end-eye" aria-hidden="true"></svg>
