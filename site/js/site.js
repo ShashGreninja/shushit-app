@@ -299,6 +299,27 @@
     if (!calm) whenSeen([svg], .4, function () { seen = true; turn(OPEN[now()]); });
   })();
 
+  /* Real privacy cases in the orange eye. */
+  (function () {
+    var stories = [
+      ['Your location had a price.', 'The FTC alleged InMarket collected location data for advertising without adequately informing users.', 'https://www.ftc.gov/news-events/news/press-releases/2024/05/ftc-finalizes-order-inmarket-prohibiting-it-selling-or-sharing-precise-location-data'],
+      ['Your privacy app sold your privacy.', 'Avast agreed to pay $16.5 million to settle FTC charges involving the sale of browsing data.', 'https://consumer.ftc.gov/consumer-alerts/2024/02/software-provider-avast-will-pay-165-million-compromising-consumers-privacy'],
+      ['Your most private answers became ads.', 'BetterHelp agreed to a $7.8 million settlement over allegations it shared sensitive health information for advertising.', 'https://www.ftc.gov/news-events/news/press-releases/2023/07/ftc-gives-final-approval-order-banning-betterhelp-sharing-sensitive-health-data-advertising'],
+      ['The security camera became a privacy risk.', 'Ring settled FTC charges over unauthorized access to private videos. The FTC announced over $5.6 million in refunds.', 'https://www.ftc.gov/news-events/news/press-releases/2024/04/ftc-sends-refunds-ring-customers-stemming-2023-settlement-over-charges-company-failed-block']
+    ];
+    var index = 0;
+    function show(step) {
+      index = (index + step + stories.length) % stories.length;
+      $('#story-title').textContent = stories[index][0];
+      $('#story-text').textContent = stories[index][1];
+      $('#story-link').href = stories[index][2];
+      $('#story-count').textContent = (index + 1) + ' / ' + stories.length;
+    }
+    $('.story-controls').hidden = false;
+    $('#story-prev').addEventListener('click', function () { show(-1); });
+    $('#story-next').addEventListener('click', function () { show(1); });
+  })();
+
   /* ---- The orange eye opens as it arrives ---- */
   (function () {
     var box = $('#tester'), path = $('path', box);

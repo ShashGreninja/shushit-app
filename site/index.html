@@ -140,9 +140,17 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     <defs><linearGradient id="tester-tone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFAE78"/><stop offset=".58" stop-color="#FF794B"/><stop offset="1" stop-color="#FF6B3D"/></linearGradient></defs>
     <path fill="url(#tester-tone)" d="M-40 300Q500 -300 1040 300Q500 900 -40 300Z"/>
   </svg>
-  <div>
-    <h2>The first tester had no idea.</h2>
-    <p class="lead">A developer tool had been using their location. Shushit showed them.</p>
+  <div class="stories">
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="story-title">Your location had a price.</h2>
+      <p class="lead" id="story-text">The FTC alleged InMarket collected location data for advertising without adequately informing users.</p>
+      <a id="story-link" href="https://www.ftc.gov/news-events/news/press-releases/2024/05/ftc-finalizes-order-inmarket-prohibiting-it-selling-or-sharing-precise-location-data">Read the story</a>
+    </div>
+    <div class="story-controls" hidden>
+      <button type="button" id="story-prev" aria-label="Previous story">←</button>
+      <span id="story-count">1 / 4</span>
+      <button type="button" id="story-next" aria-label="Next story">→</button>
+    </div>
   </div>
 </section>
 
