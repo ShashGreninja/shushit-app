@@ -2,11 +2,11 @@
 
 A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
 
-The first piece is a free scanner. It shows which apps have used your mic, camera and location, and when. It only reads, never changes anything, and sends nothing anywhere.
+The first piece is a free scanner. It shows which apps have used your mic, camera and location, and when. It only reads and never changes anything. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
 
 
 - `.plans/privacy-autopilot-spec.md` is the product spec.
-- `src/Scanner/` is the scanner.
+- `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
 - `tests/scanner/` has its tests. The rest of `tests/` is experiments, with the output of each run next to its script.
 
 ## Building the scanner

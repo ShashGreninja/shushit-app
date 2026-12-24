@@ -345,7 +345,15 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 ### Phase 1: Free scanner
 A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
 
-**Status:** first version built on 2026-12-24 in `src/Scanner`. Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, an icon, a name, and a way to send feedback.
+**Status:** second version built on 2026-12-24 in `src/Scanner`.
+
+- **One table:** a row per app, with a column each for microphone, camera and location.
+- **Periods:** 7 days (the default), 30 days, 1 year and all time. Windows only gives each app's *latest* use, so one scan covers every period and switching is instant. Older uses come from the out-of-date registry records in section 3; on the test PC they reach back to July 2026.
+- **"?" on each app:** says what it is, who made it and why it might need the permission. It works offline from the file's own details and `KnownApps.txt`.
+- **Web search:** a button opens the browser with only the file name and maker, never the folder, which can contain the user's name.
+- **No AI lookup yet:** a key shipped inside an open-source app is public, and OpenRouter's free limit is shared by the whole account (50 requests a day, or 1,000 after buying credits). It would need a small server of ours, and would send app names off the device, so it must be opt-in.
+
+Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, an icon, a name, and a way to send feedback.
 
 Because there are no analytics, measure with downloads, voluntary feedback, an optional email list and 10 to 15 user conversations.
 
