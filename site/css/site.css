@@ -178,6 +178,9 @@ html:not(.js) .presets { display: none; }
 .tester div { position: relative; text-align: center; padding-inline: var(--edge-x); }
 .tester p { max-width: 24em; text-wrap: balance; margin: 28px auto 0; }
 .tester .stories { padding-inline: max(var(--edge-x), 12%); }
+.story-stack { display: grid; align-items: center; }
+.story-stack > div { grid-area: 1 / 1; }
+.story-stack .story-measure { visibility: hidden; pointer-events: none; }
 .stories a { display: inline-block; margin-top: 14px; font-size: 16px; }
 .tester .story-controls:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 20px; padding: 0; }
 .story-controls button { border: 1px solid currentColor; border-radius: 50%; width: 40px; height: 40px; background: transparent; color: inherit; font: inherit; cursor: pointer; }

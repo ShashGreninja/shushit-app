@@ -309,6 +309,19 @@
     ];
     var index = 0;
     var content = $('#story-title').parentNode;
+    // The grid reserves the largest story's space at the current viewport width.
+    stories.forEach(function (story) {
+      var measure = content.cloneNode(true);
+      measure.className = 'story-measure';
+      measure.removeAttribute('aria-live');
+      measure.removeAttribute('aria-atomic');
+      measure.setAttribute('aria-hidden', 'true');
+      all('[id]', measure).forEach(function (el) { el.removeAttribute('id'); });
+      $('h2', measure).textContent = story[0];
+      $('p', measure).textContent = story[1];
+      $('a', measure).removeAttribute('href');
+      content.parentNode.appendChild(measure);
+    });
     var motion, revision = 0;
     function updateStory() {
       $('#story-title').textContent = stories[index][0];
