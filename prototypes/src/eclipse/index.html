@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" class="loading">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shushit: What’s your PC hiding?</title>
+<meta name="description" content="Shushit shows which apps used your mic, camera, location and screen on Windows, and when.">
+<meta name="theme-color" content="#02080A">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="icon" href="../stills/icon.svg">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<a class="skip" href="#who">Skip to content</a>
+<div class="opening" aria-hidden="true"><i></i></div>
+<header class="top"><a href="#" aria-label="Shushit, back to the top"><!-- mark --></a><nav aria-label="Page"><a href="#who">See a scan</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a></nav></header>
+<main>
+
+<section class="stage" id="sea" style="--long:520">
+  <div class="hold">
+    <div class="cue hero" data-cue="-1 0 .07 .17">
+      <h1>What’s your<br>PC hiding?</h1>
+      <p class="lead">Shushit shows which apps used your mic, camera, location and screen, and when.</p>
+      <!-- join -->
+    </div>
+    <div class="cue low" data-cue=".33 .41 .52 .6"><h2>You only tapped Allow once.</h2></div>
+    <div class="cue mid" data-cue=".83 .92"><h2 class="huge">Once was enough.</h2></div>
+  </div>
+</section>
+
+<section class="stage" id="lens" style="--long:430">
+  <div class="hold">
+    <div class="cue left" data-cue="-1 0 .15 .25"><h2>The call<br>ended.</h2></div>
+    <div class="cue left" data-cue=".27 .36 .48 .57"><h2>Did your<br>camera?</h2></div>
+    <div class="cue low scrim" data-cue=".87 .94"><h2>And who saw your screen?</h2></div>
+  </div>
+</section>
+
+<section class="stage" id="city" style="--long:400">
+  <div class="hold">
+    <div class="cue left shade" data-cue="-1 0 .15 .25"><h2>You went<br>home alone.</h2></div>
+    <div class="cue right shade" data-cue=".36 .45 .56 .64"><h2>Something<br>knew the way.</h2></div>
+    <div class="cue left shade" data-cue=".86 .95"><h2>Which app<br>was it?</h2></div>
+  </div>
+</section>
+
+<section class="stage" id="voice" style="--long:420">
+  <div class="hold">
+    <div class="cue left" data-cue="-1 0 .18 .28"><h2>Nobody<br>heard that.</h2></div>
+    <div class="cue left" data-cue=".4 .48 .57 .65"><h2>You sure?</h2></div>
+    <div class="cue left ink" data-cue=".84 .94"><h2>Meet your<br>audience.</h2><p class="lead">Shushit names the apps that listened, looked and followed.</p></div>
+  </div>
+</section>
+
+<div class="bone" data-light>
+<section class="wrap who" id="who">
+  <div class="who-say rise">
+    <h2>Now you can see who.</h2>
+    <div><p class="lead" data-verdict aria-live="polite">3 of 8 apps worth a look</p><!-- presets --></div>
+  </div>
+  <div class="rise"><!-- ledger --></div>
+  <p class="under rise">Choose an app to see why it stands out. Then go straight to its permissions in Windows.</p>
+</section>
+
+<section class="many" id="many" aria-label="Over 1,000 apps recognised">
+  <div class="many-field" aria-hidden="true"><div data-row></div><div data-row></div><div data-row></div><div data-row></div><div data-row></div><div data-row></div></div>
+  <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><mask id="holes"><rect width="1440" height="520" fill="#fff"/><text x="720" y="440" text-anchor="middle" textLength="1330" lengthAdjust="spacingAndGlyphs">1,000+</text></mask></defs><rect x="-1" y="-1" width="1442" height="522" mask="url(#holes)"/></svg>
+</section>
+<div class="wrap many-say rise"><h2>Apps recognised.</h2><p class="lead">Shushit knows what each one is, so it can tell when a game wants your location. Apps it doesn’t know stand out too.</p></div>
+
+<section class="wrap year">
+  <div class="year-say rise"><h2>Look back a year.</h2><p class="lead">Every dot is a day. The bright ones are when an app last used something. Look back 7 days, 30 days, a year or as far as Windows remembers.</p></div>
+  <canvas id="year" role="img" aria-label="A year of days, with a few of them lit: the last times apps used something"></canvas>
+</section>
+</div>
+
+<section class="wrap past">
+  <h2 class="rise">It’s happened<br>before.</h2>
+  <ol><!-- stories --></ol>
+</section>
+
+<section class="wrap quiet" id="privacy">
+  <h2 class="rise">Your results<br>stay on your PC.</h2>
+  <!-- facts -->
+</section>
+
+<section class="wrap ask" id="questions">
+  <h2 class="rise">Good to know.</h2>
+  <div class="rise"><!-- asks --></div>
+</section>
+
+<section class="stage" id="end" style="--long:300">
+  <div class="hold">
+    <div class="cue hero last" data-cue=".55 .8">
+      <h2 class="huge">Finally,<br>alone.</h2>
+      <!-- join: Be one of the first 1,000 on the mailing list, and your access is free for life. -->
+    </div>
+  </div>
+</section>
+</main>
+<!-- foot -->
+<script src="page.js"></script>
+</body>
+</html>
