@@ -1,0 +1,397 @@
+# Privacy autopilot for Windows: product spec
+
+Working title only; no name has been chosen. Written 2026-12-24 from an interview with the founder.
+
+**How to read this:** items marked **[Decided]** came from the interview. Items marked **[Proposed]** are defaults filled in while writing, and can be changed freely. Items marked **[Unverified]** must be tested before anything depends on them.
+
+## 1. Summary
+
+People accept cookies and app permissions without reading them, because refusing takes effort. This product answers on their behalf.
+
+It is a Windows app that finds and removes unnecessary app permissions, watches for unexpected camera, microphone and location use, and controls what websites may ask for. An optional browser extension adds automatic cookie rejection. The user picks one preset, then receives one short summary a week.
+
+**Headline [Decided]:** "Never think about it again."
+
+**Why it could win:** each half already exists. Brave and free extensions handle cookie banners, and O&O ShutUp10 handles Windows permissions. The bet is that one simple product covering both, for people who will not switch browsers or study settings, is worth having. The research for this spec was not exhaustive, so treat the gap as a hypothesis.
+
+## 2. Decisions
+
+| Topic | Decision |
+|---|---|
+| Goal | A real business |
+| First platform | Windows desktop |
+| Shape | Windows app that works alone, plus an optional extension |
+| Browsers | Chrome, Edge, Brave, Opera, Firefox |
+| Behaviour | Decide automatically, then report |
+| Setup | Three presets: Relaxed, Balanced (preselected), Strict |
+| Decision engine | Rules by app category, running on the device |
+| First run | Show existing exposure, one-click fix, with undo |
+| When a block gets in the way | Prompt at that moment, with one-click allow |
+| Ordinary desktop programs | Watch and alert |
+| "Accept or pay" walls | Accept, then wipe the site's cookies |
+| Reporting | Weekly summary; immediate alerts only for suspicious activity |
+| Data | Activity never leaves the device |
+| Family sync | Rules only, end-to-end encrypted |
+| Free tier | For everybody |
+| Paid tier | Always-on enforcement, family, detailed history and custom rules |
+| Price | Decided after testing |
+| Source code | Everything open source |
+| If Microsoft adds app prompts | Become the autopilot that answers them |
+| Validation | Release a free scanner first |
+| Builder | One person, full-time |
+
+### Not in v1
+- Phones and Macs. iOS offers no way for an app to manage other apps' permissions. Google Play [prohibits](https://support.google.com/googleplay/android-developer/answer/10964491) using its Accessibility API to take autonomous actions, which rules out the obvious Android route.
+- Cutting off an app's internet access.
+- Kernel drivers.
+- Intercepting secure web traffic. It would remove the need for an extension, but would let the app read users' browsing.
+- Cloud or on-device AI, and community ratings.
+
+## 3. What Windows allows
+
+These limits shape the product and its marketing.
+
+**Checked on the founder's PC (Windows build 26300, read-only):**
+
+| Permission | Store apps with their own setting | Desktop programs with their own setting | Desktop programs with recorded use |
+|---|---|---|---|
+| Camera | 11 of 11 | 0 of 3 | 3 of 3 |
+| Microphone | 12 of 14 | 0 of 9 | 9 of 9 |
+| Location | 11 of 13 | 0 of 12 | 12 of 12 |
+
+The records are in `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore`. This is one PC on one build.
+
+**Changing a permission, tested 2026-12-24.** Target: Snipping Tool's microphone access, without administrator rights. After each change, Windows itself was asked whether the app had access.
+
+| Method | Stored value | Windows' answer |
+|---|---|---|
+| Write "Deny" to the registry | Deny | **Still allowed**, after 10 seconds and after an app restart |
+| Flip the switch on the Settings page by automation | Deny | **Denied in 142 ms**, and still denied after an app restart |
+| Flip it back on | Allow | Allowed in 143 ms |
+
+What this means:
+- **Never write these registry values directly.** The app would report "blocked" while access stayed open. The registry route was not retested after a reboot.
+- **Operating the Settings page works.** Each switch carries the app's exact ID, so it can be matched without relying on names or language.
+- It is a workaround, not an official interface. A Settings window is involved, and a Windows update could break it.
+- **Always confirm with Windows after a change** (`AppCapability.CheckAccess`, which was used here on a running app) and report only confirmed results.
+
+**Doing it out of sight, tested 2026-12-24** with Settings already open:
+
+| Settings window | Result |
+|---|---|
+| Minimised | **Fails.** The switch cannot be found |
+| Moved off-screen | **Works** in about 30 ms, including after switching to another Settings page |
+
+Off-screen, Settings still takes keyboard focus on every action, so typing would go to an invisible window:
+
+| Approach | Focus lost per action |
+|---|---|
+| Nothing special | Until something gives it back (the full 2.5 seconds measured) |
+| Marking the window "do not activate" | No improvement |
+| Handing focus back immediately | About 15 ms, close to the smallest gap the test could measure |
+
+**Starting Settings from closed, tested 2026-12-24.** This is the usual case for real users. Eight hidden attempts over two runs:
+
+| Question | Result |
+|---|---|
+| Was the window ever visible? | **No.** 0 ms on screen in every attempt where it was measured |
+| Did the permission change? | **5 of 8 attempts.** In two, the switch never appeared; in one, pressing it returned an error |
+| How long did a successful change take? | About 0.5 to 1.7 seconds from launch |
+| Could focus be handed back? | **Not reliably.** In the second run, each successful change cost 2 to 2.5 seconds of focus, the whole time Settings was open. The 15 ms result above applied only when Settings was already open |
+| Were other permissions affected? | No. 70 stored permissions were compared before and after the final run, with none changed |
+
+**Idle-time changes with retries, tested 2026-12-24.** Each change started with Settings closed, ran after at least 15 seconds without input, and was checked with Windows before and after closing Settings. Up to four attempts were allowed.
+
+| Measure | Result |
+|---|---|
+| Changes confirmed by Windows | **100 of 100** |
+| Worked at the first try | 98; the other 2 worked on the second |
+| Cause of both failed attempts | Pressing the switch returned an error |
+| Time per successful attempt | Median 1.0 second, slowest 1.25 |
+| Visible on screen | 0 ms |
+| Focus returned to the previous window by itself | 102 of 102 attempts |
+| Other permissions changed | 0 of 70 |
+
+This version did not fight for focus while Settings loaded, unlike the earlier 5-of-8 test. That probably explains the improvement, but it was not tested separately.
+
+Limits of this result: one app, one permission, one PC, one sitting. With no failures in 100, the true failure rate could still be up to about 3%. Nobody used the PC during the run, so pausing for a returning user was never exercised.
+
+Design consequences:
+- **Make unattended changes only when the user is idle,** and let Settings take focus and give it back naturally.
+- **Idle is not the same as absent.** Someone watching a full-screen film gives no input, and losing focus for a second could disturb it. Also skip changes during full-screen video, games, calls and presentations.
+- **A locked PC is untested,** and is a common idle state. If changes fail while locked, wait until it is unlocked.
+- **Confirm with Windows and retry,** up to four times. After that, tell the user instead of retrying forever.
+- Always close the hidden window, including after a failure. A leftover one made the next normal opening of Settings appear off-screen.
+- For "Fix all", which the user starts, show Settings or a clear "working" screen. Hiding is unnecessary there.
+- **Unexplained side effect:** during the tests, Xbox Game Bar's stored camera entry went from "Prompt" to blank, although no test targeted it. The tests had opened the Camera page, but the cause was not established. Compare every app's permissions before and after each change, not only the one being changed.
+- Never move or reuse a Settings window the user is actively using. Wait, or restore it exactly.
+- Hidden windows that operate Settings may look suspicious to security software. Disclose this behaviour plainly in the app and source.
+- Not yet tested: other apps, camera and location, other PCs and Windows versions, and changing many apps in a row.
+
+Scripts and results are in `tests/`.
+
+| Target | See | Block | Notes |
+|---|---|---|---|
+| Store apps | Yes | Yes, per app, by operating the Settings page | Worked for one app on one PC; direct registry changes do not work |
+| Desktop programs (Chrome, Zoom, Discord) | Yes | Not per program | One shared switch per permission, so v1 watches and alerts |
+| Website permissions | Needs extension for site names | Likely **[Unverified]** | Through browser policies or the extension |
+| Cookie banners | Needs extension | Needs extension | The banner is inside the page |
+
+**Marketing rule:** never claim the app "blocks" desktop programs. Say it "watches" them and "alerts you".
+
+**Changing ground:** Microsoft [announced](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/) phone-style permission prompts in February 2026. Per-app camera and microphone prompts for desktop programs are [reported](https://mallory.ai/stories/01a01834-8eed-7786-93e6-47781ac20005) in an experimental build. No release date was found.
+
+## 4. User experience
+
+### 4.1 First run
+1. Install and open. No account.
+2. The app scans locally and shows a plain result, for example: "9 apps can use your location. 6 don't seem to need it."
+3. The user picks a preset. Balanced is preselected.
+4. **Fix all** applies the preset. The user can expand the list and untick items first.
+5. A result screen separates "Switched off", "Watching" and "Needs you". **Undo all** stays available.
+6. The app lists the browsers it found and offers cookie protection for each. The user approves the extension inside each browser. Skipping is fine.
+
+The scan must be useful before asking for administrator rights. Request them only when a chosen feature needs them, and say why.
+
+### 4.2 Presets [Proposed contents]
+
+| | Relaxed | Balanced | Strict |
+|---|---|---|---|
+| Store apps | Turn off access that is clearly unrelated | Allow only what the app's category needs | Turn everything off until allowed |
+| Unknown apps | Leave, and list in the summary | Turn off camera, mic and location | Turn everything off |
+| Website location, camera, mic | Site may ask | Site may ask only after the user clicks something relevant | Blocked until allowed |
+| Website notifications | Blocked | Blocked | Blocked |
+| Optional cookies | Reject | Reject | Reject |
+| Accept-or-pay walls | Accept, then wipe | Accept, then wipe | Ask the user |
+| Desktop program alerts | Unknown programs only | Unexpected for the category | Every first use |
+
+The Strict row for accept-or-pay walls departs from the general decision, because saying "yes" to tracking contradicts what a Strict user chose. Confirm this.
+
+### 4.3 When a block gets in the way
+- Applies to Store apps and websites, where something was really blocked.
+- Only prompts if the affected app or site is in front of the user.
+- Offers **Allow this time**, **Always allow** and **Keep blocked**. With no answer, it stays blocked.
+- One prompt per app and permission per session.
+- Detecting a blocked attempt by a Store app is **[Unverified]**. If it cannot be done, the tray menu offers "Something not working?" with recent blocks and one-click undo.
+
+### 4.4 Alerts for desktop programs
+Example: "Notepad Helper started using your microphone. We don't expect that from this kind of app."
+
+- Actions: **This is fine**, **Open settings**, **Learn more**.
+- Access has already started when the alert appears, and the wording must not hide that.
+- A website using the mic appears to Windows as the browser. Naming the site requires the extension.
+
+### 4.5 Cookie banners
+1. Recognise the banner and choose the most private option.
+2. If rejection is not offered, detect an accept-or-pay wall.
+3. For a wall, accept, then clear that site's cookies and stored data when its last tab closes.
+4. If the banner is not recognised, leave it alone. Never guess.
+
+Edge cases:
+- **Signed-in users:** wiping would sign them out. Do not wipe a site the user has marked "Keep me signed in"; offer this the first time it matters.
+- **Limits:** wiping does not undo data already sent to the site while it was open. Say so in the help text.
+- **Broken page:** the extension menu has "Pause on this site", which also reloads the page.
+- **Private windows:** off unless the user allows the extension there. Never record history from them.
+
+### 4.6 Weekly summary
+One notification a week, opening a page with:
+- cookie requests refused
+- walls **accepted and then wiped**, counted separately and never as "refused"
+- app permissions switched off or restored
+- unexpected camera, mic or location use
+- anything that needs the user
+
+If nothing happened, send nothing. Use only counted events, with no estimated or inflated numbers.
+
+### 4.7 Uninstalling
+Offer to restore the original permissions, and remove every browser setting the app created. The app must never leave a browser locked in a state the user cannot change.
+
+## 5. Decision rules
+
+Each app gets a category from a signed list shipped with the product. A match uses the publisher's signature or package identity, not only the file name, since names are easy to fake.
+
+| Category | Camera | Mic | Location | Contacts |
+|---|---|---|---|---|
+| Video calls | Yes | Yes | No | Optional |
+| Maps and weather | No | No | Yes | No |
+| Browser | Yes, managed per site | Yes, managed per site | Yes, managed per site | No |
+| Games | No | Optional | No | No |
+| Voice recorder | No | Yes | No | No |
+| Utilities | No | No | No | No |
+| Unknown | By preset | By preset | By preset | By preset |
+
+"Optional" means off, with a prompt when needed.
+
+**Order of precedence:** the user's own choice, then family rules, then the preset and category rule, then the unknown-app default.
+
+**Every decision stores a reason** in plain language, such as "Games don't usually need your location". If the product cannot explain a decision, it must not make it.
+
+**Rule updates** are downloaded as one signed file, the same for everybody. The request must not include installed apps or visited sites. An update may not override a user's choice. If the signature check fails, keep the previous rules.
+
+## 6. Architecture
+
+```
+Windows app (tray + dashboard)
+ |- Scanner       reads permission records
+ |- Watcher       notices camera, mic and location use
+ |- Rules engine  decides and records why
+ |- Enforcer      applies and undoes changes
+ |- Local store   settings, history, undo log
+ |- Elevated helper   only for browser policies; runs on demand
+ |
+ +-- local connection --> Browser extension
+                           |- Cookie banner handler
+                           |- Site permission handler
+                           |- Wipe-on-close
+```
+
+**Technology [Proposed]:**
+- App: C# and .NET, for direct access to Windows features.
+- Extension: TypeScript, one codebase with small per-browser differences.
+- Connection: the browsers' native messaging feature, restricted to the product's own extension ID.
+- Cookie rules: start from [DuckDuckGo's autoconsent](https://www.github.com/duckduckgo/autoconsent), which also supports Consent-O-Matic rules. **Check both licences at source**; upstream's was not confirmed.
+- Store: local SQLite database, readable only by the user's Windows account.
+
+**Website permissions, two routes:**
+1. With the extension: use the browser's own site-settings feature where available. Firefox support differs and needs its own check.
+2. Without it: use the [policies Chrome reads from the registry](https://support.google.com/chrome/a/answer/9131254?hl=en), and their equivalents. **[Unverified]** on home PCs. These are likely to need administrator rights and may show a "managed by your organization" message, which would alarm users unless explained first.
+
+If a policy already exists, for example on a work PC, do not touch it. Tell the user that their organisation controls that setting.
+
+**Extension without the app:** cookie rejection still works, using the Balanced preset.
+**App without the extension:** everything except cookies and site names works.
+
+### Stored data
+| Record | Fields |
+|---|---|
+| App | identity, publisher, category |
+| Decision | app or site, permission, result, reason, rule version, time |
+| Change | setting, old value, new value, time, undone or not |
+| Usage | app, permission, start, end |
+| User rule | app or site, permission, choice, expiry |
+
+History is kept for 30 days on the free tier **[Proposed]**. Users can delete it at any time.
+
+## 7. Privacy and security
+
+- **The promise:** "Your activity never leaves your device." Not "nothing leaves", because family rules and update checks do.
+- No analytics, accounts or advertising in the free tier.
+- Problem reports are written by the user, who sees the exact contents before sending. There is no automatic reporting.
+- Family sync carries rules only. Keys stay on the devices, so the server cannot read the contents. It still sees that an account exists, when it syncs and from which address; the privacy policy must say so.
+- **Family rules can reveal activity.** A rule for a specific site or app shows someone uses it. Sync only presets and rules the user marks as shared.
+- **Misuse:** family controls must not become a way to spy on a partner. Every managed PC shows who manages it, can leave at any time, and never exposes its history.
+- Sign all releases and rule files, and keep the signing key off the development PC.
+- Anything running on the PC may try to talk to the app. The elevated helper accepts only a short fixed list of actions, never arbitrary commands or registry paths.
+
+## 8. Business
+
+### Free and paid
+| Free | Paid |
+|---|---|
+| Scan and one-click fix | Always-on enforcement: restores your choices when Windows or an app changes them |
+| Presets | Custom rules |
+| Cookie rejection | Family: several PCs, shared rules |
+| Camera, mic and location alerts | Full history and timeline |
+| Weekly summary | |
+
+Safety alerts and undo stay free.
+
+O&O ShutUp10 Premium already [charges for continuous enforcement](https://www.oo-software.com/en/shutup10/editions), which suggests some demand.
+
+### Main tension: everything open source, but paid features
+Anyone could build a copy with the local paid features unlocked. So:
+- The most defensible paid feature is **family sync**, because it includes a running service.
+- Also charge for convenience: signed installers, automatic updates and support.
+- Protect the name and logo as trademarks, so copies cannot pose as the original.
+- Prefer a licence that requires modified versions to stay open, such as GPL for the app and AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
+- Accept that some technical users will never pay. They bring trust and contributions.
+
+### Pricing test
+Once the free app has steady users, offer different prices and structures (yearly, one-time, family) and compare **actual purchases**, not survey answers.
+
+### Legal checks before launch
+- Whether accepting consent walls for users creates problems for the user or the company. Setup must make this behaviour clear.
+- Extension store rules on data use and on clicking consent dialogs.
+- Regulation could shrink the cookie problem. California will [require browsers to offer an opt-out signal](https://iapp.org/news/a/california-governor-signs-new-law-requiring-in-browser-opt-out-preference-signal) from 1 January 2027. An EU browser-level consent proposal has reportedly been [dropped from the Council's text](https://inimino.org/eu-strips-article-88b-cookie-banners-stay/), though Parliament has not settled its position. The extension should also send the Global Privacy Control signal.
+
+## 9. Build plan
+
+Each phase must earn the next one.
+
+### Phase 0: Technical tests
+Answer these with throwaway code, on normal home PCs running both the current public Windows release and a preview build:
+1. Can the app reliably change a Store app's permission, and does Windows keep the change? **Partly answered:** yes through the Settings page, no through the registry (section 3). **The proposed pass mark, 99 of 100 hidden changes confirmed by Windows, was met on one PC with 100 of 100,** using idle-time changes and retries. Still to test: a locked PC, a user returning mid-change, many different apps in a row, surviving a reboot, and the current public Windows release.
+2. Can it notice camera, mic and location use within about two seconds?
+3. Can it detect that a Store app was blocked?
+4. Do Chrome, Edge, Brave, Opera and Firefox obey policies on a home PC, and what does the user see?
+5. How many cookie banners do the existing open rules handle, across 100 popular sites in the target countries?
+
+**If the rest of test 1 fails,** the app becomes a guide that opens the right Settings page, and "never think about it again" is no longer true for app permissions. Reconsider the product before continuing.
+
+### Phase 1: Free scanner
+A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
+
+Because there are no analytics, measure with downloads, voluntary feedback, an optional email list and 10 to 15 user conversations.
+
+**Continue if [Proposed]:** at least 1,000 downloads in the first month, at least 100 people join the list for the full version, and most people interviewed are surprised by something it found. **Set the final numbers before launch,** so the result cannot be explained away.
+
+### Phase 2: Windows app v1
+Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissions, signed updates, clean uninstall.
+
+### Phase 3: Extension
+Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, walls, wipe-on-close, connection to the app.
+
+### Phase 4: Paid tier
+Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
+
+### Later
+Answer Windows' own prompts if Microsoft allows it. Consider internet blocking, then Android.
+
+## 10. Acceptance criteria for v1
+
+- A new user goes from opening the app to a finished fix in under two minutes, without reading documentation.
+- **Undo all** returns every changed setting to its earlier value, checked by comparing before and after.
+- Uninstalling with "restore" leaves no browser policy or changed permission behind.
+- Unexpected mic use by a desktop program triggers an alert within two seconds **[subject to test 2]**.
+- Network monitoring during a week of normal use shows only update checks, with no app or site names.
+- Every entry in the history shows a reason.
+- Common call, map and recording apps work under Balanced with at most one prompt each.
+- Existing work policies are never changed.
+- No wall that was accepted is counted as refused.
+- The app has no noticeable effect on battery or speed; set a measured limit during Phase 2.
+
+Extension criteria: at least 80% of recognised banners in the 100-site test end in rejection **[Proposed; revise after test 5]**, and no unrecognised page is clicked.
+
+## 11. Risks
+
+| Risk | Effect | Response |
+|---|---|---|
+| Microsoft builds this into Windows | Parts become redundant | Become the autopilot. **This depends on Microsoft letting outside apps set those permissions, which is unknown** |
+| A Windows update changes the Settings page the app relies on | Fixes and always-on enforcement stop working | Confirm every change with Windows, test on preview builds, and fall back to opening the right page for the user |
+| Hidden changes fail or take keyboard focus | Always-on enforcement is unreliable or interrupts people, which weakens the paid tier | Make changes when the PC is idle, confirm and retry; this passed 100 of 100 on one PC. If it fails on other PCs or Windows versions, drop unattended enforcement and offer a one-click "restore my choices" instead |
+| Security software flags the app | Users cannot install it | Sign releases, use documented features where possible, contact vendors early |
+| A wrong block during an important call | Uninstall and bad reviews | Cautious defaults, quick prompt, instant undo |
+| Cookie rules break as sites change | Constant upkeep for one person | Reuse and contribute to shared rules |
+| People like it but do not pay | No business | Test price before building family sync |
+| Too much for one person | Nothing ships | Each phase is useful alone |
+
+## 12. Open questions
+
+1. Product name and trademark check.
+2. Launch countries. This affects which cookie banners matter and what the law requires.
+3. Should Strict ask at accept-or-pay walls, as proposed?
+4. Price and payment structure.
+5. Final licences.
+6. Final pass marks for the scanner.
+7. How long can the project run before it needs income?
+
+## Sources
+
+- Windows permission plans: [WinBuzzer](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/), [Mallory](https://mallory.ai/stories/01a01834-8eed-7786-93e6-47781ac20005)
+- Mac limits: [Eclectic Light Company](https://eclecticlight.co/2023/02/09/should-you-reset-its-database-or-delete-it-the-woes-of-tcc/)
+- Android limits: [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10964491)
+- Competitors: [Brave](https://brave.com/privacy-updates/21-blocking-cookie-notices/), [O&O ShutUp10](https://www.oo-software.com/en/shutup10/editions), [Consent-O-Matic](https://github.com/cavi-au/Consent-O-Matic), [AdGuard](https://adguard.com/en/blog/everything-about-https-filtering/)
+- Browsers: [Chrome policies](https://support.google.com/chrome/a/answer/9131254?hl=en), [Chrome extension installation](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions)
+- Law: [IAPP on California AB 566](https://iapp.org/news/a/california-governor-signs-new-law-requiring-in-browser-opt-out-preference-signal), [EU Article 88b status](https://inimino.org/eu-strips-article-88b-cookie-banners-stay/)
+
+These were read as search summaries, not in full, and several are secondary reporting. Recheck any that a major decision rests on.
