@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Automation;
+
+namespace PrivacyScanner
+{
+    /// <summary>A problem worth explaining to the user in its own words.</summary>
+    public sealed class ScanException : Exception { public ScanException(string message) : base(message) { } }
+
+    /// <summary>
+    /// Reads the camera, microphone and location pages of Windows Settings while they are off-screen.
+    /// Windows no longer keeps usage times anywhere else a normal app can read. Presses nothing.
+    /// </summary>
+    public static class SettingsReader
+    {
+        static readonly Dictionary<Permission, string> Pages = new Dictionary<Permission, string> {
+            { Permission.Microphone, "ms-settings:privacy-microphone" },
+            { Permission.Camera, "ms-settings:privacy-webcam" },
+            { Permission.Location, "ms-settings:privacy-location" } };
+
+        public static string PageFor(Permission p) { return Pages[p]; }
+
+        public static List<PermissionReport> ReadAll(Action<Permission> onStart)
+        {
+            if (HiddenSettings.IsOpen()) throw new ScanException("Windows Settings is open. Close it, then scan again.");
+            var reports = new List<PermissionReport>();
+            using (var settings = new HiddenSettings())
+                foreach (Permission p in Pages.Keys)
+                {
+                    if (onStart != null) onStart(p);
+                    reports.Add(PageParser.Parse(p, ReadPage(settings, p), CultureInfo.CurrentCulture));
+                }
+            return reports;
+        }
+
+        static List<PageItem> ReadPage(HiddenSettings settings, Permission p)
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                Process.Start(new ProcessStartInfo(Pages[p]) { UseShellExecute = true });
+                var clock = Stopwatch.StartNew();
+                int last = -1, same = 0;
+                while (clock.Elapsed.TotalSeconds < 10)
+                {
+                    Thread.Sleep(250);
+                    List<PageItem> items = TryRead(settings.Window);
+                    // The list fills in gradually, so wait until it stops growing
+                    bool rightPage = items.Any(i => i.Id == PageParser.SwitchId(p, "SystemGlobal"));
+                    int apps = rightPage ? items.Count(PageParser.IsApp) : -1;
+                    same = rightPage && apps == last ? same + 1 : 0;
+                    last = apps;
+                    if (same >= 3) return items;
+                }
+            }
+            throw new ScanException("Windows Settings didn't load its " + p.ToString().ToLowerInvariant() + " page. Try scanning again.");
+        }
+
+        static List<PageItem> TryRead(IntPtr window)
+        {
+            var items = new List<PageItem>();
+            if (window == IntPtr.Zero) return items;
+            try
+            {
+                var cache = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
+                cache.Add(AutomationElement.AutomationIdProperty);
+                cache.Add(AutomationElement.NameProperty);
+                cache.Add(AutomationElement.IsTogglePatternAvailableProperty);
+                cache.Add(TogglePattern.ToggleStateProperty);
+                AutomationElement root = AutomationElement.FromHandle(window);
+                using (cache.Activate())
+                    foreach (AutomationElement e in root.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+                    {
+                        string id = e.Cached.AutomationId;
+                        // Only privacy entries. The page also holds the user's account name, which is none of our business.
+                        if (id.EndsWith("_EntityItem") || id.EndsWith("_ToggleSwitch") || id.EndsWith("_SubDescriptionTextBlock") || id == "DialogToggle")
+                        {
+                            bool? on = null;
+                            if ((bool)e.GetCachedPropertyValue(AutomationElement.IsTogglePatternAvailableProperty))
+                                on = (ToggleState)e.GetCachedPropertyValue(TogglePattern.ToggleStateProperty) == ToggleState.On;
+                            items.Add(new PageItem(id, e.Cached.Name, on));
+                        }
+                    }
+            }
+            catch (ElementNotAvailableException) { items.Clear(); }
+            catch (COMException) { items.Clear(); }
+            catch (InvalidOperationException) { items.Clear(); }
+            return items;
+        }
+    }
+
+    /// <summary>Keeps the Settings window off-screen from the moment it appears, and closes it afterwards.</summary>
+    public sealed class HiddenSettings : IDisposable
+    {
+        const string AppId = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+        readonly Thread watcher;
+        volatile bool running = true;
+        long window;
+
+        /// <summary>How long the window was actually visible. Should be zero; checked by the live test.</summary>
+        public static double VisibleMs { get; private set; }
+
+        public IntPtr Window { get { return new IntPtr(Interlocked.Read(ref window)); } }
+
+        public HiddenSettings()
+        {
+            VisibleMs = 0;
+            watcher = new Thread(Watch) { IsBackground = true, Priority = ThreadPriority.Highest };
+            watcher.Start();
+        }
+
+        /// <summary>True if the user has Settings open, including minimised.</summary>
+        public static bool IsOpen() { return Find(false) != IntPtr.Zero; }
+
+        void Watch()
+        {
+            Native.timeBeginPeriod(1);
+            var clock = Stopwatch.StartNew();
+            double last = 0;
+            while (running)
+            {
+                double now = clock.Elapsed.TotalMilliseconds;
+                IntPtr h = Find(true);
+                if (h != IntPtr.Zero)
+                {
+                    Interlocked.Exchange(ref window, h.ToInt64());
+                    if (OnDesktop(h))
+                    {
+                        if (IsShown(h) && !Native.IsIconic(h)) VisibleMs += now - last;
+                        int x = Native.GetSystemMetrics(76) - 3000;
+                        Native.SetWindowPos(h, new IntPtr(1), x, 100, 1200, 900, 0x10 /* no activate */);
+                    }
+                }
+                last = now;
+                Thread.Sleep(1);
+            }
+            Native.timeEndPeriod(1);
+        }
+
+        public void Dispose()
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 3000)
+            {
+                IntPtr h = Find(false);
+                if (h == IntPtr.Zero) break;
+                Native.PostMessage(h, 0x10 /* close */, IntPtr.Zero, IntPtr.Zero);
+                Thread.Sleep(200);
+            }
+            running = false;
+            watcher.Join();
+        }
+
+        static IntPtr Find(bool includeHidden)
+        {
+            IntPtr found = IntPtr.Zero;
+            var name = new StringBuilder(64);
+            Native.EnumWindows((h, p) =>
+            {
+                name.Length = 0;
+                Native.GetClassName(h, name, name.Capacity);
+                if (name.ToString() != "ApplicationFrameWindow") return true;
+                if (!includeHidden && !IsShown(h)) return true;
+                if (!string.Equals(Native.AppIdOf(h), AppId, StringComparison.OrdinalIgnoreCase)) return true;
+                found = h;
+                return false;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        static bool IsShown(IntPtr h)
+        {
+            int cloaked;
+            Native.DwmGetWindowAttribute(h, 14, out cloaked, 4);
+            return Native.IsWindowVisible(h) && cloaked == 0;
+        }
+
+        static bool OnDesktop(IntPtr h)
+        {
+            Native.RECT r;
+            Native.GetWindowRect(h, out r);
+            int x = Native.GetSystemMetrics(76), y = Native.GetSystemMetrics(77);
+            return r.Right > x && r.Bottom > y && r.Left < x + Native.GetSystemMetrics(78) && r.Top < y + Native.GetSystemMetrics(79);
+        }
+    }
+
+    static class Native
+    {
+        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        public delegate bool EnumProc(IntPtr h, IntPtr p);
+        [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr p);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+        [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
+        [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
+        [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
+
+        [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid Format; public uint Id; }
+        [StructLayout(LayoutKind.Sequential)] struct PropVariant { public ushort Type, R1, R2, R3; public IntPtr Value, Value2; }
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IPropertyStore
+        {
+            void GetCount(out uint count);
+            void GetAt(uint index, out PropertyKey key);
+            [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+        }
+        [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+        [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant v);
+
+        /// <summary>The app a window belongs to, which works even when the window is minimised or still loading.</summary>
+        public static string AppIdOf(IntPtr h)
+        {
+            Guid iid = typeof(IPropertyStore).GUID;
+            IPropertyStore store;
+            if (SHGetPropertyStoreForWindow(h, ref iid, out store) != 0 || store == null) return null;
+            try
+            {
+                var key = new PropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };
+                PropVariant v;
+                if (store.GetValue(ref key, out v) != 0) return null;
+                try { return v.Type == 31 ? Marshal.PtrToStringUni(v.Value) : null; }
+                finally { PropVariantClear(ref v); }
+            }
+            finally { Marshal.ReleaseComObject(store); }
+        }
+    }
+}
