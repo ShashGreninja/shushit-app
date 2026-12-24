@@ -67,15 +67,35 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 .say-more { justify-self: end; max-width: 500px; }
 .say-more .btn { margin-top: 24px; }
 
-.eye { margin-top: 48px; }
+/* The intro yields immediately to keyboard and scroll input. */
+.intro, .iris { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .opening .intro {
+    position: fixed; inset: 0; z-index: 10; display: grid; place-content: center;
+    justify-items: center; gap: 30px; pointer-events: none; background: #000;
+    animation: lift-intro .45s .9s var(--ease) both;
+  }
+  .intro img { width: clamp(160px, 18vw, 224px); height: auto; animation: focus-mark .65s var(--ease) both; }
+  .intro-track { width: 100%; height: 3px; background: #211735; overflow: hidden; border-radius: 8px; }
+  .intro-track::before {
+    content: ""; display: block; height: 100%; transform-origin: left;
+    background: linear-gradient(90deg, #6836F7, #B19AFF 88%, var(--lime));
+    animation: load-mark .8s .04s cubic-bezier(.55, .1, .24, 1) both;
+  }
+}
+@keyframes focus-mark { from { opacity: 0; filter: blur(8px); transform: translateY(10px) scale(.94); } }
+@keyframes load-mark { from { transform: scaleX(0); } }
+@keyframes lift-intro { to { opacity: 0; visibility: hidden; transform: translateY(-3%); } }
+
+.eye { margin-top: clamp(64px, 8vw, 136px); }
 .eye-stage { position: relative; }
 .eye-pic { width: 100%; }
 .eye-pic img { width: 100%; }
-.eye svg { display: none; }
+.eye.is-live .iris { display: block; position: absolute; left: 0; width: 100%; pointer-events: none; }
 .eye-soon .eye:not(.is-live) { margin-top: 0; height: 100svh; overflow: hidden; }
 .eye-soon .eye:not(.is-live) .eye-lens { opacity: 0; }
 .eye.is-live { margin-top: 0; }
-.eye.is-live .eye-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0; perspective: 1350px; }
+.eye.is-live .eye-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 0; perspective: 1600px; }
 .eye.is-live .eye-stage::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at center, #49249C 0%, #1C1038 43%, transparent 73%);
@@ -84,7 +104,7 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 .eye.is-live .eye-scene { position: absolute; inset: 0; transform-style: preserve-3d; }
 .eye.is-live .eye-lens { position: absolute; inset: 0; }
 .eye.is-live .eye-pic { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; }
-.eye.is-live svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
 
 .eye-case { display: none; }
 .eye.is-live .eye-case {
@@ -95,16 +115,8 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
   transform: translate3d(-50%, -50%, -12px);
   opacity: 0;
 }
-.eye.is-live .eye-lens::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(126deg, #D9C1FF50, transparent 44%, transparent 72%, #B780FF30);
-  opacity: var(--reflection, 0);
-}
 .lid { fill: none; stroke: var(--lid); stroke-linecap: round; stroke-linejoin: round; }
 .lid.full { fill: var(--lid); stroke-width: 3px; }
-/* The two big eyes are the logo at full size, so they carry the logo's own two violets */
-.eye .lid { stroke: url(#lid-tone); }
-.eye .lid.full { fill: url(#lid-tone); }
 .end-eye .lid { stroke: url(#end-tone); }
 .end-eye .lid.full { fill: url(#end-tone); }
 .end-eye { display: none; }
@@ -267,7 +279,7 @@ html:not(.js) .presets { display: none; }
 }
 
 @media (561px <= width <= 820px) {
-  .eye.is-live .eye-stage, .eye-soon .eye:not(.is-live) { height: min(100svh, 82vw); }
+  .eye.is-live .eye-stage, .eye-soon .eye:not(.is-live) { height: min(100svh, 98vw); }
 }
 
 @media (max-width: 560px) {

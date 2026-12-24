@@ -24,10 +24,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/Outfit-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/site.css">
-<script>/* Keeps the eye's place until js/site.js draws it, so the picture never flashes or jumps */
-if (window.CSS && CSS.supports('clip-path', 'path("M0 0L1 1")') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('eye-soon');</script>
+<script>
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('eye-soon');
+  if (!location.hash) document.documentElement.classList.add('opening');
+}
+</script>
 </head>
 <body>
+<div class="intro" aria-hidden="true">
+  <img src="img/lockup.svg" alt="" width="223" height="64">
+  <div class="intro-track"></div>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top wrap">
@@ -53,6 +61,7 @@ if (window.CSS && CSS.supports('clip-path', 'path("M0 0L1 1")') && !matchMedia('
 <!-- The eye opens, and what it sees becomes the app -->
 <section class="eye" id="eye" aria-label="What Shushit shows you">
   <div class="eye-stage wrap">
+    <canvas class="iris" aria-hidden="true"></canvas>
     <div class="eye-scene">
       <div class="eye-case" aria-hidden="true"></div>
       <div class="eye-lens">
@@ -61,7 +70,7 @@ if (window.CSS && CSS.supports('clip-path', 'path("M0 0L1 1")') && !matchMedia('
           <img src="img/overview-1400.webp" srcset="img/overview-1400.webp 1400w, img/overview-2400.webp 2400w" sizes="(min-width: 1800px) 1640px, 92vw" width="2400" height="1350" fetchpriority="high" alt="The Overview in Shushit. Six apps used the microphone this week, and one of them is marked to check.">
         </picture>
       </div>
-      <svg aria-hidden="true"><defs><linearGradient id="lid-tone" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="#C4A5FF"/><stop offset=".48" stop-color="#A273FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient></defs><path class="lid full" data-low/><path class="lid full" data-up/><path class="lid" data-lash/><circle data-light fill="#A6E847"/></svg>
+
     </div>
   </div>
 </section>

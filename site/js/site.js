@@ -52,65 +52,167 @@
   var onScroll = [], queued = false;
   function redraw() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; onScroll.forEach(function (f) { f(); }); }); } }
 
-  /* ---- First screen: the eye opens, then becomes the app ---- */
+  /* The first eye is drawn at display resolution once per resize. Scrolling
+     moves the two layers and opens a circular view through the pupil. */
   (function () {
-    var box = $('#eye'), stage = $('.eye-stage', box), scene = $('.eye-scene', stage), frame = $('.eye-case', scene);
-    var lens = $('.eye-lens', scene), pic = $('.eye-pic', lens), svg = $('svg', scene);
+    function dismiss() {
+      root.classList.remove('opening');
+      if (entrance && entrance.currentTime < 850) entrance.cancel();
+      removeEventListener('keydown', dismiss);
+      removeEventListener('scroll', dismiss);
+      removeEventListener('pointerdown', dismiss);
+    }
+    if (root.classList.contains('opening')) {
+      addEventListener('keydown', dismiss);
+      addEventListener('scroll', dismiss, { passive: true });
+      addEventListener('pointerdown', dismiss);
+      $('.intro').addEventListener('animationend', function (event) {
+        if (event.animationName === 'lift-intro') dismiss();
+      });
+    }
     if (!root.classList.contains('eye-soon')) return;
-    box.classList.add('is-live');
+    var box = $('#eye'), stage = $('.eye-stage', box), canvas = $('.iris', box);
+    var scene = $('.eye-scene', box), frame = $('.eye-case', box), picture = $('.eye-pic', box);
+    var ctx = canvas.getContext('2d');
     root.classList.remove('eye-soon');
-    var low = $('[data-low]', svg), up = $('[data-up]', svg), lash = $('[data-lash]', svg), light = $('[data-light]', svg);
-    var opened = 0, m;
+    if (!ctx || !CSS.supports('clip-path', 'circle(10px)')) return;
+    box.classList.add('is-live');
+    var width, height, center, run, radius, entrance;
+
+    function paintIris() {
+      var density = Math.min(devicePixelRatio || 1, 2);
+      var span = Math.min(width * .46, radius * 3.1);
+      var canvasHeight = radius * 3.6;
+      canvas.width = Math.round(width * density);
+      canvas.height = Math.round(canvasHeight * density);
+      canvas.style.height = canvasHeight + 'px';
+      canvas.style.top = (center - canvasHeight / 2) + 'px';
+      ctx.setTransform(density, 0, 0, density, canvas.width / 2, canvas.height / 2);
+      var tau = Math.PI * 2;
+      function disc(size, fill) {
+        ctx.beginPath();
+        ctx.arc(0, 0, size, 0, tau);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      function gradient(stops, size) {
+        var color = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
+        stops.forEach(function (stop) { color.addColorStop(stop[0], stop[1]); });
+        return color;
+      }
+      ctx.save();
+      ctx.scale(span / radius, 1);
+      disc(radius * 1.7, gradient([[0, '#6832FF99'], [.53, '#5323D74D'], [1, '#10032700']], radius * 1.7));
+      ctx.restore();
+
+      // Fine strands cross at the corners, like the two edges of a glass lens.
+      var ribbon = ctx.createLinearGradient(-span, 0, span, 0);
+      [[0, '#7540FF00'], [.14, '#7950FF'], [.33, '#D6BFFF'], [.56, '#9360FF'],
+        [.78, '#C5AEFF'], [1, '#633AFF00']].forEach(function (stop) { ribbon.addColorStop(stop[0], stop[1]); });
+      ctx.strokeStyle = ribbon;
+      ctx.globalCompositeOperation = 'lighter';
+      [-1, 1].forEach(function (side) {
+        for (var i = 0; i < 52; i++) {
+          var t = i / 51, lift = side * radius * (1.08 + .29 * t);
+          var edge = radius * (t - .5) * .82;
+          ctx.globalAlpha = i === 0 ? .98 : .10 + .18 * (1 - t);
+          ctx.lineWidth = i === 0 ? 1.7 : .72;
+          ctx.beginPath();
+          ctx.moveTo(-span, side * edge);
+          ctx.bezierCurveTo(-span * .68, -side * edge, -span * .54, lift, 0, lift);
+          ctx.bezierCurveTo(span * .48, lift, span * .74, side * edge, span, -side * edge);
+          ctx.stroke();
+        }
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.scale(radius, radius);
+      disc(1.04, gradient([[0, '#0A031D'], [.46, '#1A0932'], [.52, '#9D64FF'], [.66, '#5026B3'],
+        [.87, '#24104F'], [.94, '#7241ED'], [.96, '#D7CAFF'], [.97, '#3D1D88'], [1, '#643AFF00']], 1.04));
+      var seed = 31;
+      function random() {
+        seed = seed * 16807 % 2147483647;
+        return seed / 2147483647;
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (var ray = 0; ray < 1600; ray++) {
+        var angle = ray * tau / 1600;
+        var start = .45 + random() * .23, finish = .71 + random() * .27;
+        var bend = .033 * Math.sin(angle * 19) + random() * .024;
+        ctx.strokeStyle = ray % 6 ? '#9364FF' : '#CCE7FF';
+        ctx.globalAlpha = .09 + random() * .48;
+        ctx.lineWidth = .001 + random() * .004;
+        ctx.beginPath();
+        ctx.moveTo(start * Math.cos(angle), start * Math.sin(angle));
+        ctx.quadraticCurveTo(.72 * Math.cos(angle + bend), .72 * Math.sin(angle + bend),
+          finish * Math.cos(angle), finish * Math.sin(angle));
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      disc(.54, gradient([[0, '#010105'], [.78, '#050310'], [.86, '#170E31'], [.9, '#CDA8FF'], [1, '#7754FB00']], .54));
+      var gloss = ctx.createLinearGradient(0, -.92, 0, .1);
+      gloss.addColorStop(0, '#E4E0FF95');
+      gloss.addColorStop(.65, '#AA85FF19');
+      gloss.addColorStop(1, '#ADA1FF00');
+      ctx.beginPath();
+      ctx.ellipse(0, -.41, .78, .53, 0, 0, tau);
+      ctx.fillStyle = gloss;
+      ctx.fill();
+      ctx.translate(.36, -.43);
+      disc(.105, '#F9FAFF');
+      ctx.translate(.17, .13);
+      disc(.042, '#C6FF72');
+    }
 
     function measure() {
-      var vw = root.clientWidth, vh = stage.clientHeight, phone = vw <= 560, tablet = !phone && vw <= 1024, ratio = phone ? 1028 / 680 : 1350 / 2400;
-      var side = clamp(vw * .044, 16, 88);
-      var w = Math.min(vw - 2 * side, (vh - 32) / ratio, 1640), above = box.getBoundingClientRect().top + scrollY;
-      var stroke = clamp(vw * .021, 13, 38), lashes = clamp(vw * .05, 34, 84);
-      var half = vw / 2 - Math.max(side, stroke);
-      var room = clamp(vh - above - lashes - stroke * 2.6 - 16, phone ? 210 : 260, half * (phone ? 1.5 : tablet ? 1.36 : .86));
-      m = { vw: vw, vh: vh, w: w, h: w * ratio, stroke: stroke, lashes: lashes, half: half, room: room, y: stroke + 26 + room / 2, ax: tablet ? .3 : .5, ay: phone ? .14 : tablet ? .4 : .27, run: vh * (phone ? .6 : tablet ? .55 : .72) + above };
-      // At rest the eye looks at the four counts, so that "1 to check" reads whole
-      m.zoom = (phone ? .92 : tablet ? 1.3 : .9) * 2 * half / w;
-      // Hold the finished window for a moment before the page moves on
-      box.style.height = (vh + m.run - above + vh * .18) + 'px';
-      // A short window in a tall screen: let the next section come up to meet it
-      box.style.marginBottom = -Math.max(0, (vh - m.h) / 2 - (tablet ? 20 : 48)) + 'px';
-      pic.style.width = m.w + 'px';
-      pic.style.height = m.h + 'px';
-      frame.style.width = (m.w + 10) + 'px';
-      frame.style.height = (m.h + 10) + 'px';
-      svg.setAttribute('viewBox', '0 0 ' + vw + ' ' + vh);
+      width = root.clientWidth;
+      height = stage.clientHeight;
+      var above = box.getBoundingClientRect().top + scrollY;
+      var gap = clamp(width * .075, 68, 144);
+      radius = Math.min(width * .194, Math.max(width * .095, (innerHeight - above - gap - 34) / 2.75), 248);
+      center = gap + radius * 1.34;
+      run = above + Math.min(height * .57, width * .66);
+      var ratio = width <= 560 ? 1028 / 680 : 1350 / 2400;
+      var w = Math.min(width - 2 * clamp(width * .044, 16, 88), (height - 64) / ratio, 1640);
+      var h = w * ratio;
+      box.style.height = (height * 1.18 + run - above) + 'px';
+      box.style.marginBottom = -Math.max(0, (height - h) / 2 - 32) + 'px';
+      picture.style.width = w + 'px';
+      picture.style.height = h + 'px';
+      picture.style.left = (width - w) / 2 + 'px';
+      picture.style.top = (height - h) / 2 + 'px';
+      frame.style.width = (w + 10) + 'px';
+      frame.style.height = (h + 10) + 'px';
+      paintIris();
+      draw();
     }
 
     function draw() {
-      var p = clamp(scrollY / m.run, 0, 1);
-      if (p === 1 && draw.last === 1) return;
-      draw.last = opened === 1 ? p : 0;
-      var grow = smooth(p), square = smooth((p - .3) / .7), y = mix(m.y, m.vh / 2, grow);
-      var e = { x: m.vw / 2, y: y, half: mix(m.half, m.w / 2, square), up: mix(m.room / 2, m.h / 2, grow), down: mix(m.room / 2, m.h / 2, grow), open: opened, square: square, round: mix(4, 20, square), lid: m.stroke * (1 - smooth((p - .45) / .5)), lash: m.lashes * (1 - smooth(p / .6)) };
-      var zoom = mix(m.zoom, 1, square), s = eye(e), left = 1 - smooth((p - .45) / .5);
-      var tilt = Math.sin(p * Math.PI) * smooth(p / .32);
-      scene.style.transform = 'rotateX(' + (tilt * 9).toFixed(2) + 'deg) rotateY(' + (tilt * (m.vw <= 560 ? -9 : -14)).toFixed(2) + 'deg) scale(' + (1 - tilt * .07).toFixed(3) + ')';
-      stage.style.setProperty('--stage-light', .14 + tilt * .48);
-      frame.style.opacity = smooth((p - .8) / .2);
-      lens.style.setProperty('--reflection', tilt * .64);
-      lens.style.clipPath = 'path("' + s.fill + '")';
-      pic.style.transform = 'translate(' + ((m.vw - m.w) / 2 + (.5 - mix(m.ax, .5, grow)) * m.w * zoom).toFixed(1) + 'px,' + (y - m.h / 2 + (.5 - mix(m.ay, .5, grow)) * m.h * zoom).toFixed(1) + 'px) scale(' + zoom.toFixed(4) + ')';
-      low.setAttribute('d', s.low); up.setAttribute('d', s.up); lash.setAttribute('d', s.lash);
-      lash.style.strokeWidth = (m.stroke * .82 * left).toFixed(1);
-      svg.style.opacity = left < .02 ? 0 : 1;
-      var r = m.stroke * .95 * (1 - smooth(p / .5)) * smooth(opened * 2 - 1);
-      light.setAttribute('r', r.toFixed(1));
-      light.setAttribute('cx', (m.vw / 2 + m.half * .83).toFixed(1)); light.setAttribute('cy', (y - m.room * .4).toFixed(1));
+      var p = clamp(scrollY / run, 0, 1);
+      var reveal = smooth((p - .18) / .82);
+      var offset = (height / 2 - center) * smooth(p / .82);
+      canvas.style.transform = 'translateY(' + offset + 'px) scale(' + (1 + 1.7 * reveal) + ')';
+      canvas.style.opacity = 1 - smooth((p - .37) / .37);
+      scene.style.opacity = smooth((p - .17) / .20);
+      scene.style.transform = 'translateY(' + (center + offset - height / 2) + 'px) rotateX(' +
+        (12 * (1 - reveal)) + 'deg) scale(' + (.79 + .21 * reveal) + ')';
+      var aperture = mix(radius * .52, Math.hypot(width, height) / 2, reveal * reveal);
+      scene.style.clipPath = p === 1 ? 'none' : 'circle(' + aperture + 'px at center)';
+      frame.style.opacity = smooth((p - .72) / .28);
+      stage.style.setProperty('--stage-light', .36 * reveal);
     }
-
-    measure(); draw();
+    measure();
+    if (canvas.animate && root.classList.contains('opening')) {
+      entrance = canvas.animate([{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'scale(1)' }],
+        { delay: 850, duration: 1100, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+      addEventListener('scroll', function () { entrance.cancel(); }, { once: true });
+    }
     onScroll.push(draw);
-    addEventListener('resize', function () { measure(); draw.last = 0; redraw(); });
-    if (document.fonts) document.fonts.ready.then(function () { measure(); draw.last = 0; draw(); });
-    setTimeout(function () { tween(1500, function (t) { opened = t; draw.last = 0; draw(); }); }, 350);
+    addEventListener('resize', measure);
+    if (document.fonts) document.fonts.ready.then(measure);
   })();
+
 
   /* ---- The list. These are Shushit's real presets (src/Scanner/Settings.cs) ----
      What each kind of app is expected to use: m = microphone, c = camera, l = location, s = screen */
