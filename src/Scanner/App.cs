@@ -14,7 +14,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Privacy Scanner")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 namespace PrivacyScanner
 {
@@ -70,7 +70,7 @@ namespace PrivacyScanner
             {
                 PageName target = p;
                 nav[p] = Get<RadioButton>("Nav" + p);
-                nav[p].Checked += delegate { current = target; onlyFlagged = false; only = null; Show(); };
+                nav[p].Checked += delegate { current = target; onlyFlagged = picking = false; only = null; Show(); };
             }
             scan.Click += delegate { Scan(settings.CloseWindowsSettings); };
             window.SourceInitialized += delegate { ApplyTheme(); };

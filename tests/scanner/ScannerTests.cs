@@ -169,16 +169,28 @@ static class ScannerTests
         s.Expect(Category.Recording, Permission.Microphone, false);
         Check("changing one rule makes it Custom", Preset.Custom, s.Preset);
         Check("and takes effect", true, s.IsWorthALook(flow, Permission.Microphone, week));
-        s.SetFine(@"C:\Apps\Flow\app-1.0.0\Flow.exe", Permission.Microphone, true);
-        Check("marked as fine survives an update", false, s.IsWorthALook(flow, Permission.Microphone, week));
+        AppRule own = s.AddRule(@"C:\Apps\Flow\app-1.0.0\Flow.exe", "Flow | beta", Category.Recording);
+        Check("a new app rule changes nothing yet", true, s.IsWorthALook(flow, Permission.Microphone, week));
+        own.Expected.Add(Permission.Microphone);
+        Check("an app rule wins over its kind, and survives an update", false, s.IsWorthALook(flow, Permission.Microphone, week));
+        s.Use(Preset.Strict);
+        Check("changing the preset keeps app rules", false, s.IsWorthALook(flow, Permission.Microphone, week));
+        s.Expect(Category.Recording, Permission.Microphone, false);
         s.Period = Period.Year; s.Theme = Theme.Dark; s.ScanOnOpen = false; s.CloseWindowsSettings = false;
         Settings copy = Settings.Parse(s.ToText());
         Check("every setting survives saving", s.ToText(), copy.ToText());
         Check("including custom rules", false, copy.Expects(Category.Recording, Permission.Microphone));
+        Check("app rules survive saving", "Flow | beta", copy.RuleFor(@"C:\Apps\Flow\app-9.9.9\Flow.exe").Name);
+        s.RemoveRule(@"C:\Apps\Flow\app-3.0.0\Flow.exe");
+        Check("removing it brings back the rule for its kind", true, s.IsWorthALook(flow, Permission.Microphone, week));
         s.Use(Preset.Strict);
         Check("picking a preset replaces custom rules", Preset.Strict, Settings.Parse(s.ToText()).Preset);
-        Settings damaged = Settings.Parse("period=99\npreset=\nrule.Nope=m\ngarbage\ntheme=Purple\nscanOnOpen=maybe");
+        Settings damaged = Settings.Parse("period=99\npreset=\nrule.Nope=m\ngarbage\ntheme=Purple\nscanOnOpen=maybe\napp=\napp=mc\napp=m||x");
         Check("a damaged file gives the defaults", new Settings().ToText(), damaged.ToText());
+
+        Settings old = Settings.Parse("preset=Balanced\nfine=Location " + windows + @"\System32\dllhost.exe" + "\nfine=\nfine=Location\nfine=Nope x\nfine=Camera nonsense");
+        Check("an old This is fine becomes an app rule", "COM Surrogate", old.AppRules.Single().Name);
+        Check("that expects what was fine", true, old.AppRules.Single().Expected.Contains(Permission.Location));
 
         // Clues
         Check("log sources become names", "Windows Backup, Legion Space", string.Join(", ", Clues.Name(new[] { "Microsoft-Windows-CloudStore", "LegionSpace", "Microsoft-Windows-CloudRestoreLauncher", "Microsoft-Windows-Bits-Client", "Microsoft-Windows-Something", "BTHUSB", "Intel-SST-OED" })));

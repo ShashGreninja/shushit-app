@@ -10,6 +10,13 @@ namespace PrivacyScanner
     public enum Preset { Relaxed, Balanced, Strict, Custom }
     public enum Theme { Windows, Light, Dark }
 
+    /// <summary>What one app is expected to use, whatever the rules for its kind say.</summary>
+    public sealed class AppRule
+    {
+        public string Id, Name;
+        public HashSet<Permission> Expected;
+    }
+
     /// <summary>
     /// Everything the user can choose. The rules only decide what gets pointed out: nothing here blocks an app.
     /// </summary>
@@ -19,7 +26,7 @@ namespace PrivacyScanner
         public Theme Theme = Theme.Windows;
         public bool ScanOnOpen = true, CloseWindowsSettings = true;
         readonly Dictionary<Category, HashSet<Permission>> rules = new Dictionary<Category, HashSet<Permission>>();
-        readonly HashSet<string> fine = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, AppRule> appRules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
 
         // What each kind of app is expected to use: m = microphone, c = camera, l = location
         static readonly Dictionary<Preset, Dictionary<Category, string>> Presets = new Dictionary<Preset, Dictionary<Category, string>> {
@@ -59,18 +66,38 @@ namespace PrivacyScanner
             if (expected) rules[category].Add(p); else rules[category].Remove(p);
         }
 
-        // One app's exceptions, kept separate from the rules for its kind
-        static string FineKey(string id, Permission p) { return p + " " + (PageParser.IsDesktopId(id) ? PageParser.WithoutVersions(id) : id); }
-        public bool IsFine(string id, Permission p) { return fine.Contains(FineKey(id, p)); }
-        public void SetFine(string id, Permission p, bool isFine) { if (isFine) fine.Add(FineKey(id, p)); else fine.Remove(FineKey(id, p)); }
-        public int FineCount { get { return fine.Count; } }
-        public void ForgetFine() { fine.Clear(); }
+        // The same app keeps its rule when an update moves it to a new version folder
+        static string Key(string id) { return PageParser.IsDesktopId(id) ? PageParser.WithoutVersions(id) : id; }
 
-        /// <summary>True when the app used this in the period and neither a rule nor the user expects it to.</summary>
+        public List<AppRule> AppRules { get { return appRules.Values.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList(); } }
+
+        public AppRule RuleFor(string id)
+        {
+            AppRule rule;
+            return appRules.TryGetValue(Key(id), out rule) ? rule : null;
+        }
+
+        /// <summary>Gives an app its own rule, starting from the one for its kind so that nothing changes yet.</summary>
+        public AppRule AddRule(string id, string name, Category category)
+        {
+            AppRule rule = RuleFor(id);
+            if (rule == null) appRules[Key(id)] = rule = new AppRule { Id = id, Name = name, Expected = new HashSet<Permission>(rules[category]) };
+            return rule;
+        }
+
+        public void RemoveRule(string id) { appRules.Remove(Key(id)); }
+
+        public bool Expects(AppRow app, Permission p)
+        {
+            AppRule rule = RuleFor(app.Id);
+            return rule != null ? rule.Expected.Contains(p) : Expects(app.Category, p);
+        }
+
+        /// <summary>True when the app used this in the period and no rule expects it to.</summary>
         public bool IsWorthALook(AppRow app, Permission p, DateTime cutoff)
         {
             Use use;
-            return app.Uses.TryGetValue(p, out use) && use.Since(cutoff) && !Expects(app.Category, p) && !IsFine(app.Id, p);
+            return app.Uses.TryGetValue(p, out use) && use.Since(cutoff) && !Expects(app, p);
         }
 
         public string ToText()
@@ -79,7 +106,7 @@ namespace PrivacyScanner
             s.AppendLine("period=" + Period).AppendLine("theme=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
-            foreach (string f in fine) s.AppendLine("fine=" + f);
+            foreach (AppRule r in AppRules) s.AppendLine("app=" + Letters(r.Expected) + "|" + r.Id + "|" + r.Name);
             return s.ToString();
         }
 
@@ -98,9 +125,26 @@ namespace PrivacyScanner
                 else if (key == "closeWindowsSettings" && bool.TryParse(value, out on)) s.CloseWindowsSettings = on;
                 else if (key == "preset") { var p = Preset.Balanced; Read(value, ref p); s.Use(p); }
                 else if (key.StartsWith("rule.") && IsName(key.Substring(5), out category)) s.rules[category] = FromLetters(value);
-                else if (key == "fine") s.fine.Add(value);
+                else if (key == "app")
+                {
+                    string[] part = value.Split(new[] { '|' }, 3);
+                    if (part.Length == 3 && part[1].Length > 0 && part[2].Length > 0) s.appRules[Key(part[1])] = new AppRule { Id = part[1], Name = part[2], Expected = FromLetters(part[0]) };
+                }
+                else if (key == "fine") s.AddFine(value);
             }
             return s;
+        }
+
+        // Version 0.3 saved "This is fine" as "fine=Location C:\...\app.exe"
+        void AddFine(string value)
+        {
+            Permission p;
+            int space = value.IndexOf(' ');
+            if (space < 1 || space == value.Length - 1 || !IsName(value.Substring(0, space), out p)) return;
+            string id = value.Substring(space + 1);
+            var app = new AppRow { Id = id, IsDesktop = PageParser.IsDesktopId(id) };
+            if (!app.IsDesktop && id.LastIndexOf('_') < 1) return;
+            AddRule(id, ProgramInfo.NameOf(id), ProgramInfo.CategoryOf(app)).Expected.Add(p);
         }
 
         public static Settings Load(string path)

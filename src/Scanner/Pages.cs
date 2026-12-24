@@ -41,7 +41,7 @@ namespace PrivacyScanner
             { Category.Unknown, new[] { "Apps it doesn't recognise", "Anything not on its list" } } };
 
         Permission? only;
-        bool onlyFlagged;
+        bool onlyFlagged, picking;
 
         // ---------------------------------------------------------------- Overview
 
@@ -279,8 +279,12 @@ namespace PrivacyScanner
         FrameworkElement Explain(AppRow app, ProgramDetails d, DateTime cutoff)
         {
             var body = new StackPanel();
-            Fact(body, "What it is", d.What ?? "The scanner doesn't recognise this app yet. The details below and a web search can help.");
+            AppRule own = settings.RuleFor(app.Id);
+            Fact(body, "What it is", d.What ?? (own != null ? "The scanner has no description of this app, but you've set your own rules for it."
+                : "The scanner doesn't recognise this app yet. The details below and a web search can help."));
             Permission[] used = Permissions.Where(p => app.Uses.ContainsKey(p) && app.Uses[p].Happened).ToArray();
+            Permission[] odd = used.Where(p => settings.IsWorthALook(app, p, cutoff)).ToArray();
+            if (odd.Length > 0) Id(Fact(body, "Why point it out?", WhyFlagged(app, own, odd)), "WhyFlagged");
             foreach (Permission p in used)
             {
                 string reason;
@@ -293,9 +297,8 @@ namespace PrivacyScanner
             if (app.IsDesktop) Fact(body, "Where it is", d.Where);
 
             var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            Permission[] odd = used.Where(p => settings.IsWorthALook(app, p, cutoff)).ToArray(), fine = used.Where(p => settings.IsFine(app.Id, p)).ToArray();
-            if (odd.Length > 0) buttons.Children.Add(Small("This is fine", () => MarkFine(app, odd, true), "MarkFine"));
-            if (fine.Length > 0) buttons.Children.Add(Small("Point it out again", () => MarkFine(app, fine, false), "UnmarkFine"));
+            if (odd.Length > 0) buttons.Children.Add(Small("This is fine", () => MarkFine(app, odd), "MarkFine"));
+            buttons.Children.Add(Small(own == null ? "Set its rules" : "Change its rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
             buttons.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
             if (app.IsDesktop && File.Exists(app.Id)) buttons.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
             foreach (Permission p in Permissions.Where(p => used.Contains(p) || (!app.IsDesktop && app.Uses.ContainsKey(p) && app.Uses[p].On == true)))
@@ -322,10 +325,34 @@ namespace PrivacyScanner
             catch (Exception e) { target.Text = limit + "Looking for clues didn't work: " + e.Message; }
         }
 
-        void MarkFine(AppRow app, IEnumerable<Permission> permissions, bool fine)
+        /// <summary>The rule behind the flag, in words.</summary>
+        string WhyFlagged(AppRow app, AppRule own, Permission[] odd)
         {
-            foreach (Permission p in permissions) settings.SetFine(app.Id, p, fine);
+            string things = Wording.List(odd.Select(p => Name(p)).ToArray());
+            if (own != null) return "You set your own rule to point out this app's " + things + " use.";
+            string rules = settings.Preset == Preset.Custom ? "your rules" : "the " + settings.Preset + " rules";
+            return app.Category == Category.Unknown
+                ? "It isn't on the scanner's list of known apps, and " + rules + " point out " + things + " use by any app that isn't. That doesn't mean it's doing anything wrong."
+                : "It counts as \"" + CategoryNames[app.Category][0] + "\", and " + rules + " don't expect those to use your " + things + ". That doesn't mean it's doing anything wrong.";
+        }
+
+        void AddRule(string id, string name, Category category)
+        {
+            settings.AddRule(id, name, category);
             Save();
+        }
+
+        void MarkFine(AppRow app, IEnumerable<Permission> permissions)
+        {
+            AppRule rule = settings.AddRule(app.Id, app.Name, app.Category);
+            foreach (Permission p in permissions) rule.Expected.Add(p);
+            Save();
+            Redraw();
+        }
+
+        /// <summary>Draws the page again without losing the user's place on it.</summary>
+        void Redraw()
+        {
             double at = scroller.VerticalOffset;
             Show();
             scroller.ScrollToVerticalOffset(at);
@@ -364,6 +391,8 @@ namespace PrivacyScanner
             }
             page.Children.Add(presets);
 
+            page.Children.Add(Spaced(Card(YourApps())));
+
             var table = new StackPanel();
             table.Children.Add(Text("What each kind of app may use", 15, "Ink", FontWeights.SemiBold));
             mix.Margin = new Thickness(0, 4, 0, 10);
@@ -380,12 +409,8 @@ namespace PrivacyScanner
                 {
                     Category category = c;
                     Permission permission = Permissions[i];
-                    var toggle = new ToggleButton { Style = (Style)window.FindResource("Rule"), VerticalAlignment = VerticalAlignment.Center };
-                    AutomationProperties.SetName(toggle, CategoryNames[c][0] + " may use your " + Name(permission));
-                    Id(toggle, "Rule" + c + permission);
-                    RoutedEventHandler changed = delegate { if (refreshing) return; settings.Expect(category, permission, toggle.IsChecked == true); Save(); refresh(); };
-                    toggle.Checked += changed;
-                    toggle.Unchecked += changed;
+                    ToggleButton toggle = RuleToggle(CategoryNames[c][0], c.ToString(), permission,
+                        on => { if (refreshing) return; settings.Expect(category, permission, on); Save(); refresh(); });
                     toggles.Add(() => toggle.IsChecked = settings.Expects(category, permission));
                     Place(row, toggle, i + 1);
                 }
@@ -406,15 +431,137 @@ namespace PrivacyScanner
                 refreshing = false;
             };
             refresh();
+        }
 
-            var fine = new StackPanel();
-            Button forget = Small("Point them all out again", () => { settings.ForgetFine(); Save(); Show(); }, "ForgetFine");
-            forget.IsEnabled = settings.FineCount > 0;
-            forget.Margin = new Thickness(0);
-            Option(fine, "Marked as fine", settings.FineCount == 0
-                ? "When you press \"This is fine\" on an app, it stops being pointed out, whatever the rules say."
-                : Wording.Count(settings.FineCount, "use you've marked as fine is", "uses you've marked as fine are") + " no longer pointed out, whatever the rules say.", forget, true);
-            page.Children.Add(Spaced(Card(fine)));
+        ToggleButton RuleToggle(string who, string id, Permission p, Action<bool> change)
+        {
+            var toggle = new ToggleButton { Style = (Style)window.FindResource("Rule"), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(toggle, who + " may use your " + Name(p));
+            Id(toggle, "Rule" + id + p);
+            RoutedEventHandler changed = delegate { change(toggle.IsChecked == true); };
+            toggle.Checked += changed;
+            toggle.Unchecked += changed;
+            return toggle;
+        }
+
+        StackPanel YourApps()
+        {
+            var body = new StackPanel();
+            List<AppRule> own = settings.AppRules;
+            Button add = Small(picking ? "Cancel" : "Add an app", () => { picking = !picking; Redraw(); }, "AddApp");
+            add.Margin = new Thickness(0);
+            Option(body, "Your apps", "Give an app its own rules. They win over the rules for its kind, and stay when you switch presets.", add, true);
+            if (picking) body.Children.Add(AppPicker());
+            if (own.Count == 0) return body;
+            Grid head = TableHead("App");
+            head.Margin = new Thickness(0, 8, 0, 0);
+            body.Children.Add(head);
+            foreach (AppRule r in own)
+            {
+                AppRule rule = r;
+                Grid row = TableRow();
+                var first = new DockPanel();
+                FrameworkElement icon = Icon(rule.Id, rule.Name, 30);
+                DockPanel.SetDock(icon, Dock.Left);
+                first.Children.Add(icon);
+                TextBlock name = Text(rule.Name, 14, "Ink", FontWeights.SemiBold);
+                Trim(name);
+                name.ToolTip = rule.Id;
+                name.Margin = new Thickness(14, 0, 12, 0);
+                name.VerticalAlignment = VerticalAlignment.Center;
+                first.Children.Add(name);
+                row.Children.Add(first);
+                for (int i = 0; i < Permissions.Length; i++)
+                {
+                    Permission permission = Permissions[i];
+                    ToggleButton toggle = RuleToggle(rule.Name, rule.Name, permission,
+                        on => { if (on) rule.Expected.Add(permission); else rule.Expected.Remove(permission); Save(); });
+                    // Set before it can be clicked, so this only saves what is already saved
+                    toggle.IsChecked = rule.Expected.Contains(permission);
+                    Place(row, toggle, i + 1);
+                }
+                Button remove = Small(null, () => { settings.RemoveRule(rule.Id); Save(); Redraw(); }, "Remove" + rule.Name);
+                remove.Content = Glyph("\uE711", "Quiet", new Thickness(0));
+                remove.Padding = new Thickness(8);
+                remove.Margin = new Thickness(0);
+                remove.HorizontalAlignment = HorizontalAlignment.Right;
+                remove.VerticalAlignment = VerticalAlignment.Center;
+                remove.ToolTip = "Remove these rules and go back to the ones for its kind";
+                AutomationProperties.SetName(remove, "Remove the rules for " + rule.Name);
+                Place(row, remove, 4);
+                var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = row };
+                line.SetResourceReference(Border.BorderBrushProperty, "Line");
+                body.Children.Add(line);
+            }
+            return body;
+        }
+
+        FrameworkElement AppPicker()
+        {
+            var body = new StackPanel();
+            TextBlock label = Text("Pick an app, or type to find one", 13, "Quiet");
+            label.Margin = new Thickness(2, 0, 0, 8);
+            body.Children.Add(label);
+            var bar = new DockPanel();
+            Button browse = Small("Choose a program file\u2026", ChooseFile, "ChooseFile");
+            browse.Margin = new Thickness(10, 0, 0, 0);
+            DockPanel.SetDock(browse, Dock.Right);
+            bar.Children.Add(browse);
+            var search = new TextBox { FontSize = 14, ToolTip = "Type to find an app" };
+            AutomationProperties.SetName(search, "Find an app");
+            Id(search, "FindApp");
+            bar.Children.Add(search);
+            body.Children.Add(bar);
+            var list = new StackPanel();
+            // Apps the scanner knows least about are the likeliest reason to be here
+            List<AppRow> choices = result == null ? new List<AppRow>() : result.Rows.Where(r => settings.RuleFor(r.Id) == null)
+                .OrderByDescending(r => r.Category == Category.Unknown).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            Action fill = () =>
+            {
+                list.Children.Clear();
+                List<AppRow> matches = choices.Where(r => r.Name.IndexOf(search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
+                foreach (AppRow r in matches) list.Children.Add(PickRow(r));
+                if (matches.Count == 0) list.Children.Add(Text(result == null ? "Scan this PC to list its apps here, or choose a program file."
+                    : "No other app by that name in the last scan. You can choose its program file instead.", 13, "Quiet"));
+            };
+            search.TextChanged += delegate { fill(); };
+            fill();
+            body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 270, Margin = new Thickness(0, 10, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+            var panel = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(14), Margin = new Thickness(0, 14, 0, 0), Child = body };
+            panel.SetResourceReference(Border.BackgroundProperty, "Panel");
+            panel.Loaded += delegate { search.Focus(); };
+            return panel;
+        }
+
+        Button PickRow(AppRow app)
+        {
+            var row = new DockPanel();
+            FrameworkElement icon = Icon(app, 26);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            TextBlock kind = Text(app.Category == Category.Unknown ? "Not recognised" : CategoryNames[app.Category][0], 13, "Quiet");
+            kind.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(kind, Dock.Right);
+            row.Children.Add(kind);
+            TextBlock name = Text(app.Name, 14, "Ink");
+            Trim(name);
+            name.Margin = new Thickness(12, 0, 12, 0);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(name);
+            var pick = new Button { Style = (Style)window.FindResource("PickRow"), Content = row };
+            AutomationProperties.SetName(pick, "Add " + app.Name);
+            pick.Click += delegate { AddRule(app.Id, app.Name, app.Category); picking = false; Redraw(); };
+            return pick;
+        }
+
+        void ChooseFile()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose a program", Filter = "Programs (*.exe)|*.exe" };
+            if (dialog.ShowDialog(window) != true) return;
+            var app = new AppRow { Id = dialog.FileName, IsDesktop = true };
+            AddRule(app.Id, ProgramInfo.NameOf(app.Id), ProgramInfo.CategoryOf(app));
+            picking = false;
+            Redraw();
         }
 
         // ---------------------------------------------------------------- Settings
@@ -451,7 +598,7 @@ namespace PrivacyScanner
 
         void ResetAll()
         {
-            if (MessageBox.Show(window, "This puts every setting and rule back to how it started, and forgets which apps you marked as fine.", "Reset all settings?", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            if (MessageBox.Show(window, "This puts every setting and rule back to how it started, and removes the rules for your own apps.", "Reset all settings?", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
             settings = new Settings();
             period = settings.Period;
             Save();
@@ -636,12 +783,19 @@ namespace PrivacyScanner
             return t;
         }
 
-        FrameworkElement Icon(AppRow app, double size)
+        FrameworkElement Icon(string id, string name, double size)
         {
-            BitmapSource image = result.Icons[app];
+            AppRow seen = result == null ? null : result.Rows.FirstOrDefault(r => r.Id == id);
+            return seen != null ? Icon(seen, size) : Icon(AppIcon.For(new AppRow { Id = id, IsDesktop = PageParser.IsDesktopId(id) }), name, size);
+        }
+
+        FrameworkElement Icon(AppRow app, double size) { return Icon(result.Icons[app], app.Name, size); }
+
+        FrameworkElement Icon(BitmapSource image, string name, double size)
+        {
             if (image != null)
             {
-                var picture = new Image { Source = image, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, ToolTip = app.Name };
+                var picture = new Image { Source = image, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, ToolTip = name };
                 RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
                 // Some logos are plain white or black, to suit the Windows theme. Give those a backing they show up on.
                 double brightness = AppIcon.Brightness(image);
@@ -653,10 +807,10 @@ namespace PrivacyScanner
                 return backing;
             }
             // No icon usually means the app is gone, so its initial stands in
-            TextBlock letter = Text(app.Name.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture), 13, "Quiet");
+            TextBlock letter = Text(name.Substring(0, 1).ToUpper(CultureInfo.CurrentCulture), 13, "Quiet");
             letter.HorizontalAlignment = HorizontalAlignment.Center;
             letter.VerticalAlignment = VerticalAlignment.Center;
-            var tile = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center, Child = letter, ToolTip = app.Name };
+            var tile = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center, Child = letter, ToolTip = name };
             tile.SetResourceReference(Border.BackgroundProperty, "Inset");
             return tile;
         }
