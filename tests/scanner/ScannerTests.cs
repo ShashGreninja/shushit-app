@@ -343,8 +343,62 @@ static class ScannerTests
 
         ChartNumbers();
         CommandLine();
+        Watching();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
+    }
+
+    static void Watching()
+    {
+        DateTime now = new DateTime(2026, 12, 25, 12, 0, 0);
+        const string zoom = @"C:\x\Zoom.exe", puzzle = @"C:\x\puzzle-of-mine.exe";
+        var tracker = new LiveTracker(id => Path.GetFileNameWithoutExtension(id));
+        Check("a new use is a start", "Zoom ", string.Join(",", tracker.Look(Permission.Microphone, new[] { zoom, zoom.ToUpperInvariant() }, now).Select(u => u.Name + " " + u.Ended)));
+        Check("it is only reported once", 0, tracker.Look(Permission.Microphone, new[] { zoom }, now.AddSeconds(1)).Count);
+        Check("the camera is a separate use", 1, tracker.Look(Permission.Camera, new[] { zoom }, now.AddSeconds(1)).Count);
+        Check("a short gap isn't the end", 0, tracker.Look(Permission.Microphone, new string[0], now.AddSeconds(2)).Count);
+        Check("nor a second start", 0, tracker.Look(Permission.Microphone, new[] { zoom }, now.AddSeconds(3)).Count);
+        List<LiveUse> done = tracker.Look(Permission.Microphone, new string[0], now.AddSeconds(9));
+        Check("then it ends when it was last seen", now.AddSeconds(3), done.Single().Ended);
+        Check("and the camera goes on", "Camera", string.Join(",", tracker.Now.Select(u => u.Permission)));
+
+        var settings = new Settings();
+        var alerts = new Alerts();
+        Func<string, DateTime, LiveUse> mic = (id, t) => new LiveUse { Permission = Permission.Microphone, Id = id, Name = "Puzzle | 2", Started = t };
+        Check("a call app on the microphone is no news", false, alerts.ShouldTell(mic(zoom, now), settings));
+        Check("an unknown app is", true, alerts.ShouldTell(mic(puzzle, now), settings));
+        Check("but not twice in an hour", false, alerts.ShouldTell(mic(puzzle, now.AddMinutes(59)), settings));
+        Check("later it is again", true, alerts.ShouldTell(mic(puzzle, now.AddMinutes(61)), settings));
+
+        string file = Path.Combine(Path.GetTempPath(), "shushit-history-" + Guid.NewGuid().ToString("N") + ".txt");
+        var history = new LiveHistory(file);
+        LiveUse old = mic(puzzle, now.AddDays(-31)), recent = mic(puzzle, now.AddDays(-1));
+        old.Ended = old.Started; recent.Ended = recent.Started.AddMinutes(5);
+        history.Add(old, now.AddDays(-31));
+        history.Add(recent, now);
+        File.AppendAllText(file, "damaged line\r\n|||||\r\n");
+        Check("history forgets after 30 days and skips damage", "Puzzle | 2 5", string.Join(",", history.Read().Select(u => u.Name + " " + (u.Ended.Value - u.Started).TotalMinutes)));
+        Check("the week says what wasn't expected", "Apps used your microphone once this week. 1 use wasn't expected.", Alerts.Week(history.Read(), settings, now));
+        Check("a quiet week says nothing", null, Alerts.Week(history.Read(), settings, now.AddDays(20)));
+        history.Clear();
+        Check("history can be cleared", 0, history.Read().Count);
+
+        settings.Watch = true; settings.LastSummary = now;
+        Settings read = Settings.Parse(settings.ToText());
+        Check("the watching choices are kept", "True True " + now, read.Watch + " " + read.WeeklySummary + " " + read.LastSummary);
+        Check("watching is off until chosen", false, Settings.Parse("version=2\npreset=Balanced").Watch);
+        Check("a live use reads as text", true, CliText.Live(mic(puzzle, now), settings, India).StartsWith("! 12:00:00  Puzzle | 2 is using your microphone"));
+        Check("this program can say who it is", true, ProcessIdentity.Of(Process.GetCurrentProcess().Id).EndsWith("ScannerTests.exe", StringComparison.OrdinalIgnoreCase));
+
+        // Asks Windows for real, without opening a microphone or a camera
+        MicrophoneWatch.Processes();
+        using (var camera = new CameraWatch())
+        {
+            bool started = camera.Start();
+            for (int i = 0; i < 30 && camera.Reports == 0; i++) System.Threading.Thread.Sleep(100);
+            // The first report comes by itself, and says who is using a camera right now, if anyone
+            Check("Windows says who uses the camera", true, started && camera.Reports > 0);
+        }
     }
 
     static void CommandLine()

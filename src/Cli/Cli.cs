@@ -20,7 +20,7 @@ namespace Shushit
         public Permission? Permission;
         public bool Json, All, Close;
 
-        static readonly string[] Commands = { "scan", "why", "know", "fine", "rules", "help", "version" };
+        static readonly string[] Commands = { "scan", "why", "know", "fine", "watch", "rules", "help", "version" };
 
         public static CliOptions Parse(string[] args)
         {
@@ -165,6 +165,20 @@ namespace Shushit
             return s.ToString();
         }
 
+        public static string Live(LiveUse use, Settings settings, CultureInfo culture)
+        {
+            string what = " your " + use.Permission.ToString().ToLowerInvariant();
+            if (use.Ended != null) return "  " + use.Ended.Value.ToString("T", culture) + "  " + use.Name + " stopped using" + what;
+            bool expected = settings.Expects(use.ToApp(), use.Permission);
+            return (expected ? "  " : "! ") + use.Started.ToString("T", culture) + "  " + use.Name + " is using" + what + (expected ? "" : ", not expected by your rules");
+        }
+
+        /// <summary>One line for each change, so a script can read them as they come.</summary>
+        public static string LiveJson(LiveUse use, Settings settings)
+        {
+            return "{ \"app\": " + Quote(use.Name) + ", \"id\": " + Quote(use.Id) + ", \"permission\": " + Quote(use.Permission.ToString().ToLowerInvariant()) + ", \"started\": " + Quote(use.Started.ToString("s")) + ", \"ended\": " + (use.Ended == null ? "null" : Quote(use.Ended.Value.ToString("s"))) + ", \"worthALook\": " + (settings.Expects(use.ToApp(), use.Permission) ? "false" : "true") + " }";
+        }
+
         public static string Rules(Settings settings)
         {
             var s = new StringBuilder("Preset: " + settings.Preset + "\r\n\r\n  " + "Expected to use".PadRight(18) + "Mic  Camera  Location  Screen\r\n");
@@ -192,6 +206,7 @@ It reads what Windows recorded and changes no permissions. Nothing leaves this P
   shushit why <app>       scan, and explain one app
   shushit fine <app>      scan, and stop pointing out what this app did
   shushit know <app>      say what an app is, without scanning
+  shushit watch           say when an app starts using the microphone or camera
   shushit rules           show your rules
   shushit rules <preset>  use relaxed, balanced or strict
 
@@ -229,6 +244,8 @@ Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
             Settings settings = Settings.Load(path);
             if (o.Command == "rules") return Rules(settings, o.Subject, path);
 
+            if (o.Command == "watch") return Watch(settings, o.Json);
+
             List<AppRow> rows = Scan(o.Close);
             DateTime now = DateTime.Now;
             CultureInfo culture = CultureInfo.CurrentCulture;
@@ -252,6 +269,21 @@ Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
             foreach (var use in found[0].Uses.Where(u => u.Value.Happened)) rule.Expected.Add(use.Key);
             settings.Save(path);
             Console.WriteLine(found[0].Name + " won't be pointed out for what it has used so far. You can change this under Rules in the app.");
+            return 0;
+        }
+
+        /// <summary>Runs until Ctrl+C.</summary>
+        static int Watch(Settings settings, bool json)
+        {
+            var end = new System.Threading.ManualResetEvent(false);
+            Console.CancelKeyPress += (s, e) => { e.Cancel = true; end.Set(); };
+            using (var monitor = new LiveMonitor())
+            {
+                monitor.Changed += use => Console.WriteLine(json ? CliText.LiveJson(use, settings) : CliText.Live(use, settings, CultureInfo.CurrentCulture));
+                monitor.Start();
+                Console.Error.WriteLine("Watching the microphone" + (monitor.SeesCamera ? " and camera" : ". This version of Windows doesn't say who uses the camera") + ". Press Ctrl+C to stop.");
+                end.WaitOne();
+            }
             return 0;
         }
 

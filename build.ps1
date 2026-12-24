@@ -11,10 +11,10 @@ $csc = Join-Path $fw 'csc.exe'
 $src = Join-Path $PSScriptRoot 'src\Scanner'
 $null = New-Item -ItemType Directory -Force $out
 
-$refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.dll' |
+$refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.dll' |
     ForEach-Object { "/r:$(Join-Path $fw $_)" }
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
-$logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
+$logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "$src\Live.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
 $cli = "$PSScriptRoot\src\Cli\Cli.cs"
 
 & $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$PSScriptRoot\tests\scanner\ScannerTests.cs"
@@ -38,7 +38,7 @@ if (Test-Path "$src\App.cs") {
     foreach ($f in Get-ChildItem "$src\fonts\*.ttf") { $writer.AddResource("fonts/$($f.Name.ToLower())", (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($f.FullName)))) }
     $writer.Close()
     $camera = if ($Screenshots) { "$PSScriptRoot\store\Screenshots.cs", '/main:Shushit.Screenshots' }
-    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs" $camera
+    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs" "$src\Watching.cs" $camera
     Remove-Item $fonts
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
     "Built $out\Shushit.exe ($([Math]::Round((Get-Item "$out\Shushit.exe").Length / 1KB)) KB)"

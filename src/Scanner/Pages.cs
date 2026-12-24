@@ -754,7 +754,7 @@ namespace Shushit
         void ShowSettings()
         {
             Header("Settings", false);
-            Grid board = Split("*,10,*", "Auto,10,Auto,10,Auto");
+            Grid board = Split("*,10,*", "Auto,10,Auto,10,Auto,10,Auto");
             page.Children.Add(board);
 
             var when = new StackPanel();
@@ -774,19 +774,24 @@ namespace Shushit
             Put(board, wide, 0, 2);
             Grid.SetColumnSpan(wide, 3);
 
+            if (history == null) history = new LiveHistory(LiveHistory.PathFor(settingsPath));
+            Border watching = WatchingCard();
+            Put(board, watching, 0, 4);
+            Grid.SetColumnSpan(watching, 3);
+
             var privacy = new StackPanel();
             Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
             Fact(privacy, "Sends", "Nothing, unless you search the web for an app.");
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
-            Fact(privacy, "Saves", "Your choices, in " + Settings.RealPath(settingsPath));
-            Put(board, Card("Privacy", null, privacy), 0, 4);
+            Fact(privacy, "Saves", "Your choices, in " + Settings.RealPath(settingsPath) + ". If you turn on watching, also its history, next to that file.");
+            Put(board, Card("Privacy", null, privacy), 0, 6);
 
             var limits = new StackPanel();
             Fact(limits, "Charts", "Count each app's latest use, which is all Windows keeps.");
             Fact(limits, "Desktop apps", "Share one switch per permission, so they can't be turned off one by one.");
             Fact(limits, "Location", "Turning it off hides your exact position. Apps may still get a rough one.");
             Fact(limits, "Screen", "Windows logs only some kinds of capture, so apps can be missing.");
-            Put(board, Card("Limits in Windows", null, limits), 2, 4);
+            Put(board, Card("Limits in Windows", null, limits), 2, 6);
         }
 
         /// <summary>One button that asks "are you sure?" where it stands.</summary>
@@ -812,6 +817,7 @@ namespace Shushit
             settings = new Settings();
             period = settings.Period;
             Save();
+            ApplyWatching();
             ApplyTheme();
             Show();
         }

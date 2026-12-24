@@ -89,8 +89,9 @@ namespace Shushit
             window.SourceInitialized += delegate { ApplyTheme(); };
             UserPreferenceChangedEventHandler themeChanged = delegate { window.Dispatcher.BeginInvoke(new Action(ApplyTheme)); };
             SystemEvents.UserPreferenceChanged += themeChanged;
-            window.Closed += delegate { SystemEvents.UserPreferenceChanged -= themeChanged; HiddenSettings.Abandon(); };
-            window.ContentRendered += delegate { if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
+            window.Closed += delegate { SystemEvents.UserPreferenceChanged -= themeChanged; HiddenSettings.Abandon(); StopWatching(); };
+            window.Closing += Closing;
+            window.ContentRendered += delegate { ApplyWatching(); if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
             status.Text = "Not scanned yet";
             scan.Content = "Scan this PC";
             nav[PageName.Overview].IsChecked = true;
