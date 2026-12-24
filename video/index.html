@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Shushit in 20 seconds</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Outfit; src: url("assets/fonts/Outfit-Regular.ttf"); font-weight: 400; }
+      @font-face { font-family: Outfit; src: url("assets/fonts/Outfit-Bold.ttf"); font-weight: 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #6A35F0; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: Outfit, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080">
+      <div id="ask" data-composition-id="ask" data-composition-src="compositions/ask.html" data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="3.3" data-width="1920" data-height="1080"></div>
+      <div id="forgot" data-composition-id="forgot" data-composition-src="compositions/forgot.html" data-track-kind="graphics" data-track-index="1" data-start="3.3" data-duration="1.9" data-width="1920" data-height="1080"></div>
+      <div id="used" data-composition-id="used" data-composition-src="compositions/used.html" data-track-kind="graphics" data-track-index="1" data-start="5.2" data-duration="3.6" data-width="1920" data-height="1080"></div>
+      <div id="open" data-composition-id="open" data-composition-src="compositions/open.html" data-track-kind="graphics" data-track-index="1" data-start="8.8" data-duration="2.2" data-width="1920" data-height="1080"></div>
+      <div id="app" data-composition-id="app" data-composition-src="compositions/app.html" data-track-kind="graphics" data-track-index="1" data-start="11" data-duration="4.7" data-width="1920" data-height="1080"></div>
+      <div id="know" data-composition-id="know" data-composition-src="compositions/know.html" data-track-kind="graphics" data-track-index="1" data-start="15.7" data-duration="2" data-width="1920" data-height="1080"></div>
+      <div id="close" data-composition-id="close" data-composition-src="compositions/close.html" data-track-kind="graphics" data-track-index="1" data-start="17.7" data-duration="2.3" data-width="1920" data-height="1080"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

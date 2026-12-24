@@ -1,0 +1,91 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Outfit, sans-serif; letter-spacing: -0.035em; }
+    .set { position: absolute; inset: 0; background: #141217; }
+    .shot { position: absolute; inset: 0; overflow: hidden; }
+    .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .tile { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .tile { width: 150px; height: 150px; padding: 32px; border-radius: 40px; flex: none; }
+    .who { position: absolute; left: 96px; right: 96px; bottom: 78px; display: flex; align-items: center; gap: 44px; font-size: 116px; line-height: 1; }
+    .who small { display: block; margin-top: 16px; font-size: 60px; letter-spacing: -0.02em; }
+    .tall .who { left: 64px; right: 64px; bottom: 72px; gap: 32px; font-size: 84px; align-items: flex-start; }
+    .tall .tile { width: 124px; height: 124px; padding: 26px; border-radius: 32px; }
+    .tall .who small { font-size: 48px; }
+  </style>
+  <div id="root" data-composition-id="used" data-width="1920" data-height="1080">
+    <div class="set" id="used-set">
+      <div class="shot" id="mic" style="background: #141217; color: #fff"><svg class="art" id="wave"></svg><div class="who"><svg class="tile" viewBox="0 0 24 24" style="background:#D9437F"><rect x="3" y="3" width="15" height="15" rx="3"/><path d="M4 16l5-5 7 7M21 7v11a3 3 0 0 1-3 3H7"/><circle cx="13" cy="8" r="1"/></svg><p>Used your microphone<small>Wallpaper Changer, yesterday, 21:48</small></p></div></div>
+      <div class="shot" id="loc" style="background: #A6E847; color: #141217"><svg class="art" id="map"></svg><div class="who"><svg class="tile" viewBox="0 0 24 24" style="background:#E56F2A"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r=".7"/><circle cx="18" cy="11" r=".7"/></svg><p>Used your location<small>Block Puzzle, 3 days ago</small></p></div></div>
+      <div class="shot" id="cam" style="background: #F7F7F8; color: #141217"><svg class="art" id="lens"></svg><div class="who" id="cam-who"><svg class="tile" viewBox="0 0 24 24" style="background:#B5423A"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg><p>Used your camera<small>PDF Converter, 5 days ago</small></p></div></div>
+    </div>
+  </div>
+  <script>
+   (() => {
+    const main = document.querySelector('[data-composition-id="used"]');
+    const W = main ? +main.dataset.width : 1920, H = main ? +main.dataset.height : 1080, tall = H > W;
+    const at = (s) => document.querySelector(s), tl = gsap.timeline({ paused: true });
+    if (tall) at('[data-composition-id="used"] .set').classList.add("tall");
+    ["#wave", "#map", "#lens"].forEach((s) => at(s).setAttribute("viewBox", `0 0 ${W} ${H}`));
+    gsap.set(["#loc", "#cam"], { opacity: 0 });
+    tl.set("#loc", { opacity: 1 }, 1.2).set("#mic", { opacity: 0 }, 1.2).set("#cam", { opacity: 1 }, 2.4).set("#loc", { opacity: 0 }, 2.4);
+    document.querySelectorAll("#used-set .who").forEach((w, i) => {
+      const t = i * 1.2 + 0.03;
+      tl.fromTo(w.children[0], { scale: 0.4 }, { scale: 1, duration: 0.3, ease: "back.out(1.6)" }, t);
+      tl.fromTo(w.children[1], { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, t + 0.05);
+    });
+    // The microphone hears a voice
+    const n = tall ? 17 : 29, gap = W / n, mid = H * 0.37, bars = [];
+    for (let i = 0; i < n; i++) {
+      const b = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      b.setAttribute("rx", gap * 0.3); b.setAttribute("width", gap * 0.6); b.setAttribute("x", gap * (i + 0.2)); b.setAttribute("fill", "#FF6B3D");
+      at("#wave").appendChild(b); bars.push(b);
+    }
+    const voice = { t: 0 };
+    const speak = () => bars.forEach((b, i) => {
+      const loud = Math.abs(Math.sin(voice.t * 9 + i * 0.7) * Math.sin(voice.t * 5.3 - i * 0.41) + 0.35 * Math.sin(voice.t * 17 + i * 1.9));
+      const h = gap * 0.6 + loud * H * 0.5 * Math.sin((Math.PI * (i + 0.5)) / n) * Math.min(1, voice.t * 5);
+      b.setAttribute("height", h.toFixed(1)); b.setAttribute("y", (mid - h / 2).toFixed(1));
+    });
+    speak();
+    tl.to(voice, { t: 1.2, duration: 1.2, ease: "none", onUpdate: speak }, 0);
+    // A pin lands on a street map
+    const px = W * 0.5, py = H * (tall ? 0.42 : 0.52);
+    at("#map").innerHTML = `<g id="town"><g stroke="#8FCF33" stroke-width="58" fill="none" stroke-linecap="round">
+      <path d="M${px - 1500} ${py + 60}L${px + 1500} ${py - 120}M${px - 420} ${py - 1100}L${px - 250} ${py + 1100}M${px + 330} ${py - 1100}L${px + 430} ${py + 1100}"/>
+      <path stroke-width="28" d="M${px - 1500} ${py - 260}L${px + 1500} ${py - 440}M${px - 1500} ${py + 380}L${px + 1500} ${py + 200}M${px - 860} ${py - 1100}L${px - 690} ${py + 1100}M${px + 760} ${py - 1100}L${px + 860} ${py + 1100}M${px - 330} ${py - 330}L${px + 370} ${py + 270}"/></g>
+      <circle cx="${px + 640}" cy="${py - 260}" r="120" fill="#8FCF33"/></g>
+      <circle id="ping" cx="${px}" cy="${py}" r="250" fill="#141217" opacity="0"/>
+      <path id="pin" d="M${px} ${py}C${px - 60} ${py - 130} ${px - 170} ${py - 210} ${px - 170} ${py - 330}A170 170 0 1 1 ${px + 170} ${py - 330}C${px + 170} ${py - 210} ${px + 60} ${py - 130} ${px} ${py}Z" fill="#141217"/>
+      <circle id="hole" cx="${px}" cy="${py - 330}" r="68" fill="#A6E847"/>`;
+    tl.fromTo("#town", { scale: 1.5, rotation: -7 }, { scale: 1.05, rotation: 0, duration: 1.2, ease: "power3.out", svgOrigin: `${px} ${py}` }, 1.2);
+    tl.fromTo(["#pin", "#hole"], { y: -H }, { y: 0, duration: 0.34, ease: "power3.in" }, 1.2);
+    tl.fromTo("#ping", { scale: 0.1, opacity: 0.35, svgOrigin: `${px} ${py}` }, { scale: 2.6, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, 1.54);
+    // A camera opens, looks, and shuts on us
+    const cx = W / 2, cy = H * (tall ? 0.38 : 0.35), R = tall ? 370 : 285, iris = { r: 40, a: 0 };
+    at("#lens").innerHTML = `<g id="barrel"><circle cx="${cx}" cy="${cy}" r="${R + 46}" fill="#141217"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#6A35F0"/><path id="blades" stroke="#3A1499" stroke-width="9" fill="none"/><path id="gap" fill="#141217"/><circle id="shine" cx="${cx - 90}" cy="${cy - 90}" r="38" fill="#fff"/></g>`;
+    const turn = () => {
+      let hole = "", lines = "";
+      for (let k = 0; k < 7; k++) {
+        const a = iris.a + (k * 2 * Math.PI) / 7, b = a + (2 * Math.PI) / 7;
+        const x = cx + Math.cos(a) * iris.r, y = cy + Math.sin(a) * iris.r;
+        const dx = Math.cos(a) - Math.cos(b), dy = Math.sin(a) - Math.sin(b), len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        // Along the blade's edge until it meets the rim
+        const dot = (x - cx) * ux + (y - cy) * uy, far = -dot + Math.sqrt(Math.max(0, dot * dot + R * R - iris.r * iris.r));
+        hole += (k ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+        lines += `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + ux * far).toFixed(1)} ${(y + uy * far).toFixed(1)}`;
+      }
+      at("#gap").setAttribute("d", hole + "Z"); at("#blades").setAttribute("d", lines);
+    };
+    turn();
+    tl.to(iris, { r: R * 0.78, a: 0.9, duration: 0.42, ease: "back.out(1.3)", onUpdate: turn }, 2.42);
+    tl.to(iris, { r: 0.5, a: 2, duration: 0.24, ease: "power3.in", onUpdate: turn }, 3.06);
+    tl.set("#shine", { opacity: 0 }, 3.2);
+    tl.fromTo("#barrel", { scale: 1.12 }, { scale: 1, duration: 0.4, ease: "expo.out", svgOrigin: `${cx} ${cy}` }, 2.4);
+    tl.to("#blades", { opacity: 0, duration: 0.1 }, 3.3);
+    tl.to("#barrel", { scale: 7, duration: 0.28, ease: "power3.in" }, 3.3);
+    tl.to("#cam-who", { opacity: 0, duration: 0.1 }, 3.36);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["used"] = tl;
+   })();
+  </script>
+</template>

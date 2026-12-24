@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: Outfit, sans-serif; letter-spacing: -0.035em; }
+    .set { position: absolute; inset: 0; background: #6A35F0; color: #fff; }
+    .line { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-size: 330px; line-height: 0.9; transform: none; white-space: nowrap; }
+    .tall .line { font-size: 232px; white-space: normal; }
+    #blot { position: absolute; inset: 0; background: #FF6B3D; }
+  </style>
+  <div id="root" data-composition-id="forgot" data-width="1920" data-height="1080">
+    <div class="set" id="forgot-set">
+      <p class="line" id="you"><span>You</span> <span>forgot.</span></p>
+      <div id="blot"></div>
+      <p class="line" id="they" style="color: #141217"><span>They</span> <span>didn’t.</span></p>
+    </div>
+  </div>
+  <script>
+   (() => {
+    const main = document.querySelector('[data-composition-id="forgot"]');
+    const W = main ? +main.dataset.width : 1920, H = main ? +main.dataset.height : 1080, tall = H > W;
+    const at = (s) => document.querySelector(s), tl = gsap.timeline({ paused: true });
+    if (tall) at('[data-composition-id="forgot"] .set').classList.add("tall");
+    document.querySelectorAll("#forgot-set .line span").forEach((s) => (s.style.display = "inline-block"));
+    gsap.set(".line", { yPercent: -50 });
+    gsap.set(["#blot", "#they"], { opacity: 0 });
+    tl.fromTo("#you span", { opacity: 0, filter: "blur(14px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.12, ease: "power2.out" }, 0.04);
+    tl.to("#you", { opacity: 0.12, duration: 0.3, ease: "power2.in" }, 0.62);
+    tl.set(["#blot", "#they"], { opacity: 1 }, 0.95);
+    tl.set("#you", { opacity: 0 }, 0.95);
+    tl.fromTo("#they span", { scale: 1.5 }, { scale: 1, duration: 0.3, stagger: 0.07, ease: "expo.out" }, 0.95);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["forgot"] = tl;
+   })();
+  </script>
+</template>
