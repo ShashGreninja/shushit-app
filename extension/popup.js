@@ -6,7 +6,7 @@ const site = tab && /^https?:/.test(tab.url || "") ? new URL(tab.url).hostname :
 
 async function show() {
   const { uses, refused, paused } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [] });
-  $("refused").textContent = refused ? `Optional cookies refused ${refused} time${refused === 1 ? "" : "s"}` : "No cookie banners refused yet";
+  $("refused").textContent = refused ? `${refused} cookie banner${refused === 1 ? "" : "s"} refused` : "No cookie banners refused yet";
   const all = latest(uses), here = all.filter((u) => u.site === site), others = all.filter((u) => u.site !== site).slice(0, 6);
   const fill = (list, items, words) => list.replaceChildren(...items.map((u) => {
     const row = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
