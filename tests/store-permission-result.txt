@@ -1,0 +1,9 @@
+﻿Started 2026-12-24T16:29:00
+Running as administrator: False
+Original stored value: Allow
+1 before change            stored=Allow windows=Allowed
+2 after Deny, app open     stored=Deny windows=Allowed after=10034ms
+3 after app restart        stored=Deny windows=Allowed
+4 twenty seconds later     stored=Deny windows=Allowed
+5 after restore            stored=Allow windows=Allowed
+FINISHED

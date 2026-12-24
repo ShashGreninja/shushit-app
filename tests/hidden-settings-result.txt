@@ -1,0 +1,19 @@
+﻿Started 2026-12-24T16:37:45
+Baseline: stored=Allow windows=Allowed
+A. minimised | on screen: False
+   switch off: FAILED: switch not found
+   switch on:  FAILED: switch not found
+   still hidden: True  focus unchanged: True
+B. off-screen | on screen: False
+   switch off: stored=Deny windows=DeniedByUser after=27ms
+   switch on:  stored=Allow windows=Allowed after=28ms
+   still hidden: True  focus unchanged: False
+C. off-screen, then switch page: visible 0% of the time, had focus 100% of the time
+   and back to microphone:       visible 0% of the time, had focus 100% of the time
+   toggle after switching page | on screen: False
+   switch off: stored=Deny windows=DeniedByUser after=35ms
+   switch on:  stored=Allow windows=Allowed after=27ms
+   still hidden: True  focus unchanged: True
+D. minimised, then switch page:  visible 0% of the time, had focus 100% of the time
+End: stored=Allow windows=Allowed
+FINISHED

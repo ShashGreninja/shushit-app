@@ -1,0 +1,28 @@
+﻿Started 2026-12-24T16:58:22
+Settings open at start: False
+1. opened normally | Settings process already in background: False
+   windows=DeniedByUser | switch found after 974 ms, confirmed after 1068 ms
+   visible on screen 2,503 ms | focus lost 2,537 ms in total, longest 2,537 ms (focus set up: True) | moved 0 time(s)
+2. hidden from closed | Settings process already in background: False
+   FAILED: switch not found | [settings=False visible=True cloaked=2 minimised=False at 0,0 watched=False] [settings=False visible=True cloaked=2 minimised=False at 389,134 watched=False] [settings=False visible=True cloaked=2 minimised=False at -4000,100 watched=True] 
+   Settings process running: True | visible 0 ms | moved 2 time(s)
+3. hidden from closed | Settings process already in background: True
+   windows=Allowed | switch found after 431 ms, confirmed after 471 ms
+   visible on screen 0 ms | focus lost 1,978 ms in total, longest 1,978 ms (focus set up: True) | moved 0 time(s)
+4. hidden from closed | Settings process already in background: False
+   windows=DeniedByUser | switch found after 954 ms, confirmed after 994 ms
+   visible on screen 0 ms | focus lost 2,459 ms in total, longest 2,459 ms (focus set up: True) | moved 2 time(s)
+5. hidden from closed | Settings process already in background: False
+   windows=Allowed | switch found after 980 ms, confirmed after 1104 ms
+   visible on screen 0 ms | focus lost 2,556 ms in total, longest 2,556 ms (focus set up: True) | moved 2 time(s)
+6. hidden from closed | Settings process already in background: False
+   FAILED: Exception calling "Toggle" with "0" argument(s): "Error HRESULT E_FAIL has been returned from a call to a COM component." | [settings=True visible=True cloaked=0 minimised=False at -4000,100 watched=True] [settings=False visible=True cloaked=2 minimised=False at 0,0 watched=False] [settings=False visible=True cloaked=2 minimised=False at 389,134 watched=False] 
+   Settings process running: True | visible 0 ms | moved 2 time(s)
+7. hidden from closed | Settings process already in background: False
+   windows=DeniedByUser | switch found after 958 ms, confirmed after 996 ms
+   visible on screen 0 ms | focus lost 2,462 ms in total, longest 2,462 ms (focus set up: True) | moved 2 time(s)
+Next normal opening: on screen=True maximised=True position=-9,-9,1929,1089
+Switched back on during cleanup
+End: stored=Allow windows=Allowed
+Compared 70 stored permissions; 0 changed
+FINISHED
