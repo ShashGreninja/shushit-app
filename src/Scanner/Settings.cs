@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Shushit
 {
-    public enum Category { Browser, Calls, Recording, Assistant, Exam, Game, Windows, Other, Helper, Unknown }
+    public enum Category { Browser, Calls, Recording, Assistant, Developer, Exam, Game, Windows, Other, Helper, Unknown }
     public enum Preset { Relaxed, Balanced, Strict, Custom }
     public enum Theme { Windows, Light, Dark }
 
@@ -31,9 +31,9 @@ namespace Shushit
 
         // What each kind of app is expected to use: m = microphone, c = camera, l = location, s = screen
         static readonly Dictionary<Preset, Dictionary<Category, string>> Presets = new Dictionary<Preset, Dictionary<Category, string>> {
-            { Preset.Relaxed, Table("mcls", "mcls", "mcls", "mcls", "mcls", "m", "mcls", "mcls", "mcls", "") },
-            { Preset.Balanced, Table("mcls", "mcs", "mcs", "mc", "mcs", "m", "mcls", "", "", "") },
-            { Preset.Strict, Table("mc", "mc", "ms", "m", "mcs", "", "l", "", "", "") } };
+            { Preset.Relaxed, Table("mcls", "mcls", "mcls", "mcls", "mcls", "mcls", "m", "mcls", "mcls", "mcls", "") },
+            { Preset.Balanced, Table("mcls", "mcs", "mcs", "mc", "", "mcs", "m", "mcls", "", "", "") },
+            { Preset.Strict, Table("mc", "mc", "ms", "m", "", "mcs", "", "l", "", "", "") } };
 
         public static readonly string DefaultPath = PathIn("Shushit");
         /// <summary>Where they were while the app was called Privacy Scanner.</summary>

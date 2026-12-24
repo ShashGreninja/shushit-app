@@ -34,6 +34,7 @@ namespace Shushit
             { Category.Calls, new[] { "Calls and messages", "Zoom, Teams, WhatsApp" } },
             { Category.Recording, new[] { "Recording and dictation", "OBS, Wispr Flow, Camera" } },
             { Category.Assistant, new[] { "AI assistants", "ChatGPT, Claude" } },
+            { Category.Developer, new[] { "Developer tools", "Docker, VS Code, PowerShell" } },
             { Category.Exam, new[] { "Exams and interviews", "Safe Exam Browser, HackerRank" } },
             { Category.Game, new[] { "Games", "Steam, Xbox, Rocket League" } },
             { Category.Windows, new[] { "Parts of Windows", "Weather, Windows Settings" } },

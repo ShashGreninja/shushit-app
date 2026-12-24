@@ -3,7 +3,7 @@
 # Leave a reason empty when there's no obvious one. Only add what you're sure of.
 
 # Browsers
-chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.exe | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. | Calls, voice search and recording on websites. | Video calls and photo uploads on websites. | Maps, weather and "near me" results on websites. | Sharing your screen on websites.
+chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.exe, arc.exe, librewolf.exe, waterfox.exe, DuckDuckGo.exe | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. | Calls, voice search and recording on websites. | Video calls and photo uploads on websites. | Maps, weather and "near me" results on websites. | Sharing your screen on websites.
 
 # Pieces that other programs are built from
 CefSharp.BrowserSubprocess.exe | Helper | A small web browser that other programs build in to show pages. On its own the name says little, so judge it by the program it belongs to. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it.
@@ -11,6 +11,7 @@ msedgewebview2.exe | Helper | Microsoft's built-in browser, which many programs 
 dllhost.exe | Helper | A normal Windows helper that runs parts of other programs. | | | Another program asked through it. |
 svchost.exe | Helper | Runs Windows' own background services. | | | Services such as automatic time zone use it. |
 netsh.exe | Helper | A Windows tool for viewing and changing network settings. | | | Windows treats listing nearby Wi-Fi networks as using your location. |
+java.exe, javaw.exe | Helper | Runs programs written in Java, including some versions of Minecraft. Judge it by the program that was open at the time. | A program written in Java asked for it. | | |
 
 # Calls and chat
 Discord.exe | Calls | Voice, video and text chat. | Voice chat. | Video calls. | | Sharing your screen.
@@ -19,6 +20,17 @@ ms-teams.exe, MSTeams | Calls | Microsoft Teams, for meetings and chat. | Meetin
 slack.exe, com.tinyspeck.slackdesktop | Calls | Slack, a work chat app. | Calls and voice clips. | Video calls and clips. | | Sharing your screen in a call.
 WhatsApp.exe, 5319275A.WhatsAppDesktop | Calls | WhatsApp messages and calls. | Calls and voice messages. | Video calls. | Sharing where you are in a chat. | Sharing your screen in a call.
 Telegram.exe | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+Signal.exe | Calls | Signal messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+Teams.exe | Calls | The older Microsoft Teams, for meetings and chat. | Meetings and calls. | Meetings and calls. | Emergency calling and showing where you work from. | Sharing your screen in a meeting.
+CiscoCollabHost.exe, atmgr.exe | Calls | Cisco Webex, for meetings and chat. | Meetings and calls. | Meetings and calls. | | Sharing your screen in a meeting.
+Skype.exe | Calls | Skype, for calls and chat. | Calls and voice messages. | Video calls. | Sharing where you are in a chat. | Sharing your screen in a call.
+Viber.exe | Calls | Viber messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+WeChat.exe, Weixin.exe | Calls | WeChat messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+LINE.exe | Calls | LINE messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+ts3client_win64.exe, mumble.exe | Calls | Voice chat, mostly for games. | Voice chat. | | |
+OUTLOOK.EXE | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | | |
+Microsoft.YourPhone | Calls | Microsoft's Phone Link, which connects your phone to this PC. | Phone calls through your PC. | | |
+TelegramMessengerLLP.TelegramDesktop | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 
 # Recording and dictation
 obs64.exe | Recording | OBS Studio, for recording and streaming your screen. | Recording your voice. | Showing your webcam. | | Recording or streaming your screen.
@@ -26,11 +38,47 @@ Wispr Flow.exe | Recording | Wispr Flow turns your speech into typed text. | Lis
 Microsoft.ScreenSketch | Recording | Windows' Snipping Tool, for screenshots and screen recordings. | Recording sound with a screen recording. | | | Taking screenshots and recording your screen.
 Microsoft.WindowsCamera | Recording | Windows' Camera app. | Sound for videos. | Taking photos and videos. | Tagging photos with a place. |
 Microsoft.WindowsSoundRecorder | Recording | Windows' Sound Recorder. | Recording sound. | | |
+Audacity.exe | Recording | Audacity, for recording and editing sound. | Recording sound. | | |
+reaper.exe, FL64.exe | Recording | A music studio program. | Recording vocals and instruments. | | |
+ShareX.exe | Recording | ShareX, for screenshots and screen recordings. | Recording sound with a screen recording. | | | Taking screenshots and recording your screen.
+Greenshot.exe, Lightshot.exe | Recording | A screenshot tool. | | | | Taking screenshots.
+ScreenToGif.exe | Recording | ScreenToGif, for making short screen recordings. | | Recording your webcam. | | Recording your screen.
+Loom.exe | Recording | Loom, for recording video messages. | Recording your voice. | Recording yourself. | | Recording your screen.
+bdcam.exe | Recording | Bandicam, a screen recorder. | Recording your voice. | Showing your webcam. | | Recording your screen.
+Streamlabs Desktop.exe, Streamlabs OBS.exe | Recording | Streamlabs, for live streaming. | Streaming your voice. | Showing your webcam. | | Streaming your screen.
+CapCut.exe | Recording | CapCut, a video editor. | Recording a voiceover. | Recording yourself. | | Recording your screen for a video.
+Resolve.exe | Recording | DaVinci Resolve, a video editor. | Recording a voiceover. | | |
+Adobe Premiere Pro.exe, Adobe Audition.exe | Recording | Adobe's video and sound editors. | Recording a voiceover. | | |
+NVIDIA App.exe, NVIDIA Overlay.exe | Recording | NVIDIA's app for graphics settings and recording games. | Recording your voice with a game. | Showing your webcam in a recording. | | Recording games and taking screenshots.
+NVIDIA Broadcast.exe | Recording | NVIDIA Broadcast, which cleans up your sound and video for calls. | Removing background noise. | Changing your background. | |
 
 # Assistants
 OpenAI.Codex | Assistant | OpenAI's desktop app. | Talking instead of typing. | Sharing a photo or video. | | Sharing a screenshot with it.
 Claude | Assistant | Anthropic's Claude app. | Talking instead of typing. | Sharing a photo. | |
 mscopilot.exe | Assistant | Microsoft's Copilot assistant. | Talking instead of typing. | | | Showing it your screen, so it can help with what's there.
+ChatGPT.exe, OpenAI.ChatGPT-Desktop | Assistant | OpenAI's ChatGPT app. | Talking instead of typing. | Sharing a photo or video. | | Sharing a screenshot with it.
+claude.exe | Assistant | Anthropic's Claude. | Talking instead of typing. | | |
+Microsoft.Copilot | Assistant | Microsoft's Copilot assistant. | Talking instead of typing. | | | Showing it your screen, so it can help with what's there.
+ollama.exe, ollama app.exe, LM Studio.exe | Assistant | Runs AI models on your own PC. | | | |
+
+# Developer tools
+Docker Desktop.exe, com.docker.backend.exe, com.docker.build.exe, com.docker.service.exe, docker.exe, dockerd.exe | Developer | Docker, which developers use to run programs in containers. | | | Docker doesn't say why. Windows counts looking up nearby Wi-Fi networks as using location, so that may be the reason. |
+wsl.exe, wslhost.exe, wslservice.exe, wslrelay.exe | Developer | Windows Subsystem for Linux, which runs Linux on this PC. | | | |
+Code.exe, Code - Insiders.exe | Developer | Visual Studio Code, a code editor. | Dictating, if you added its speech extension. | | |
+Cursor.exe, Windsurf.exe | Developer | A code editor with AI built in. | Talking to its assistant. | | |
+devenv.exe | Developer | Microsoft Visual Studio, for writing programs. | | | |
+idea64.exe, pycharm64.exe, webstorm64.exe, rider64.exe, clion64.exe, goland64.exe, phpstorm64.exe | Developer | A JetBrains code editor. | | | |
+studio64.exe | Developer | Android Studio, for making Android apps. | Passing your mic to a pretend phone. | Passing your webcam to a pretend phone. | |
+sublime_text.exe, notepad++.exe | Developer | A text and code editor. | | | |
+git.exe, GitHubDesktop.exe | Developer | Keeps track of changes to code. | | | |
+python.exe, pythonw.exe | Developer | Runs programs written in Python. Judge it by the program it was running. | | | |
+node.exe | Developer | Runs programs written in JavaScript. Judge it by the program it was running. | | | |
+powershell.exe, pwsh.exe, cmd.exe | Developer | Runs typed commands and scripts. A script can use anything you can, so check this if you weren't running one. | | | |
+WindowsTerminal.exe, Microsoft.WindowsTerminal | Developer | Windows Terminal, a window for typed commands. | | | |
+Postman.exe | Developer | Postman, for testing web services. | | | |
+Wireshark.exe | Developer | Wireshark, which shows the traffic on a network. | | | |
+Unity.exe, UnrealEditor.exe | Developer | A program for making games. | Testing a game that uses sound. | Testing a game that uses a camera. | |
+VirtualBoxVM.exe, vmware-vmx.exe | Developer | Runs another computer inside a window. | Passing your mic to that computer. | Passing your webcam to that computer. | |
 
 # Exams and interviews
 SafeExamBrowser.Client.exe, SafeExamBrowser.exe | Exam | Safe Exam Browser, which locks down a PC during online exams. | Exams that record sound. | Exams that watch you through the camera. | Checking the Wi-Fi connection can count as using location. | Exams that record your screen.
@@ -40,11 +88,22 @@ HackerRank.exe | Exam | HackerRank's app for coding tests and interviews. | Test
 RocketLeague.exe | Game | Rocket League, a game. | Voice chat with other players. | | |
 steam.exe, steamwebhelper.exe | Game | Steam, a game store and launcher. | Voice chat. | | |
 EpicWebHelper.exe | Game | Shows web pages inside the Epic Games Launcher. | | | |
+EpicGamesLauncher.exe | Game | The Epic Games store and launcher. | Voice chat. | | |
+RiotClientServices.exe, LeagueClient.exe, VALORANT-Win64-Shipping.exe | Game | Riot Games: VALORANT and League of Legends. | Voice chat with other players. | | |
+FortniteClient-Win64-Shipping.exe | Game | Fortnite, a game. | Voice chat with other players. | | |
+RobloxPlayerBeta.exe | Game | Roblox, a game. | Voice chat with other players. | Moving your character's face. | |
+Minecraft.Windows.exe, Microsoft.MinecraftUWP | Game | Minecraft, a game. | | | |
+cs2.exe, dota2.exe | Game | A Valve game: Counter-Strike 2 or Dota 2. | Voice chat with other players. | | |
+GenshinImpact.exe | Game | Genshin Impact, a game. | | | |
+Battle.net.exe, Overwatch.exe | Game | Blizzard's launcher and games. | Voice chat with other players. | | |
+EADesktop.exe, UbisoftConnect.exe, GalaxyClient.exe | Game | A game store and launcher. | | | |
 
 # Windows itself
 windows.immersivecontrolpanel | Windows | The Windows Settings app. | Testing your microphone. | Previewing your camera. | Showing and testing location settings. |
 Microsoft.BingWeather | Windows | Windows' Weather app. | | | Your local forecast. |
 MicrosoftWindows.Client.WebExperience | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic. |
+Microsoft.StartExperiencesApp | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic. |
+Microsoft.WindowsFeedbackHub | Windows | For reporting problems to Microsoft. | | | | Recording a problem to show it.
 
 # Other apps
 Microsoft.OutlookForWindows | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | Adding a photo. | Local weather in the calendar. |
@@ -55,3 +114,20 @@ Microsoft.BingNews | Windows | Microsoft's News app. | | | Local news. |
 Microsoft.GamingApp | Game | The Xbox app, for finding and starting games. | Voice chat. | | |
 ONENOTE.EXE | Other | Microsoft OneNote, for taking notes. | Recording sound with your notes. | | | Adding a clipping of your screen to a note.
 Microsoft.XboxGamingOverlay | Recording | Windows' Game Bar, for recording and chatting in games. | Voice chat, and sound for recordings. | | | Recording games and taking screenshots.
+WINWORD.EXE | Other | Microsoft Word, for documents. | Dictating. | | | Adding a clipping of your screen.
+EXCEL.EXE | Other | Microsoft Excel, for spreadsheets. | | | | Adding a clipping of your screen.
+POWERPNT.EXE | Other | Microsoft PowerPoint, for slides. | Recording a talk, or dictating. | Recording yourself with your slides. | | Adding a recording of your screen.
+OneDrive.exe, Dropbox.exe, GoogleDriveFS.exe | Other | Keeps your files backed up online. | | | |
+Acrobat.exe, AcroRd32.exe | Other | Adobe Acrobat, for PDFs. | Adding a voice comment. | | |
+Photoshop.exe | Other | Adobe Photoshop, for editing pictures. | | | |
+Figma.exe | Other | Figma, for design. | Voice chat with your team. | | |
+Canva.exe | Other | Canva, for design. | Recording a talk. | Recording yourself. | |
+Notion.exe | Other | Notion, for notes and documents. | Taking notes from a meeting. | | |
+Obsidian.exe | Other | Obsidian, for notes. | Recording voice notes. | | |
+vlc.exe | Other | VLC, a video and music player. | Recording from a device you pick. | Showing a webcam you pick. | |
+NordVPN.exe, ProtonVPN.Client.exe, Cloudflare WARP.exe, tailscale-ipn.exe | Other | A VPN, which hides or protects your internet traffic. | | | Checking which Wi-Fi network you're on can count as using location. |
+lghub.exe, lghub_agent.exe | Other | Logitech's app for its mice, keyboards and headsets. | Setting up a headset's microphone. | | |
+E046963F.LenovoCompanion, LenovoVantage-(VantageCoreAddin).exe, LenovoVantage-(SmartDisplayAddin).exe | Other | Lenovo Vantage, for Lenovo PC settings and updates. | Microphone settings. | Camera settings. | |
+
+# Remote control. Kept out of the kinds that are expected to see your screen, because scammers use these too.
+AnyDesk.exe, TeamViewer.exe, rustdesk.exe, parsecd.exe, MicrosoftCorporationII.QuickAssist | Other | Lets someone see or control this PC from another one. If you didn't choose to use it, find out how it got here. | Talking to the person connected. | | | Showing your screen to the person connected.

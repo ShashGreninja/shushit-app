@@ -308,6 +308,14 @@ static class ScannerTests
         Check("known by file name wherever it is installed", true, KnownApps.Find(@"D:\Anything\CEFSHARP.BrowserSubprocess.exe") != null);
         Check("known by package name", true, KnownApps.Find("Microsoft.WindowsCamera_8wekyb3d8bbwe").Reasons.ContainsKey(Permission.Camera));
         Check("unknown programs are not guessed at", null, KnownApps.Find(@"C:\x\mystery.exe"));
+        Check("Docker is known, by any of its programs", Category.Developer, KnownApps.Find(@"C:\Program Files\Docker\Docker\resources\com.docker.backend.exe").Category);
+        Check("and by a name with a space", Category.Developer, KnownApps.Find(@"C:\Program Files\Docker\Docker\Docker Desktop.exe").Category);
+        var docker = new AppRow { Id = @"C:\Program Files\Docker\Docker\Docker Desktop.exe", IsDesktop = true, Category = Category.Developer };
+        Check("its location use is still pointed out", false, new Settings().Expects(docker, Permission.Location));
+        Check("PowerShell isn't trusted for being part of Windows", Category.Developer, ProgramInfo.CategoryOf(new AppRow { Id = Environment.SystemDirectory + @"\WindowsPowerShell\v1.0\powershell.exe", IsDesktop = true }));
+        Check("remote control apps showing the screen are pointed out", false, new Settings().Expects(KnownApps.Find(@"C:\x\AnyDesk.exe").Category, Permission.Screen));
+        Settings custom = Settings.Parse("version=2\npreset=Custom\nrule.Browser=m\nrule.Exam=m\nrule.Game=c");
+        Check("older choices stay with their own kinds", "True True False", custom.Expects(Category.Exam, Permission.Microphone) + " " + custom.Expects(Category.Game, Permission.Camera) + " " + custom.Expects(Category.Developer, Permission.Microphone));
         var privateRow = new AppRow { Name = "mystery", IsDesktop = true, Id = @"C:\Users\someone\secret project\mystery.exe" };
         Check("a web search never includes the folder", "what is mystery.exe", ProgramInfo.Describe(privateRow).Query);
         Check("a missing file is explained", true, ProgramInfo.Describe(privateRow).MadeBy.StartsWith("Can't tell"));
