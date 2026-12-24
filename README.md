@@ -17,7 +17,7 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\build.ps1
 
 That runs the tests and leaves `PrivacyScanner.exe` in `bin/`. It uses the C# compiler that comes with Windows, so there's nothing to install.
 
-A scan takes about six seconds. It opens Windows Settings off-screen to read it, closing it first if you have it open, so hold off typing until it's done.
+A scan opens Windows Settings off-screen to read it, closing it first if you have it open, so hold off typing until it's done.
 
 Your choices are kept in `%APPDATA%\PrivacyScanner\settings.txt`. Run it with `--settings some-file.txt` to try things without touching them.
 
