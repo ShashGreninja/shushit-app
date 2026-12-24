@@ -100,8 +100,10 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 .eye { margin-top: clamp(64px, 8vw, 136px); }
 .eye-stage { position: relative; }
 .eye-pic { display: block; width: 100%; height: auto; background: #6A35F0; border-radius: 18px; }
-.eye-button { position: absolute; z-index: 2; min-height: 44px; padding: 0 20px; border: 0; border-radius: 99px; background: #141217; color: #fff; font: 400 16px/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; transition: opacity .25s, background-color .2s; }
-.eye-button:hover { background: #3A1499; }
+.eye-buttons { position: absolute; z-index: 2; display: flex; gap: 8px; transition: opacity .25s; }
+.eye-buttons[hidden] { display: none; }
+.eye-buttons button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 99px; background: #141217; color: #fff; font: 400 16px/1 Outfit, "Segoe UI", sans-serif; cursor: pointer; transition: background-color .2s; }
+.eye-buttons button:hover { background: #3A1499; }
 .eye.is-live .iris { display: block; position: absolute; left: 0; width: 100%; pointer-events: none; }
 .eye-soon .eye:not(.is-live) { margin-top: 0; height: 100svh; overflow: hidden; }
 .eye-soon .eye:not(.is-live) .eye-lens { opacity: 0; }

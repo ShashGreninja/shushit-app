@@ -80,14 +80,20 @@
     box.classList.add('is-live');
     var width, height, center, run, radius, entrance;
 
-    var film = picture, button = $('.eye-button', box), held = false;
+    var film = picture, buttons = $('.eye-buttons', box), sound = $('button', buttons), button = sound.nextElementSibling, held = false;
     film.controls = false;
     film.muted = true;
-    button.hidden = false;
+    buttons.hidden = false;
     function name() { button.textContent = film.ended ? 'Watch again' : film.paused ? 'Play' : 'Pause'; }
     ['play', 'pause', 'ended'].forEach(function (event) { film.addEventListener(event, name); });
     // A browser may refuse to start it, to save power for example. The button then says Play
     function start() { var going = film.play(); if (going) going.catch(name); }
+    // Browsers only let a film start by itself on mute
+    sound.addEventListener('click', function () {
+      film.muted = !film.muted;
+      sound.textContent = film.muted ? 'Turn sound on' : 'Turn sound off';
+      if (!film.muted && film.paused) { held = false; start(); }
+    });
     button.addEventListener('click', function () {
       held = !film.paused;
       if (held) film.pause(); else start();
@@ -98,8 +104,8 @@
       if (!seen && !film.paused) film.pause();
       // Back at the top it goes to its beginning, ready for the next look
       if (p < .02 && !held && film.currentTime > 0) film.currentTime = 0;
-      button.style.opacity = open ? 1 : 0;
-      button.style.visibility = open ? 'visible' : 'hidden';
+      buttons.style.opacity = open ? 1 : 0;
+      buttons.style.visibility = open ? 'visible' : 'hidden';
     }
 
     function paintIris() {
@@ -207,8 +213,8 @@
       picture.style.height = h + 'px';
       picture.style.left = (width - w) / 2 + 'px';
       picture.style.top = (height - h) / 2 + 'px';
-      button.style.right = ((width - w) / 2 + 14) + 'px';
-      button.style.top = ((height + h) / 2 - 58) + 'px';
+      buttons.style.right = ((width - w) / 2 + 14) + 'px';
+      buttons.style.top = ((height + h) / 2 - 58) + 'px';
       frame.style.width = (w + 10) + 'px';
       frame.style.height = (h + 10) + 'px';
       paintIris();
