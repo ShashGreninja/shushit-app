@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shushit">
-  <defs><linearGradient id="l3v2-g" x1="12" y1="3" x2="50" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#9C66FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient></defs>
-  <path fill="url(#l3v2-g)" d="M24 2H40A22 22 0 0 1 62 24V32A22 22 0 0 1 40 54H29L20.5 60.8C18 62.7 14 61.2 14 57.7V51.6A22 22 0 0 1 2 32V24A22 22 0 0 1 24 2Z"/>
-  <ellipse cx="21" cy="19" rx="5.5" ry="7" fill="#FFF"/>
-  <ellipse cx="43" cy="19" rx="5.5" ry="7" fill="#FFF"/>
-  <path transform="rotate(-7 32 36.5)" fill="#A6E847" stroke="#A6E847" stroke-width="2" stroke-linejoin="round" d="M13 31.5H51L48 36.5L51 41.5H13L16 36.5Z"/>
+  <title>Shushit</title>
+  <defs><linearGradient id="l5-g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9C66FF"/><stop offset="1" stop-color="#6A35F0"/></linearGradient></defs>
+  <rect width="64" height="64" rx="17" fill="url(#l5-g)"/>
+  <circle cx="31" cy="33" r="23" fill="#fff"/>
+  <path d="M16 31Q31 44.5 46 31M31 38V46.5M21.5 35.5L18 41.5M40.5 35.5L44 41.5" fill="none" stroke="#3A1499" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="50" cy="14" r="9" fill="#8450F8"/>
+  <circle cx="50" cy="14" r="6" fill="#A6E847"/>
 </svg>
