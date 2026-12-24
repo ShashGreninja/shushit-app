@@ -295,6 +295,8 @@ static class ScannerTests
             Check("newer choices are never replaced", Preset.Balanced, Settings.Load(newFile).Preset);
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        Check("outside the Store, the path is the path", Settings.DefaultPath, Settings.RealPath(Settings.DefaultPath, null));
+        Check("a private folder without the file isn't shown", Settings.DefaultPath, Settings.RealPath(Settings.DefaultPath, "Nobody.Nothing_0000000000000"));
         Check("the old and new folders", "PrivacyScanner Shushit", Path.GetFileName(Path.GetDirectoryName(Settings.OldPath)) + " " + Path.GetFileName(Path.GetDirectoryName(Settings.DefaultPath)));
         // Clues
         Check("log sources become names", "Windows Backup, Legion Space", string.Join(", ", Clues.Name(new[] { "Microsoft-Windows-CloudStore", "LegionSpace", "Microsoft-Windows-CloudRestoreLauncher", "Microsoft-Windows-Bits-Client", "Microsoft-Windows-Something", "BTHUSB", "Intel-SST-OED" })));

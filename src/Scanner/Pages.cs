@@ -777,7 +777,7 @@ namespace Shushit
             Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
             Fact(privacy, "Sends", "Nothing, unless you search the web for an app.");
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
-            Fact(privacy, "Saves", "Your choices, in " + settingsPath);
+            Fact(privacy, "Saves", "Your choices, in " + Settings.RealPath(settingsPath));
             Put(board, Card("Privacy", null, privacy), 0, 4);
 
             var limits = new StackPanel();

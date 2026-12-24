@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Shushit
@@ -39,6 +40,27 @@ namespace Shushit
         public static readonly string OldPath = PathIn("PrivacyScanner");
 
         static string PathIn(string folder) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), folder, "settings.txt"); }
+
+        /// <summary>Where the file really is. Windows keeps the files of Store apps in a private folder, without telling the app.</summary>
+        public static string RealPath(string path) { return RealPath(path, StoreFamily()); }
+
+        public static string RealPath(string path, string family)
+        {
+            string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + "\\";
+            if (family == null || !path.StartsWith(roaming, StringComparison.OrdinalIgnoreCase)) return path;
+            string mine = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", family, @"LocalCache\Roaming", path.Substring(roaming.Length));
+            return File.Exists(mine) ? mine : path;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetCurrentPackageFamilyName(ref uint length, StringBuilder name);
+
+        /// <summary>The name Windows gives a Store app, or nothing when this isn't running as one.</summary>
+        static string StoreFamily()
+        {
+            uint length = 256;
+            var name = new StringBuilder(256);
+            return GetCurrentPackageFamilyName(ref length, name) == 0 ? name.ToString() : null;
+        }
 
         public Settings() { Use(Preset.Balanced); }
 
