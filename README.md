@@ -32,6 +32,10 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\store\package.ps1
 
 That makes `bin/store/Shushit-test.msix`, a test package for your own PC. Add `-Store` to make `Shushit.msix`, the one to upload.
 
+`store/listing/` has the words and pictures for the Store page. `.\build.ps1 -Screenshots` takes the pictures again, using made-up apps.
+
+`site/` is the [privacy policy page](https://shashgreninja.github.io/shushit-site/privacy/). It is published from its own public repo, `shushit-site`, so a change here has to be copied there too.
+
 ## Running the experiments
 
 They need Windows 11 and Windows PowerShell 5.1. No admin rights.

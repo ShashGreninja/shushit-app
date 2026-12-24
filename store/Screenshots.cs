@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Shushit
+{
+    /// <summary>Photographs the real window for the Store, filled with made-up apps. Never scans, and never saves settings.</summary>
+    static class Screenshots
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            try { return MainWindow.TakeScreenshots(args[0]); }
+            catch (Exception e) { File.WriteAllText(Path.Combine(args[0], "error.txt"), e.ToString()); return 1; }
+        }
+    }
+
+    sealed partial class MainWindow
+    {
+        const double ShotWidth = 1440, ShotHeight = 810, ShotScale = 2.5; // 3600 x 2025. The Store takes up to 3840 x 2160
+
+        internal static int TakeScreenshots(string folder)
+        {
+            var app = new Application();
+            // Shown on the Settings page, so it can't be a real user's folder. Nothing is ever written there
+            var main = new MainWindow(@"C:\Users\You\AppData\Roaming\Shushit\settings.txt");
+            main.settings = new Settings { ScanOnOpen = false };
+            main.window.WindowStartupLocation = WindowStartupLocation.Manual;
+            main.window.Left = main.window.Top = -6000;
+            main.window.Width = ShotWidth;
+            main.window.Height = ShotHeight;
+            main.window.ShowInTaskbar = main.window.ShowActivated = false;
+            Exception problem = null;
+            main.window.ContentRendered += async delegate
+            {
+                try { await main.TakeAll(folder); }
+                catch (Exception e) { problem = e; }
+                main.window.Close();
+            };
+            app.Run(main.window);
+            if (problem != null) throw problem;
+            return 0;
+        }
+
+        async Task TakeAll(string folder)
+        {
+            settings.ScanOnOpen = true;
+            result = Sample(DateTime.Now);
+            status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
+            scan.Content = "Scan again";
+            Show();
+            await Shoot(folder, "1-overview");
+
+            GoTo(PageName.Apps);
+            await Shoot(folder, "2-apps");
+
+            GoTo(PageName.Apps, true);
+            await Task.Delay(400);
+            AppRow odd = result.Rows.First(r => r.Name == "Wallpaper Changer");
+            openApp = odd.Id;
+            var about = new ProgramDetails { MadeBy = "Unknown, and not signed", Where = odd.Id, Query = "" };
+            details.Child = Explain(odd, about, AppTable.Cutoff(period, DateTime.Now));
+            Animate(details, FrameworkElement.WidthProperty, 0, DetailsWidth, 1);
+            await Shoot(folder, "3-details");
+
+            GoTo(PageName.Rules);
+            await Shoot(folder, "4-rules");
+            GoTo(PageName.Settings);
+            await Shoot(folder, "5-settings");
+
+            settings.Theme = Theme.Light;
+            ApplyTheme();
+            GoTo(PageName.Overview);
+            await Shoot(folder, "6-light");
+        }
+
+        async Task Shoot(string folder, string name)
+        {
+            await Task.Delay(900); // let the page finish moving
+            var picture = new RenderTargetBitmap((int)Math.Round(ShotWidth * ShotScale), (int)Math.Round(ShotHeight * ShotScale), 96 * ShotScale, 96 * ShotScale, PixelFormats.Pbgra32);
+            picture.Render(window);
+            // The Store shows see-through corners as black or white, so leave none
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(picture, PixelFormats.Bgr24, null, 0)));
+            using (FileStream file = File.Create(Path.Combine(folder, name + ".png"))) png.Save(file);
+        }
+
+        static ScanResult Sample(DateTime now)
+        {
+            var rows = new List<AppRow>();
+            var icons = new Dictionary<AppRow, BitmapSource>();
+            Action<string, Category, bool, string, string, string> add = (name, kind, desktop, glyph, colour, uses) =>
+            {
+                string plain = name.Replace(" ", "");
+                var row = new AppRow { Name = name, IsDesktop = desktop, Category = kind,
+                    Id = desktop ? @"C:\Program Files\" + name + @"\" + plain + ".exe" : "Sample." + plain + "_0000000000000" };
+                // Such as "m 1 14:20" for the microphone, yesterday at 14:20, or "c" for allowed but never used
+                foreach (string use in uses.Split(','))
+                {
+                    string[] part = use.Trim().Split(' ');
+                    DateTime? when = part.Length == 1 ? (DateTime?)null : now.Date.AddDays(-int.Parse(part[1])) + TimeSpan.Parse(part[2], CultureInfo.InvariantCulture);
+                    if (when > now) when = now.AddMinutes(-7);
+                    row.Uses[Permissions["mcls".IndexOf(part[0][0])]] = new Use { Last = when, On = true };
+                }
+                rows.Add(row);
+                icons[row] = Tile(glyph, colour);
+            };
+            add("Web Browser", Category.Browser, true, "\uE774", "#2F7DE1", "m 1 15:10, c 1 15:10, l 0 12:32, s 3 16:45");
+            add("Video Calls", Category.Calls, false, "\uE714", "#13A08B", "m 0 11:05, c 0 11:05, s 2 17:20");
+            add("Weather", Category.Windows, false, "\uE706", "#F0A020", "l 0 09:15");
+            add("Wallpaper Changer", Category.Unknown, true, "\uE8B9", "#D6457F", "m 1 21:48");
+            add("Screen Recorder", Category.Recording, true, "\uE7F4", "#D9483B", "s 1 18:05, m 2 18:30");
+            add("Voice Notes", Category.Recording, false, "\uE720", "#7A5AE0", "m 2 09:40");
+            add("Block Puzzle", Category.Game, false, "\uE7FC", "#E8702A", "l 3 20:15, m");
+            add("AI Assistant", Category.Assistant, true, "\uE8BD", "#4B5BD7", "m 4 13:25");
+            add("Maps", Category.Windows, false, "\uE707", "#3C9A4E", "l 5 17:35");
+            add("PDF Converter", Category.Other, true, "\uE8A5", "#B4433A", "c 5 14:10");
+            add("Photo Editor", Category.Other, false, "\uE91B", "#2A9BC4", "c, l");
+            add("Music Player", Category.Other, false, "\uE8D6", "#C2459E", "m");
+            rows = rows.OrderByDescending(r => r.Newest).ToList();
+
+            var reports = Permissions.Select(p => new PermissionReport { Permission = p, AppsAllowed = true, DesktopAllowed = true,
+                Apps = rows.Where(r => r.Uses.ContainsKey(p)).Select(r => new AppUse { Name = r.Name, Id = r.Id, IsDesktop = r.IsDesktop, On = r.IsDesktop ? (bool?)null : true,
+                    LastUsed = r.Uses[p].Last, LastUsedText = r.Uses[p].Last == null ? null : r.Uses[p].Last.ToString() }).ToList() }).ToList();
+            return new ScanResult { Reports = reports, Rows = rows, Icons = icons };
+        }
+
+        static BitmapSource Tile(string glyph, string colour)
+        {
+            const double size = 96;
+            var visual = new DrawingVisual();
+            using (DrawingContext d = visual.RenderOpen())
+            {
+                d.DrawRoundedRectangle(Paint(colour), null, new Rect(0, 0, size, size), 24, 24);
+#pragma warning disable 618
+                var sign = new FormattedText(glyph, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe Fluent Icons, Segoe MDL2 Assets"), 50, Brushes.White);
+#pragma warning restore 618
+                d.DrawText(sign, new Point((size - sign.Width) / 2, (size - sign.Height) / 2));
+            }
+            var picture = new RenderTargetBitmap((int)size, (int)size, 96, 96, PixelFormats.Pbgra32);
+            picture.Render(visual);
+            picture.Freeze();
+            return picture;
+        }
+    }
+}

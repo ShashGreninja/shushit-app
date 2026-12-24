@@ -2,7 +2,9 @@
 #   .\build.ps1          tests, then the scanner
 #   .\build.ps1 -Live    also scans this PC and prints the result
 #   .\build.ps1 -Out X   builds into folder X, for when the scanner in bin is open
-param([switch]$Live, [string]$Out = (Join-Path $PSScriptRoot 'bin'))
+#   .\build.ps1 -Screenshots    retakes the Store screenshots, with made-up apps
+param([switch]$Live, [switch]$Screenshots, [string]$Out = (Join-Path $PSScriptRoot 'bin'))
+if ($Screenshots) { $Out = Join-Path $PSScriptRoot 'bin\screenshots' }
 $ErrorActionPreference = 'Stop'
 $fw  = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $csc = Join-Path $fw 'csc.exe'
@@ -29,9 +31,17 @@ if (Test-Path "$src\App.cs") {
     $writer = New-Object System.Resources.ResourceWriter $fonts
     foreach ($f in Get-ChildItem "$src\fonts\*.ttf") { $writer.AddResource("fonts/$($f.Name.ToLower())", (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($f.FullName)))) }
     $writer.Close()
-    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs"
+    $camera = if ($Screenshots) { "$PSScriptRoot\store\Screenshots.cs", '/main:Shushit.Screenshots' }
+    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs" $camera
     Remove-Item $fonts
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
     "Built $out\Shushit.exe ($([Math]::Round((Get-Item "$out\Shushit.exe").Length / 1KB)) KB)"
+}
+if ($Screenshots) {
+    $listing = Join-Path $PSScriptRoot 'store\listing'
+    $null = New-Item -ItemType Directory -Force $listing
+    $shots = Start-Process "$out\Shushit.exe" -ArgumentList "`"$listing`"" -PassThru -Wait
+    if ($shots.ExitCode) { throw "The screenshots failed. See error.txt in $listing" }
+    "Took $(@(Get-ChildItem "$listing\?-*.png").Count) screenshots"
 }
 if ($Live) { & "$out\ScannerTests.exe" --live }
