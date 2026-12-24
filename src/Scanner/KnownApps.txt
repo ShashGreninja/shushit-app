@@ -4,6 +4,9 @@
 
 # Browsers
 chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.exe, arc.exe, librewolf.exe, waterfox.exe, DuckDuckGo.exe | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. | Calls, voice search and recording on websites. | Video calls and photo uploads on websites. | Maps, weather and "near me" results on websites. | Sharing your screen on websites.
+zen.exe, floorp.exe, mullvadbrowser.exe, thorium.exe, whale.exe, AvastBrowser.exe, AVGBrowser.exe, CCleanerBrowser.exe, maxthon.exe, slimjet.exe, UCBrowser.exe, Mozilla.Firefox, 63909DuckDuckGoInc.DuckDuckGoPrivateBrowser | Browser | A web browser. When it uses something, it was most likely for a website you opened. Windows doesn't record which one. |  |  |  |
+palemoon.exe, seamonkey.exe, basilisk.exe, falkon.exe, qutebrowser.exe | Browser | A less common web browser. When it uses something, it was most likely for a website you opened. |  |  |  |
+iexplore.exe | Browser | Internet Explorer, Microsoft's old web browser. |  |  |  |
 
 # Pieces that other programs are built from
 CefSharp.BrowserSubprocess.exe | Helper | A small web browser that other programs build in to show pages. On its own the name says little, so judge it by the program it belongs to. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it.
@@ -18,12 +21,12 @@ Discord.exe | Calls | Voice, video and text chat. | Voice chat. | Video calls. |
 Zoom.exe | Calls | Video meetings. | Meetings. | Meetings. | | Sharing your screen in a meeting.
 ms-teams.exe, MSTeams | Calls | Microsoft Teams, for meetings and chat. | Meetings and calls. | Meetings and calls. | Emergency calling and showing where you work from. | Sharing your screen in a meeting.
 slack.exe, com.tinyspeck.slackdesktop | Calls | Slack, a work chat app. | Calls and voice clips. | Video calls and clips. | | Sharing your screen in a call.
-WhatsApp.exe, 5319275A.WhatsAppDesktop | Calls | WhatsApp messages and calls. | Calls and voice messages. | Video calls. | Sharing where you are in a chat. | Sharing your screen in a call.
+WhatsApp.exe, 5319275A.WhatsAppDesktop | Calls | WhatsApp messages and calls. | Calls and voice messages. | Video calls. |  | Sharing your screen in a call.
 Telegram.exe | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 Signal.exe | Calls | Signal messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 Teams.exe | Calls | The older Microsoft Teams, for meetings and chat. | Meetings and calls. | Meetings and calls. | Emergency calling and showing where you work from. | Sharing your screen in a meeting.
 CiscoCollabHost.exe, atmgr.exe | Calls | Cisco Webex, for meetings and chat. | Meetings and calls. | Meetings and calls. | | Sharing your screen in a meeting.
-Skype.exe | Calls | Skype, for calls and chat. | Calls and voice messages. | Video calls. | Sharing where you are in a chat. | Sharing your screen in a call.
+Skype.exe | Calls | Skype, for calls and chat. | Calls and voice messages. | Video calls. |  | Sharing your screen in a call.
 Viber.exe | Calls | Viber messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 WeChat.exe, Weixin.exe | Calls | WeChat messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
 LINE.exe | Calls | LINE messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
@@ -31,6 +34,45 @@ ts3client_win64.exe, mumble.exe | Calls | Voice chat, mostly for games. | Voice 
 OUTLOOK.EXE | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | | |
 Microsoft.YourPhone | Calls | Microsoft's Phone Link, which connects your phone to this PC. | Phone calls through your PC. | | |
 TelegramMessengerLLP.TelegramDesktop | Calls | Telegram messages and calls. | Calls and voice messages. | Video calls. | | Sharing your screen in a call.
+DiscordCanary.exe, DiscordPTB.exe | Calls | A test version of Discord, for voice, video and text chat. | Voice chat. | Video calls. |  | Sharing your screen.
+Vesktop.exe, Legcord.exe, WebCord.exe | Calls | An unofficial Discord app made by other people. |  |  |  |
+Guilded.exe | Calls | Guilded, a chat app for gaming groups. |  |  |  |
+Element.exe | Calls | Element, a chat app that uses the Matrix network. |  |  |  |
+Wire.exe | Calls | Wire, a private chat app. |  |  |  |
+jami.exe | Calls | Jami, a chat and calling app. |  |  |  |
+qtox.exe | Calls | qTox, a private chat app. |  |  |  |
+Beeper.exe | Calls | Beeper, which brings several chat apps together. |  |  |  |
+Ferdium.exe, Franz.exe, Rambox.exe | Calls | Keeps several chat and work websites in one window. |  |  |  |
+Caprine.exe | Calls | An unofficial app for Facebook Messenger. |  |  |  |
+FACEBOOK.317180B0BB486 | Calls | Facebook's Messenger, for messages and calls. |  |  |  |
+5319275A.51895FA4EA97F | Calls | The test version of WhatsApp. |  |  |  |
+38833FF26BA1D.UnigramPreview | Calls | Unigram, another app for Telegram messages and calls. |  |  |  |
+AyuGram.exe, 64Gram.exe | Calls | An unofficial app for Telegram. |  |  |  |
+91750D7E.Slack | Calls | Slack, a work chat app. |  |  |  |
+Zalo.exe | Calls | Zalo messages and calls. |  |  |  |
+KakaoTalk.exe | Calls | KakaoTalk messages and calls. |  |  |  |
+QQ.exe | Calls | QQ messages and calls. |  |  |  |
+Lark.exe | Calls | Lark, a work app for chat, meetings and documents. |  |  |  |
+wemeetapp.exe | Calls | Tencent Meeting, also called VooV Meeting. |  |  |  |
+ZohoCorp.ArattaiBeta | Calls | Arattai, Zoho's app for messages and calls. |  |  |  |
+ZohoCorp.CliqBeta | Calls | Zoho Cliq, a work chat app. |  |  |  |
+Mattermost.exe, Rocket.Chat.exe | Calls | A work chat app that a company can run itself. |  |  |  |
+Zulip.exe | Calls | Zulip, a work chat app. |  |  |  |
+RingCentral.exe | Calls | RingCentral, for work calls, meetings and chat. |  |  |  |
+g2mlauncher.exe, g2mcomm.exe, g2mstart.exe | Calls | GoToMeeting, for video meetings. |  |  |  |
+webexmta.exe, ptoneclk.exe | Calls | Parts of Cisco Webex, for meetings. |  |  |  |
+CiscoJabber.exe | Calls | Cisco Jabber, for work calls and chat. |  |  |  |
+BlueJeans.exe | Calls | BlueJeans, for video meetings. |  |  |  |
+lync.exe | Calls | Skype for Business, Microsoft's older app for work calls. |  |  |  |
+CptHost.exe | Calls | The part of Zoom that shares your screen. |  |  |  |
+Microsoft.SkypeApp | Calls | Skype, for calls and chat. |  |  |  |
+Microsoft.GroupMe10 | Calls | GroupMe, Microsoft's group chat app. |  |  |  |
+3CXDesktopApp.exe, Dialpad.exe, MicroSIP.exe, linphone.exe | Calls | A phone app for making calls over the internet. |  |  |  |
+Ventrilo.exe | Calls | Ventrilo, voice chat mostly for games. |  |  |  |
+Jitsi Meet.exe | Calls | Jitsi Meet, for video meetings. |  |  |  |
+JioMeet.exe | Calls | JioMeet, for video meetings. |  |  |  |
+ScreenovateTechnologies.DellMobileConnect | Calls | Dell Mobile Connect, which connects your phone to this PC. |  |  |  |
+AppUp.IntelTechnologyMDE | Calls | Intel Unison, which connects your phone to this PC. |  |  |  |
 
 # Recording and dictation
 obs64.exe | Recording | OBS Studio, for recording and streaming your screen. | Recording your voice. | Showing your webcam. | | Recording or streaming your screen.
@@ -51,6 +93,44 @@ Resolve.exe | Recording | DaVinci Resolve, a video editor. | Recording a voiceov
 Adobe Premiere Pro.exe, Adobe Audition.exe | Recording | Adobe's video and sound editors. | Recording a voiceover. | | |
 NVIDIA App.exe, NVIDIA Overlay.exe | Recording | NVIDIA's app for graphics settings and recording games. | Recording your voice with a game. | Showing your webcam in a recording. | | Recording games and taking screenshots.
 NVIDIA Broadcast.exe | Recording | NVIDIA Broadcast, which cleans up your sound and video for calls. | Removing background noise. | Changing your background. | |
+obs32.exe | Recording | An older OBS Studio, for recording and streaming your screen. | Recording your voice. | Showing your webcam. |  | Recording or streaming your screen.
+Camtasia.exe, CamtasiaStudio.exe, CamRecorder.exe | Recording | Camtasia, for recording your screen and editing videos. |  |  |  |
+Snagit32.exe, SnagitEditor.exe | Recording | Snagit, for screenshots and screen recordings. |  |  |  |
+Fraps.exe | Recording | Fraps, for recording games and showing their frame rate. |  |  |  |
+Medal.exe, MedalEncoder.exe | Recording | Medal, for saving and sharing game clips. |  |  |  |
+NVIDIA GeForce Experience.exe, NVIDIA Share.exe, nvsphelper64.exe | Recording | GeForce Experience, NVIDIA's older app for drivers and recording games. |  |  |  |
+RadeonSoftware.exe, AMDRSServ.exe, AMDRSSrcExt.exe | Recording | AMD's app for graphics settings and recording games. |  |  |  |
+picpick.exe, Screenpresso.exe | Recording | A tool for screenshots and screen recordings. |  |  |  |
+Monosnap.exe | Recording | Monosnap, for screenshots and screen recordings. |  |  |  |
+flameshot.exe, Snipaste.exe | Recording | A free screenshot tool. |  |  |  |
+FSCapture.exe | Recording | FastStone Capture, for screenshots and screen recordings. |  |  |  |
+licecap.exe | Recording | LICEcap, which records part of your screen as a short animation. |  |  |  |
+captura.exe | Recording | Captura, a screen recorder. |  |  |  |
+ZoomIt.exe, ZoomIt64.exe | Recording | Microsoft's ZoomIt, for zooming in and drawing on the screen. |  |  |  |
+19568ShareX.ShareX | Recording | ShareX, for screenshots and screen recordings. |  |  |  |
+ManyCam.exe, SplitCam.exe | Recording | Adds effects to your webcam and passes it to other apps. |  |  |  |
+Snap Camera.exe | Recording | Snap Camera, which added Snapchat effects to a webcam. |  |  |  |
+YouCam.exe | Recording | CyberLink YouCam, which adds effects to a webcam. |  |  |  |
+iVCam.exe | Recording | iVCam, which turns a phone into a webcam. |  |  |  |
+ReincubateLtd.CamoStudio | Recording | Camo, which improves your webcam or uses your phone as one. |  |  |  |
+Voicemod.exe, VoicemodDesktop.exe, Clownfish.exe | Recording | Changes how your voice sounds in calls and games. |  |  |  |
+VoiceMeeter.exe, VoiceMeeterpro.exe | Recording | Voicemeeter, which mixes sound from your mic and other apps. |  |  |  |
+Krisp.exe | Recording | Krisp, which removes background noise from calls. |  |  |  |
+Soundpad.exe | Recording | Soundpad, which plays sounds into voice chats. |  |  |  |
+WaveLink.exe | Recording | Elgato Wave Link, which mixes sound for streaming. |  |  |  |
+Camera Hub.exe | Recording | Elgato Camera Hub, for setting up Elgato cameras. |  |  |  |
+natspeak.exe | Recording | Dragon, which turns your speech into typed text. |  |  |  |
+OpenWhispr.exe | Recording | OpenWhispr, which turns your speech into typed text. |  |  |  |
+ocenaudio.exe | Recording | Ocenaudio, for recording and editing sound. |  |  |  |
+lmms.exe | Recording | LMMS, a free music studio program. |  |  |  |
+Ableton Live 10 Suite.exe, Ableton Live 12 Suite.exe, Ableton Live 11 Suite.exe | Recording | Ableton Live, for making and performing music. |  |  |  |
+Cubase12.exe, Cubase13.exe, Cubase14.exe, Cubase15.exe | Recording | Cubase, for recording and making music. |  |  |  |
+MuseScore.exe | Recording | MuseScore, for writing sheet music. |  |  |  |
+mixxx.exe | Recording | Mixxx, for mixing music as a DJ. |  |  |  |
+AfterFX.exe | Recording | Adobe After Effects, for video effects. |  |  |  |
+Wondershare Filmora.exe | Recording | Filmora, a video editor. |  |  |  |
+kdenlive.exe, shotcut.exe | Recording | A free video editor. |  |  |  |
+openshot-qt.exe, avidemux.exe, LosslessCut.exe, HandBrake.exe | Recording | A free tool for editing or converting videos. |  |  |  |
 
 # Assistants
 OpenAI.Codex | Assistant | OpenAI's desktop app. | Talking instead of typing. | Sharing a photo or video. | | Sharing a screenshot with it.
@@ -60,6 +140,13 @@ ChatGPT.exe, OpenAI.ChatGPT-Desktop | Assistant | OpenAI's ChatGPT app. | Talkin
 claude.exe | Assistant | Anthropic's Claude. | Talking instead of typing. | | |
 Microsoft.Copilot | Assistant | Microsoft's Copilot assistant. | Talking instead of typing. | | | Showing it your screen, so it can help with what's there.
 ollama.exe, ollama app.exe, LM Studio.exe | Assistant | Runs AI models on your own PC. | | | |
+Perplexity.exe | Assistant | Perplexity, an AI search app. |  |  |  |
+Poe.exe | Assistant | Poe, for chatting with AI models from several companies. |  |  |  |
+Jan-Desktop.exe, AnythingLLM.exe, cherry-studio.exe | Assistant | A chat app for AI models, on your PC or online. |  |  |  |
+Microsoft.549981C3F5F10 | Assistant | Cortana, Microsoft's older voice assistant. |  |  |  |
+57540AMZNMobileLLC.AmazonAlexa | Assistant | Amazon's Alexa voice assistant. |  |  |  |
+SAMSUNGELECTRONICSCO.LTD.Bixby | Assistant | Samsung's Bixby voice assistant. |  |  |  |
+Microsoft.MicrosoftOfficeHub | Assistant | Microsoft 365 Copilot, for Office files and AI chat. |  |  |  |
 
 # Developer tools
 Docker Desktop.exe, com.docker.backend.exe, com.docker.build.exe, com.docker.service.exe, docker.exe, dockerd.exe | Developer | Docker, which developers use to run programs in containers. | | | Docker doesn't say why. Windows counts looking up nearby Wi-Fi networks as using location, so that may be the reason. |
@@ -79,10 +166,38 @@ Postman.exe | Developer | Postman, for testing web services. | | | |
 Wireshark.exe | Developer | Wireshark, which shows the traffic on a network. | | | |
 Unity.exe, UnrealEditor.exe | Developer | A program for making games. | Testing a game that uses sound. | Testing a game that uses a camera. | |
 VirtualBoxVM.exe, vmware-vmx.exe | Developer | Runs another computer inside a window. | Passing your mic to that computer. | Passing your webcam to that computer. | |
+VSCodium.exe, Zed.exe, Lapce.exe, Pulsar.exe, atom.exe, Brackets.exe, sublime_merge.exe | Developer | A program for writing or managing code. |  |  |  |
+Kiro.exe, Trae.exe, Antigravity.exe | Developer | A code editor with an AI agent built in. |  |  |  |
+gvim.exe, nvim.exe, neovide.exe, emacs.exe, Notepad3.exe, Notepad2.exe | Developer | A text editor, often used for code. |  |  |  |
+eclipse.exe, netbeans64.exe, datagrip64.exe, rustrover64.exe, rstudio.exe | Developer | A program for writing code or working with data. |  |  |  |
+dbeaver.exe, heidisql.exe, MongoDBCompass.exe, MySQL Workbench.exe, TablePlus.exe, Ssms.exe, Beekeeper Studio.exe, DB Browser for SQLite.exe | Developer | A tool for looking inside databases. |  |  |  |
+mysqld.exe, postgres.exe, sqlservr.exe | Developer | A database that other programs store information in. |  |  |  |
+Insomnia.exe, Bruno.exe, Fiddler.exe | Developer | A tool for testing web services. |  |  |  |
+SourceTree.exe, gitkraken.exe, Fork.exe, smartgit.exe, GitExtensions.exe, lazygit.exe | Developer | Keeps track of changes to code, using Git. |  |  |  |
+podman.exe, Podman Desktop.exe, minikube.exe, k9s.exe | Developer | A tool for running and managing programs in containers. |  |  |  |
+VirtualBox.exe, vmware.exe, vmplayer.exe | Developer | Sets up and runs other computers inside a window. |  |  |  |
+CanonicalGroupLimited.Ubuntu, CanonicalGroupLimited.Ubuntu20.04LTS, CanonicalGroupLimited.Ubuntu22.04LTS, CanonicalGroupLimited.Ubuntu24.04LTS | Developer | Ubuntu, a version of Linux that runs on this PC. |  |  |  |
+putty.exe, MobaXterm.exe, WinSCP.exe, filezilla.exe, Cyberduck.exe, SecureCRT.exe, mRemoteNG.exe, Termius.exe | Developer | Connects to other computers and servers to type commands or copy files. |  |  |  |
+Tabby.exe, wezterm-gui.exe, alacritty.exe, Hyper.exe, WindTerm.exe | Developer | A window for typed commands. |  |  |  |
+Microsoft.WindowsTerminalPreview | Developer | A test version of Windows Terminal, a window for typed commands. |  |  |  |
+Microsoft.PowerShell | Developer | Runs typed commands and scripts. A script can use anything you can, so check this if you weren't running one. |  |  |  |
+PythonSoftwareFoundation.Python.3.13, python3.13.exe | Developer | Runs programs written in Python. Judge it by the program it was running. |  |  |  |
+AutoHotkey32.exe, AutoHotkeyU32.exe, AutoHotkeyU64.exe, AutoHotkeyUX.exe, AutoHotkey64.exe | Developer | Runs scripts that press keys and click for you. Judge it by the script it was running. |  |  |  |
+Unity Hub.exe | Developer | Finds and installs versions of the Unity game maker. |  |  |  |
+godot.exe, gamemaker.exe, RPGMV.exe, RobloxStudioBeta.exe | Developer | A program for making games. |  |  |  |
+MATLAB.exe | Developer | MATLAB, for maths and engineering. |  |  |  |
+Arduino IDE.exe, ArduinoLLC.ArduinoIDE | Developer | Arduino, for programming small circuit boards. |  |  |  |
+xampp-control.exe | Developer | XAMPP, which runs a test web server on this PC. |  |  |  |
+nmap.exe | Developer | Nmap, which finds devices on a network. |  |  |  |
+Microsoft.PowerAutomateDesktop | Developer | Power Automate, which repeats steps on your PC for you. |  |  |  |
 
 # Exams and interviews
 SafeExamBrowser.Client.exe, SafeExamBrowser.exe | Exam | Safe Exam Browser, which locks down a PC during online exams. | Exams that record sound. | Exams that watch you through the camera. | Checking the Wi-Fi connection can count as using location. | Exams that record your screen.
 HackerRank.exe | Exam | HackerRank's app for coding tests and interviews. | Tests and interviews with sound. | Tests that watch you through the camera. | |
+LockDownBrowser.exe | Exam | LockDown Browser, which stops you opening other things during an online exam. |  |  |  |
+Examplify.exe | Exam | Examplify, for taking exams offline or online. |  |  |  |
+Proctortrack.exe | Exam | Proctortrack, which watches you during online exams. |  |  |  |
+guardian-browser-x64.exe | Exam | Guardian Browser, used by ProctorU for online exams. |  |  |  |
 
 # Games and their launchers
 RocketLeague.exe | Game | Rocket League, a game. | Voice chat with other players. | | |
@@ -98,12 +213,244 @@ GenshinImpact.exe | Game | Genshin Impact, a game. | | | |
 Battle.net.exe, Overwatch.exe | Game | Blizzard's launcher and games. | Voice chat with other players. | | |
 EADesktop.exe, UbisoftConnect.exe, GalaxyClient.exe | Game | A game store and launcher. | | | |
 
+# Shooters and battle royale
+cod.exe | Game | Call of Duty, including Warzone. |  |  |  |
+ModernWarfare.exe, BlackOps3.exe | Game | An older Call of Duty game. |  |  |  |
+r5apex.exe, r5apex_dx12.exe | Game | Apex Legends, a battle royale game. |  |  |  |
+TslGame.exe, TslGame_BE.exe | Game | PUBG: Battlegrounds, a battle royale game. |  |  |  |
+Marvel-Win64-Shipping.exe, MarvelRivals_Launcher.exe | Game | Marvel Rivals, a team shooter. |  |  |  |
+RainbowSix.exe, RainbowSix_BE.exe | Game | Rainbow Six Siege, a team shooter. |  |  |  |
+bf6.exe, BF2042.exe, bf4.exe | Game | A Battlefield game, a series of large online shooters. |  |  |  |
+bfv.exe, bf1.exe | Game | An older Battlefield game. |  |  |  |
+tf_win64.exe, left4dead2.exe, gmod.exe | Game | An online game: Team Fortress 2, Left 4 Dead 2 or Garry's Mod. |  |  |  |
+deadlock.exe | Game | Deadlock, a team game from Valve. |  |  |  |
+portal2.exe, hlvr.exe | Game | A Valve game: Portal 2 or Half-Life: Alyx. |  |  |  |
+helldivers2.exe | Game | Helldivers 2, a co-op shooter. |  |  |  |
+DeltaForceClient-Win64-Shipping.exe, df_launcher.exe | Game | Delta Force, an online shooter. |  |  |  |
+PioneerGame.exe | Game | ARC Raiders, an online shooter. |  |  |  |
+EscapeFromTarkov.exe, EscapeFromTarkovArena.exe, BsgLauncher.exe | Game | Escape from Tarkov, an online shooter, and its launcher. |  |  |  |
+HuntGame.exe | Game | Hunt: Showdown, an online shooter. |  |  |  |
+HaloInfinite.exe, Microsoft.254428597CFE2, MCC-Win64-Shipping.exe, Microsoft.Chelan | Game | A Halo game: Halo Infinite or The Master Chief Collection. |  |  |  |
+destiny2.exe | Game | Destiny 2, an online shooter. |  |  |  |
+Warframe.x64.exe | Game | Warframe, an online action game. |  |  |  |
+SquadGame.exe, HLL-Win64-Shipping.exe, InsurgencyClient-Win64-Shipping.exe | Game | A team war game: Squad, Hell Let Loose or Insurgency: Sandstorm. |  |  |  |
+arma3.exe, arma3_x64.exe, ArmaReforgerSteam.exe, ArmaReforger_BE.exe | Game | An Arma game, about realistic battles. |  |  |  |
+ReadyOrNot-Win64-Shipping.exe | Game | Ready or Not, a police team shooter. |  |  |  |
+payday2_win32_release.exe | Game | PAYDAY 2, a co-op game about robberies. |  |  |  |
+PAYDAY3Client-Win64-Shipping.exe | Game | PAYDAY 3, a co-op game about robberies. |  |  |  |
+KFGame.exe | Game | Killing Floor 2, a co-op zombie shooter. |  |  |  |
+Back4Blood.exe, wwzretail.exe, wwzretailegs.exe | Game | A co-op zombie shooter: Back 4 Blood or World War Z. |  |  |  |
+vermintide2.exe, vermintide2_dx12.exe, Darktide.exe | Game | A Warhammer co-op game: Vermintide 2 or Darktide. |  |  |  |
+FSD-Win64-Shipping.exe | Game | Deep Rock Galactic, a co-op game about space miners. |  |  |  |
+Borderlands2.exe, Borderlands3.exe, Borderlands4.exe, Wonderlands.exe | Game | A Borderlands game, or Tiny Tina's Wonderlands. |  |  |  |
+Gears5.exe | Game | Gears 5, a shooter. |  |  |  |
+DOOMx64.exe, DOOMEternalx64vk.exe, DOOMTheDarkAges.exe | Game | A DOOM game. |  |  |  |
+Titanfall2.exe | Game | Titanfall 2, a shooter. |  |  |  |
+Paladins.exe, Smite.exe, Hemingway-Win64-Shipping.exe | Game | An online team game: Paladins, SMITE or SMITE 2. |  |  |  |
+WorldOfTanks.exe, WorldOfWarships.exe, aces.exe | Game | An online war game: World of Tanks, World of Warships or War Thunder. |  |  |  |
+wotblitz.exe | Game | World of Tanks Blitz, an online tank game. |  |  |  |
+NarakaBladepoint.exe | Game | Naraka: Bladepoint, an online fighting game. |  |  |  |
+FragPunk.exe, BloodStrike.exe, Strinova.exe, QuakeChampions.exe | Game | An online shooter: FragPunk, Blood Strike, Strinova or Quake Champions. |  |  |  |
+aimlab_tb.exe, FPSAimTrainer-Win64-Shipping.exe | Game | A game for practising your aim: Aimlabs or KovaaK's. |  |  |  |
+
+# Online worlds
+Wow.exe, WowClassic.exe | Game | World of Warcraft, an online role-playing game. |  |  |  |
+Diablo IV.exe | Game | An online Diablo game. | Voice chat with other players. |  |  |
+DiabloImmortal.exe | Game | An online Diablo game. |  |  |  |
+Diablo III64.exe | Game | Diablo III, an action role-playing game. |  |  |  |
+Hearthstone.exe | Game | Hearthstone, a card game. |  |  |  |
+SC2_x64.exe, StarCraft.exe, HeroesOfTheStorm_x64.exe | Game | A Blizzard game: StarCraft or Heroes of the Storm. |  |  |  |
+LeagueClientUx.exe, League of Legends.exe, TFTClient-Win64-Shipping.exe | Game | A Riot game: League of Legends or Teamfight Tactics. |  |  |  |
+ffxiv_dx11.exe, ffxivboot.exe | Game | Final Fantasy XIV, an online role-playing game. |  |  |  |
+Gw2-64.exe, eso64.exe, swtor.exe, NewWorld.exe | Game | An online role-playing game: Guild Wars 2, Elder Scrolls Online, SWTOR or New World. |  |  |  |
+LostArk.exe, Albion-Online.exe, HottaGame.exe | Game | An online role-playing game: Lost Ark, Albion Online or Tower of Fantasy. |  |  |  |
+RuneScape.exe, osclient.exe, RuneLite.exe, JagexLauncher.exe | Game | RuneScape, an online role-playing game. |  |  |  |
+PathOfExile.exe, PathOfExile_x64.exe, PathOfExileSteam.exe, PathOfExile_x64Steam.exe | Game | Path of Exile 1 or 2, online role-playing games. |  |  |  |
+Last Epoch.exe, Grim Dawn.exe, torchlight_infinite.exe | Game | An action role-playing game. |  |  |  |
+StarCitizen.exe | Game | Star Citizen, an online space game. |  |  |  |
+EliteDangerous64.exe | Game | Elite Dangerous, an online space game. |  |  |  |
+VRChat.exe | Game | VRChat, an online place to meet people as a character. |  |  |  |
+RecRoom.exe | Game | Rec Room, an online place to play games together. |  |  |  |
+SCPSL.exe | Game | SCP: Secret Laboratory, an online horror game. |  |  |  |
+
+# HoYoverse and similar
+StarRail.exe, ZenlessZoneZero.exe, BH3.exe | Game | A HoYoverse game: Honkai: Star Rail, Zenless Zone Zero or Honkai Impact 3rd. |  |  |  |
+Wuthering Waves.exe, HTGame.exe, Endfield.exe, Reverse1999.exe, BlueArchive.exe | Game | An anime-style role-playing game. |  |  |  |
+LimbusCompany.exe, UmamusumePrettyDerby.exe | Game | An anime-style game: Limbus Company or Umamusume: Pretty Derby. |  |  |  |
+X6Game-Win64-Shipping.exe | Game | Infinity Nikki, a dress-up adventure game. |  |  |  |
+once_human.exe, Where Winds Meet.exe | Game | An online game from NetEase: Once Human or Where Winds Meet. |  |  |  |
+
+# Survival and co-op
+RustClient.exe | Game | Rust, an online survival game. |  |  |  |
+ArkAscended.exe, ArkAscended_BE.exe | Game | ARK: Survival Ascended, a survival game with dinosaurs. |  |  |  |
+DayZ_x64.exe, DayZ_BE.exe, SCUM.exe | Game | An online survival game: DayZ or SCUM. |  |  |  |
+7DaysToDie.exe, 7DaysToDie_EAC.exe | Game | 7 Days to Die, a zombie survival game. |  |  |  |
+ProjectZomboid64.exe, ProjectZomboid32.exe | Game | Project Zomboid, a zombie survival game. |  |  |  |
+Unturned.exe, Unturned_BE.exe | Game | Unturned, a zombie survival game. |  |  |  |
+ConanSandbox.exe, ConanSandbox_BE.exe | Game | Conan Exiles, an online survival game. |  |  |  |
+Palworld-Win64-Shipping.exe, Palworld-WinGDK-Shipping.exe | Game | Palworld, a survival game about collecting creatures. |  |  |  |
+valheim.exe, enshrouded.exe, VRising.exe, CoreKeeper.exe | Game | A survival game you can play with friends. |  |  |  |
+SonsOfTheForest.exe, TheForest.exe, Stranded_Deep_x64.exe | Game | A game about surviving in the wild. |  |  |  |
+AbioticFactor-Win64-Shipping.exe | Game | Abiotic Factor, a survival game set in a science lab. |  |  |  |
+Maine-Win64-Shipping.exe, Grounded2-WinGDK-Shipping.exe | Game | Grounded 1 or 2, about being the size of an ant. |  |  |  |
+Subnautica.exe, SubnauticaZero.exe | Game | A Subnautica game, about surviving underwater. |  |  |  |
+NMS.exe | Game | No Man's Sky, a game about exploring space. |  |  |  |
+SpaceEngineers.exe, Barotrauma.exe | Game | A game about building and running ships: Space Engineers or Barotrauma. |  |  |  |
+Astro-Win64-Shipping.exe | Game | Astroneer, a game about exploring planets. |  |  |  |
+SoTGame.exe, Microsoft.SeaofThieves | Game | Sea of Thieves, an online pirate game. |  |  |  |
+Phasmophobia.exe | Game | Phasmophobia, a co-op game about hunting ghosts. |  |  |  |
+Lethal Company.exe, Content Warning.exe, Devour.exe, LockdownProtocol-Win64-Shipping.exe | Game | A co-op or party game where you hear players who are near you. |  |  |  |
+Liar's Bar.exe, Goose Goose Duck.exe | Game | An online party game about bluffing. |  |  |  |
+Among Us.exe, FallGuys_client_game.exe, PartyAnimals.exe, Gang Beasts.exe | Game | An online party game. |  |  |  |
+TOTClient-Win64-Shipping.exe | Game | The Outlast Trials, a co-op horror game. |  |  |  |
+DeadByDaylight-Win64-Shipping.exe, DeadByDaylight-EGS-Shipping.exe | Game | Dead by Daylight, an online horror game. |  |  |  |
+Tabletop Simulator.exe | Game | Tabletop Simulator, for playing board games online. |  |  |  |
+
+# Big single-player and franchise games
+GTA5.exe, GTA5_BE.exe, GTA5_Enhanced.exe, GTA5_Enhanced_BE.exe, PlayGTAV.exe | Game | Grand Theft Auto V, including its online game. |  |  |  |
+FiveM.exe, FiveM_GTAProcess.exe | Game | FiveM, which runs player-made servers for Grand Theft Auto V. |  |  |  |
+GTAIV.exe, gta_sa.exe, gta-vc.exe, gta3.exe | Game | An older Grand Theft Auto game. |  |  |  |
+RDR2.exe, PlayRDR2.exe | Game | Red Dead Redemption 2, including its online game. |  |  |  |
+RDR.exe | Game | Red Dead Redemption, a western game. |  |  |  |
+Cyberpunk2077.exe, witcher3.exe | Game | A CD Projekt game: Cyberpunk 2077 or The Witcher 3. |  |  |  |
+eldenring.exe, nightreign.exe, sekiro.exe, DarkSoulsIII.exe, DarkSoulsRemastered.exe, armoredcore6.exe | Game | A FromSoftware game, such as Elden Ring or Dark Souls. |  |  |  |
+bg3.exe, bg3_dx11.exe | Game | Baldur's Gate 3, a role-playing game. |  |  |  |
+HogwartsLegacy.exe | Game | Hogwarts Legacy, a Harry Potter game. |  |  |  |
+b1-Win64-Shipping.exe | Game | Black Myth: Wukong, an action game. |  |  |  |
+SandFall-Win64-Shipping.exe, SandFall-WinGDK-Shipping.exe | Game | Clair Obscur: Expedition 33, a role-playing game. |  |  |  |
+SkyrimSE.exe, TESV.exe, OblivionRemastered-Win64-Shipping.exe | Game | An Elder Scrolls game: Skyrim or Oblivion. |  |  |  |
+Fallout4.exe, FalloutNV.exe, FalloutShelter.exe | Game | A Fallout game. |  |  |  |
+Fallout76.exe | Game | Fallout 76, an online role-playing game. |  |  |  |
+Starfield.exe | Game | Starfield, a role-playing game set in space. |  |  |  |
+KingdomCome.exe | Game | A Kingdom Come: Deliverance game. |  |  |  |
+MonsterHunterWilds.exe, MonsterHunterWorld.exe, MonsterHunterRise.exe | Game | A Monster Hunter game. |  |  |  |
+re2.exe, re3.exe, re4.exe, re7.exe, re8.exe, re9.exe | Game | A Resident Evil game. |  |  |  |
+DevilMayCry5.exe | Game | Devil May Cry 5, an action game. |  |  |  |
+StreetFighter6.exe, StreetFighterV.exe | Game | A Street Fighter game. |  |  |  |
+Polaris-Win64-Shipping.exe, TekkenGame-Win64-Shipping.exe | Game | A Tekken fighting game. |  |  |  |
+MK10.exe, MK11_DX12.exe, MK12.exe, Injustice2.exe | Game | A fighting game: Mortal Kombat or Injustice 2. |  |  |  |
+GGST-Win64-Shipping.exe, DBFighterZ.exe, Brawlhalla.exe, BrawlhallaGame.exe | Game | A fighting game. |  |  |  |
+SparkingZERO-Win64-Shipping.exe, DBXV2.exe, NSUNS4.exe | Game | A game based on an anime series, such as Dragon Ball or Naruto. |  |  |  |
+GoW.exe, GoWR.exe, Spider-Man.exe, Spider-Man2.exe, MilesMorales.exe | Game | A game first made for PlayStation: God of War or Marvel's Spider-Man. |  |  |  |
+HorizonZeroDawn.exe, HorizonZeroDawnRemastered.exe, HorizonForbiddenWest.exe, GhostOfTsushima.exe, DaysGone.exe | Game | A game first made for PlayStation: Horizon, Ghost of Tsushima or Days Gone. |  |  |  |
+tlou-i.exe, DetroitBecomeHuman.exe | Game | A story game: The Last of Us Part I or Detroit: Become Human. |  |  |  |
+ACValhalla.exe, ACOdyssey.exe, ACOrigins.exe, ACMirage.exe, ACShadows.exe, AC4BFSP.exe | Game | An Assassin's Creed game. |  |  |  |
+FarCry3.exe, FarCry4.exe, FarCry5.exe, FarCry6.exe, FCPrimal.exe | Game | A Far Cry game. |  |  |  |
+Watch_Dogs.exe, WatchDogs2.exe, WatchDogsLegion.exe | Game | A Watch Dogs game. |  |  |  |
+TheDivision.exe, TheDivision2.exe, GRB.exe, GRW.exe, ForHonor.exe | Game | An online Ubisoft game: The Division, Ghost Recon or For Honor. |  |  |  |
+starwarsbattlefrontii.exe, starwarsjedifallenorder.exe, LEGOSTARWARSSKYWALKERSAGA_DX11.exe | Game | A Star Wars game. |  |  |  |
+ItTakesTwo.exe, SplitFiction.exe, AWayOut.exe | Game | A two-player story game. |  |  |  |
+SOTTR.exe, ROTTR.exe, TombRaider.exe | Game | A Tomb Raider game. |  |  |  |
+HITMAN3.exe, Control_DX11.exe, Control_DX12.exe, DEATHLOOP.exe, Dishonored2.exe | Game | An action game, such as Hitman or Control. |  |  |  |
+BatmanAK.exe, BatmanAC.exe, GothamKnights.exe | Game | A Batman game. |  |  |  |
+METROEXODUS.exe, Stalker2-Win64-Shipping.exe, AtomicHeart-Win64-Shipping.exe | Game | A story shooter: Metro Exodus, S.T.A.L.K.E.R. 2 or Atomic Heart. |  |  |  |
+ffxvi.exe, ff7rebirth_.exe | Game | A Final Fantasy game. |  |  |  |
+P5R.exe, P3R.exe, YakuzaLikeADragon.exe, likeadragon8.exe | Game | A role-playing game: Persona or Like a Dragon. |  |  |  |
+mgsvtpp.exe, MGSDelta-Win64-Shipping.exe, SHProto-Win64-Shipping.exe | Game | A Konami game: Metal Gear Solid or Silent Hill 2. |  |  |  |
+LOP-Win64-Shipping.exe, NieRAutomata.exe, WoLong.exe | Game | An action game: Lies of P, NieR: Automata or Wo Long. |  |  |  |
+Avowed-Win64-Shipping.exe, TheOuterWorlds2-Win64-Shipping.exe, TheGreatCircle.exe | Game | An adventure from Xbox: Avowed, The Outer Worlds 2 or Indiana Jones. |  |  |  |
+
+# Building, strategy and simulation
+MinecraftLauncher.exe, Microsoft.4297127D64EC6 | Game | The Minecraft launcher, which installs and starts the game. |  |  |  |
+Microsoft.MinecraftEducationEdition | Game | Minecraft Education, the version for schools. |  |  |  |
+Lunar Client.exe, prismlauncher.exe, ATLauncher.exe, TLauncher.exe | Game | An unofficial Minecraft launcher made by other people. |  |  |  |
+Terraria.exe, tModLoader.exe | Game | Terraria, a building and adventure game, or its mod loader. |  |  |  |
+Stardew Valley.exe | Game | Stardew Valley, a farming game. |  |  |  |
+TS4_x64.exe, TS4_DX9_x64.exe, TS3W.exe | Game | The Sims 3 or 4, a game about running people's lives. |  |  |  |
+factorio.exe, FactoryGame-Win64-Shipping.exe, FactoryGameSteam-Win64-Shipping.exe, FactoryGameEGS-Win64-Shipping.exe, DSPGAME.exe | Game | A factory-building game: Factorio, Satisfactory or Dyson Sphere Program. |  |  |  |
+RimWorldWin64.exe, OxygenNotIncluded.exe, Frostpunk.exe, Timberborn.exe | Game | A game about running a colony or town. |  |  |  |
+Cities2.exe, PlanetCoaster.exe, PlanetCoaster2.exe, PlanetZoo.exe, Anno1800.exe | Game | A game about building a city, park or zoo. |  |  |  |
+CivilizationVI.exe, CivilizationVI_DX12.exe, CivilizationV_DX11.exe, Civ7_Win64_DX12_FinalRelease.exe | Game | A Civilization strategy game. |  |  |  |
+hoi4.exe, eu4.exe, eu5.exe, ck3.exe, stellaris.exe, victoria3.exe | Game | A strategy game from Paradox, such as Hearts of Iron IV or Stellaris. |  |  |  |
+Paradox Launcher.exe | Game | The launcher for games from Paradox. |  |  |  |
+AoE2DE_s.exe, Microsoft.MSPhoenix, AoE3DE_s.exe, RelicCardinal.exe, Microsoft.Cardinal, AoMRT_s.exe | Game | An Age of Empires game, or Age of Mythology. |  |  |  |
+Warhammer3.exe, Warhammer2.exe, Three_Kingdoms.exe, Rome2.exe | Game | A Total War strategy game. |  |  |  |
+RelicCoH2.exe, RelicCoH3.exe, XCOM2.exe, ManorLords-Win64-Shipping.exe | Game | A strategy game: Company of Heroes, XCOM 2 or Manor Lords. |  |  |  |
+Bannerlord.exe, mb_warband.exe | Game | A Mount & Blade game. |  |  |  |
+FlightSimulator.exe, FlightSimulator2024.exe, Microsoft.FlightSimulator, Microsoft.Limitless, X-Plane.exe | Game | A flight simulator, from Microsoft or X-Plane. |  |  |  |
+KSP_x64.exe, BeamNG.drive.exe, BeamNG.drive.x64.exe | Game | A game about realistic physics: Kerbal Space Program or BeamNG.drive. |  |  |  |
+eurotrucks2.exe, amtrucks.exe, SnowRunner.exe | Game | A truck-driving game. |  |  |  |
+FarmingSimulator2025Game.exe, FarmingSimulator2022Game.exe | Game | Farming Simulator, a game about running a farm. |  |  |  |
+Supermarket Simulator.exe, Card Shop Simulator.exe, PowerWashSimulator.exe, HouseFlipper.exe, Schedule I.exe | Game | A game about running a business or doing a job. |  |  |  |
+
+# Racing and sport
+ForzaHorizon5.exe, ForzaHorizon4.exe, ForzaHorizon6.exe, Microsoft.624F8B84B80, Microsoft.SunriseBaseGame | Game | A Forza Horizon racing game. |  |  |  |
+NeedForSpeedHeat.exe, NeedForSpeedUnbound.exe, NeedForSpeedPayback.exe, NFS13.exe | Game | A Need for Speed racing game. |  |  |  |
+AssettoCorsa.exe, AC2-Win64-Shipping.exe, AssettoCorsaEVO.exe | Game | An Assetto Corsa racing game. |  |  |  |
+iRacingSim64.exe | Game | iRacing, an online racing simulator. |  |  |  |
+F1_23.exe, F1_24.exe, F1_25.exe, dirtrally2.exe, TheCrew2.exe, Trackmania.exe | Game | A racing game, such as F1 or The Crew. |  |  |  |
+FC26.exe, FC25.exe, FC24.exe, FIFA23.exe, FIFA22.exe, eFootball.exe | Game | A football game: EA Sports FC, FIFA or eFootball. |  |  |  |
+NBA2K24.exe, NBA2K25.exe, NBA2K26.exe, WWE2K24_x64.exe, WWE2K25_x64.exe, cricket24.exe | Game | A sports game: NBA 2K, WWE 2K or Cricket 24. |  |  |  |
+
+# Smaller favourites
+hollow_knight.exe, Hollow Knight Silksong.exe, Hades.exe, Hades2.exe, DeadCells.exe, Cuphead.exe | Game | An action game for one or a few players. |  |  |  |
+Balatro.exe, SlayTheSpire.exe, SlayTheSpire2.exe, MTGA.exe, masterduel.exe | Game | A card game. |  |  |  |
+VampireSurvivors.exe, Megabonk.exe, isaac-ng.exe, Risk of Rain 2.exe, BloonsTD6.exe | Game | An action or tower-defence game. |  |  |  |
+Undertale.exe | Game | A role-playing game where you can befriend the monsters you meet. |  |  |  |
+DELTARUNE.exe | Game | A role-playing game set across a small town and its Dark Worlds. |  |  |  |
+Celeste.exe | Game | A platform game about climbing a mountain. |  |  |  |
+DaveTheDiver.exe | Game | A game about diving for fish and running a sushi restaurant. |  |  |  |
+GeometryDash.exe | Game | A rhythm game about jumping over obstacles. |  |  |  |
+osu!.exe | Game | A rhythm game about hitting notes in time with music. |  |  |  |
+dontstarve_steam.exe, dontstarve_steam_x64.exe | Game | Don't Starve, or its online version. |  |  |  |
+fnaf9-win64-shipping.exe, Poppy_Playtime-Win64-Shipping.exe, HelloNeighbor-Win64-Shipping.exe | Game | A horror game. |  |  |  |
+PlantsVsZombies.exe, GW2.Main_Win64_Retail.exe | Game | A Plants vs. Zombies game. |  |  |  |
+TotallyAccurateBattleSimulator.exe, People Playground.exe, Teardown.exe, Besiege.exe, ScrapMechanic.exe | Game | A game about building or breaking things. |  |  |  |
+Beat Saber.exe, BONELAB_Steam_Windows64.exe | Game | A virtual reality game. |  |  |  |
+Overcooked2.exe, UnrailedGame.exe | Game | A co-op party game. |  |  |  |
+BongoCat.exe | Game | Bongo Cat, a cat on your screen that taps when you type. |  |  |  |
+
+# Microsoft Store games
+king.com.CandyCrushSaga, king.com.CandyCrushSodaSaga, king.com.CandyCrushFriends, king.com.FarmHeroesSaga | Game | A puzzle game from King, such as Candy Crush. |  |  |  |
+Microsoft.MicrosoftSolitaireCollection, Microsoft.MicrosoftMahjong, Microsoft.MicrosoftSudoku, Microsoft.MicrosoftMinesweeper, Microsoft.MicrosoftJigsaw | Game | A card or puzzle game from Microsoft. |  |  |  |
+A278AB0D.Asphalt9, GAMELOFTSA.Asphalt8Airborne | Game | An Asphalt racing game. |  |  |  |
+A278AB0D.DisneyMagicKingdoms, A278AB0D.MarchofEmpires, Nordcurrent.CookingFever, 828B5831.HiddenCityMysteryofShadows | Game | A free game from the Microsoft Store. |  |  |  |
+ROBLOXCORPORATION.ROBLOX | Game | The older Microsoft Store version of Roblox. |  |  |  |
+
+# Launchers and stores
+upc.exe, Uplay.exe | Game | Ubisoft's game store and launcher. |  |  |  |
+Origin.exe, EALauncher.exe, EABackgroundService.exe | Game | Electronic Arts' game store and launcher. |  |  |  |
+SocialClubHelper.exe, RockstarService.exe | Game | Parts of the Rockstar Games launcher. |  |  |  |
+wgc.exe | Game | Wargaming's launcher, for World of Tanks and its other games. |  |  |  |
+Garena.exe | Game | Garena's game launcher. |  |  |  |
+Battle.net Launcher.exe | Game | Starts Blizzard's Battle.net app. |  |  |  |
+itch.exe, Heroic.exe, Playnite.DesktopApp.exe, Playnite.FullscreenApp.exe | Game | An app for finding and starting your games. |  |  |  |
+XboxPcApp.exe | Game | The Xbox app, for finding and starting games. |  |  |  |
+Microsoft.GamingServices | Game | Microsoft's service for installing Xbox games. |  |  |  |
+Microsoft.XboxApp | Game | The older Xbox app. |  |  |  |
+Microsoft.XboxDevices | Game | Microsoft's app for setting up Xbox controllers and headsets. |  |  |  |
+GeForceNOW.exe | Game | GeForce NOW, which streams games from NVIDIA's computers. |  |  |  |
+HD-Player.exe, dnplayer.exe, Nox.exe, MEmu.exe, AndroidEmulatorEn.exe | Game | Runs Android games and apps on a PC. |  |  |  |
+retroarch.exe, pcsx2-qt.exe, rpcs3.exe, PPSSPPWindows64.exe, Cemu.exe, Ryujinx.exe, Project64.exe | Game | Plays games made for older or other consoles. |  |  |  |
+
+# Overlays, mods and game tools
+Overwolf.exe, OverwolfBrowser.exe | Game | Overwolf, which runs extra apps on top of games. |  |  |  |
+CurseForge.exe, Vortex.exe, ModOrganizer.exe, r2modman.exe | Game | Installs and manages mods for games. |  |  |  |
+Blitz.exe, U.GG.exe | Game | Shows tips and statistics while you play. |  |  |  |
+CrosshairX.exe | Game | Crosshair X, which draws an aiming mark over games. |  |  |  |
+LosslessScaling.exe | Game | Lossless Scaling, which makes games look sharper or smoother. |  |  |  |
+Cheat Engine.exe | Game | Cheat Engine, for changing how games behave. |  |  |  |
+DS4Windows.exe | Game | DS4Windows, for using PlayStation controllers on a PC. |  |  |  |
+Bloxstrap.exe | Game | Bloxstrap, an unofficial launcher for Roblox. |  |  |  |
+VRCX.exe | Game | VRCX, an unofficial helper app for VRChat. |  |  |  |
+vrmonitor.exe | Game | SteamVR, for using virtual reality headsets. |  |  |  |
+
+# Anti-cheat. These look for cheating while you play. They can look at the screen, so they stay in a kind where that gets pointed out.
+vgc.exe, vgtray.exe | Game | Vanguard, the anti-cheat program for Riot's games. |  |  |  |
+EasyAntiCheat.exe, EasyAntiCheat_EOS.exe | Game | Easy Anti-Cheat, used by many online games. |  |  |  |
+BEService.exe | Game | BattlEye, an anti-cheat program used by many online games. |  |  |  |
+EAAntiCheat.GameService.exe, EAAntiCheat.GameServiceLauncher.exe | Game | EA's anti-cheat program. |  |  |  |
+faceit.exe, faceitclient.exe, faceitservice.exe | Game | FACEIT, for competitive matches, and its anti-cheat program. |  |  |  |
+PnkBstrA.exe, PnkBstrB.exe | Game | PunkBuster, an older anti-cheat program. |  |  |  |
+GameMon.des, GameMon64.des | Game | GameGuard, an anti-cheat program used by some online games. |  |  |  |
+
 # Windows itself
 windows.immersivecontrolpanel | Windows | The Windows Settings app. | Testing your microphone. | Previewing your camera. | Showing and testing location settings. |
 Microsoft.BingWeather | Windows | Windows' Weather app. | | | Your local forecast. |
 MicrosoftWindows.Client.WebExperience | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic. |
 Microsoft.StartExperiencesApp | Windows | Windows' widgets and news panel. | | | Local weather, news and traffic. |
 Microsoft.WindowsFeedbackHub | Windows | For reporting problems to Microsoft. | | | | Recording a problem to show it.
+Microsoft.WindowsMaps | Windows | Windows' Maps app. |  |  | Showing where you are on the map. |
 
 # Other apps
 Microsoft.OutlookForWindows | Calls | Microsoft's Outlook, for email and calendars. | Dictating messages. | Adding a photo. | Local weather in the calendar. |
@@ -129,5 +476,184 @@ NordVPN.exe, ProtonVPN.Client.exe, Cloudflare WARP.exe, tailscale-ipn.exe | Othe
 lghub.exe, lghub_agent.exe | Other | Logitech's app for its mice, keyboards and headsets. | Setting up a headset's microphone. | | |
 E046963F.LenovoCompanion, LenovoVantage-(VantageCoreAddin).exe, LenovoVantage-(SmartDisplayAddin).exe | Other | Lenovo Vantage, for Lenovo PC settings and updates. | Microphone settings. | Camera settings. | |
 
+# Microsoft's own apps. These come with Windows or from Microsoft, but nobody expects a calculator to listen, so they aren't in the Windows kind.
+Microsoft.WindowsCalculator | Other | Windows Calculator. |  |  |  |
+Microsoft.Paint | Other | Windows Paint, for drawing and editing pictures. |  |  |  |
+Microsoft.WindowsNotepad | Other | Windows Notepad, for editing plain text. |  |  |  |
+Microsoft.MSPaint | Other | Paint 3D, for drawing and making simple 3D models. |  |  |  |
+Microsoft.MicrosoftStickyNotes | Other | Windows' Sticky Notes. |  |  |  |
+Microsoft.Windows.Photos | Other | Windows' Photos app. |  |  |  |
+Microsoft.WindowsAlarms | Other | Windows' Clock app, for alarms and timers. |  |  |  |
+Microsoft.ZuneMusic, Microsoft.ZuneVideo, wmplayer.exe | Other | Microsoft's players for music and video. |  |  |  |
+microsoft.windowscommunicationsapps | Other | Microsoft's older Mail and Calendar apps. |  |  |  |
+Microsoft.People | Other | Microsoft's older contacts app. |  |  |  |
+Microsoft.WindowsStore, Microsoft.DesktopAppInstaller | Other | The Microsoft Store, or the part of Windows that installs apps. |  |  |  |
+Microsoft.GetHelp, Microsoft.Getstarted | Other | Windows' help and tips. |  |  |  |
+MicrosoftWindows.CrossDevice | Other | The part of Windows that works with your phone. |  |  |  |
+Microsoft.BingSearch | Other | Microsoft's Bing search app. |  |  |  |
+Microsoft.BingSports, Microsoft.BingFinance | Other | Microsoft's apps for sport and money news. |  |  |  |
+Microsoft.BingTranslator | Other | Microsoft's Translator. |  |  |  |
+Microsoft.OfficeLens | Other | Office Lens, for scanning papers and whiteboards. |  |  |  |
+Microsoft.Todos | Other | Microsoft To Do, for lists. |  |  |  |
+Microsoft.Office.OneNote | Other | The older OneNote, for taking notes. |  |  |  |
+Microsoft.MicrosoftJournal, Microsoft.MicrosoftLoop | Other | A Microsoft app for notes. |  |  |  |
+Microsoft.MicrosoftPowerBIDesktop | Other | Power BI, for charts and reports. |  |  |  |
+Microsoft.MicrosoftDesigner | Other | Microsoft Designer, for making pictures. |  |  |  |
+Microsoft.MicrosoftPCManager | Other | Microsoft PC Manager, for cleaning up a PC. |  |  |  |
+MicrosoftCorporationII.MicrosoftFamily | Other | Microsoft Family Safety, for limiting and following a child's use. |  |  |  |
+Microsoft.MixedReality.Portal | Other | Windows Mixed Reality, for virtual reality headsets. |  |  |  |
+Microsoft.SurfaceHub | Other | Microsoft's app for Surface PC settings. |  |  |  |
+PowerToys.exe, PowerToys.PowerLauncher.exe, PowerToys.ColorPickerUI.exe, PowerToys.Peek.UI.exe | Other | PowerToys, Microsoft's extra tools for Windows. |  |  |  |
+mstsc.exe, MicrosoftCorporationII.Windows365, Microsoft.RemoteDesktop | Other | Microsoft's apps for connecting to another PC. |  |  |  |
+
+# Office, notes and mail
+MSACCESS.EXE | Other | Microsoft Access, for databases. |  |  |  |
+soffice.exe, swriter.exe, scalc.exe, simpress.exe | Other | LibreOffice, for documents, spreadsheets and slides. |  |  |  |
+DesktopEditors.exe, wps.exe | Other | An office program: ONLYOFFICE or WPS Office. |  |  |  |
+QBW32.EXE | Other | QuickBooks, for business accounts. |  |  |  |
+SumatraPDF.exe, FoxitPDFReader.exe, PDFXEdit.exe, okular.exe, NitroPDF.exe, pdf24.exe | Other | A program for reading or editing PDFs. |  |  |  |
+Drawboard.DrawboardPDF, 5E8FC25E.XodoDocs | Other | An app for reading and marking up PDFs. |  |  |  |
+Evernote.exe, Evernote.Evernote | Other | Evernote, for notes. |  |  |  |
+Joplin.exe, Logseq.exe, Standard Notes.exe, Typora.exe, Anytype.exe, AppFlowy.exe, AFFiNE.exe | Other | An app for notes and documents. |  |  |  |
+GoodnotesLimited.GoodNotesforWindows | Other | Goodnotes, for handwritten notes. |  |  |  |
+SAMSUNGELECTRONICSCoLtd.SamsungNotes | Other | Samsung Notes, for typed and handwritten notes. |  |  |  |
+Todoist.exe, 88449BC3.TodoistPlannerCalendarMSIX, TickTick.exe, Notion Calendar.exe | Other | An app for tasks or a calendar. |  |  |  |
+XMind.exe, FreePlane.exe | Other | A tool for drawing mind maps. |  |  |  |
+zotero.exe, Mendeley Reference Manager.exe | Other | Keeps track of research papers and sources. |  |  |  |
+ZohoCorp.ZohoNotebook | Other | Zoho Notebook, for notes. |  |  |  |
+thunderbird.exe, Mailspring.exe, MailClient.exe, Mailbird.exe, TheBat.exe, TheBat64.exe, Proton Mail.exe | Other | An app for email. |  |  |  |
+Grammarly.Desktop.exe, LanguageTool.exe | Other | Checks your spelling and grammar in other programs. |  |  |  |
+DeepL.exe | Other | DeepL, a translator. |  |  |  |
+D5EA27B7.Duolingo-LearnLanguagesforFree | Other | Duolingo, for learning languages. |  |  |  |
+
+# Files and downloads
+DropboxInc.Dropbox, AppleInc.iCloud, iCloud.exe, iCloudServices.exe, iCloudDrive.exe, Box.exe, pCloud.exe, MEGAsync.exe, ProtonDrive.exe, nextcloud.exe, owncloud.exe, cloud-drive-ui.exe | Other | Keeps files in step between this PC and online storage. |  |  |  |
+syncthing.exe, localsend_app.exe, kdeconnect-app.exe | Other | Sends files between your own devices. |  |  |  |
+qbittorrent.exe, uTorrent.exe, BitTorrent.exe, BitComet.exe, transmission-qt.exe, deluge.exe | Other | Downloads and shares files using BitTorrent. |  |  |  |
+IDMan.exe, fdm.exe, JDownloader2.exe, Motrix.exe | Other | Downloads files from websites. |  |  |  |
+WinRAR.exe, 7zFM.exe, 7zG.exe, peazip.exe, Bandizip.x64.exe | Other | Opens and makes zipped files. |  |  |  |
+
+# Music, video and pictures
+Spotify.exe | Other | Spotify, for music and podcasts. |  |  |  |
+AppleInc.AppleMusicWin, AppleInc.AppleTVWin, AppleInc.iTunes, iTunes.exe, AppleInc.AppleDevices | Other | Apple's apps for music, video and managing an iPhone. |  |  |  |
+AmazonMobileLLC.AmazonMusic, Amazon Music.exe, TIDAL.exe, Deezer.exe, YouTube Music.exe, PandoraMediaInc.29680B314EFC2 | Other | An app for streaming music. |  |  |  |
+4DF9E0F8.Netflix, AmazonVideo.PrimeVideo, Disney.37853FC22B2CE | Other | An app for streaming films and series. |  |  |  |
+Plex.exe, CAF9E577.Plex, Plex Media Server.exe, EmbyServer.exe, jellyfin.exe, kodi.exe, XBMCFoundation.Kodi, stremio.exe | Other | An app for watching or sharing your own films and music. |  |  |  |
+PotPlayerMini64.exe, GOM.exe, KMPlayer.exe, mpc-hc64.exe, mpc-be64.exe, mpv.exe, smplayer.exe, PowerDVD.exe, VideoLAN.VLC | Other | A video player. |  |  |  |
+foobar2000.exe, AIMP.exe, MusicBee.exe, winamp.exe, MediaMonkey.exe | Other | A music player. |  |  |  |
+FreeTube.exe | Other | FreeTube, for watching YouTube without an account. |  |  |  |
+BytedancePte.Ltd.TikTok, Facebook.InstagramBeta, Facebook.Facebook, 9E2F88E3.Twitter | Other | A social media app. |  |  |  |
+Illustrator.exe, Lightroom.exe, Creative Cloud.exe | Other | An Adobe program for pictures and design. |  |  |  |
+AdobeSystemsIncorporated.AdobeCreativeCloudExpress, AdobeSystemsIncorporated.AdobePhotoshopExpress | Other | An Adobe app for quick pictures and designs. |  |  |  |
+gimp-3.2.exe, GIMP.43237F745459, gimp-3.0.exe, gimp-2.10.exe | Other | GIMP, for editing images. |  |  |  |
+krita.exe | Other | Krita, for digital painting. |  |  |  |
+inkscape.exe, 25415Inkscape.Inkscape | Other | Inkscape, for drawing vector graphics. |  |  |  |
+PaintDotNet.exe | Other | Paint.NET, for editing images. |  |  |  |
+Canva.AffinitybyCanva | Other | Affinity, for editing photos, drawing and laying out pages. |  |  |  |
+CorelDRW.exe, aseprite.exe, Lunacy.exe, 89006A2E.AutodeskSketchBook | Other | A program for drawing and design. |  |  |  |
+darktable.exe, rawtherapee.exe, digikam.exe | Other | A program for sorting and editing photos. |  |  |  |
+i_view32.exe, i_view64.exe, xnviewmp.exe, ImageGlass.exe | Other | A picture viewer. |  |  |  |
+
+# 3D and engineering
+blender.exe, BlenderFoundation.Blender | Other | Blender, for 3D models and animation. |  |  |  |
+acad.exe, Revit.exe, Fusion360.exe, 3dsmax.exe | Other | An Autodesk program for 3D or technical design. |  |  |  |
+SLDWORKS.exe | Other | SolidWorks, for designing parts and machines. |  |  |  |
+FreeCAD.exe, LibreCAD.exe, kicad.exe | Other | A free program for technical design. |  |  |  |
+Ultimaker-Cura.exe, prusa-slicer.exe, orca-slicer.exe, bambu-studio.exe | Other | Prepares models for a 3D printer. |  |  |  |
+qgis-bin.exe, googleearth.exe | Other | A program for maps: QGIS or Google Earth. |  |  |  |
+
+# PC makers and accessories
+DellInc.DellSupportAssistforPCs, SupportAssistAgent.exe | Other | Dell SupportAssist, which checks Dell PCs for problems. |  |  |  |
+DellInc.MyDell, DellInc.DellOptimizer, DellInc.DellPowerManager | Other | A Dell app for PC settings. |  |  |  |
+DellInc.DellUpdate, DellInc.DellDigitalDelivery, Dell.D3.WinSvc.exe | Other | Installs updates and programs on Dell PCs. |  |  |  |
+DellInc.AlienwareCommandCenter, AWCC.exe | Other | Alienware Command Center, for lights and settings on Alienware PCs. |  |  |  |
+AD2F1837.myHP, AD2F1837.HPSystemEventUtility, AD2F1837.HPPrivacySettings, AD2F1837.HPJumpStarts | Other | An HP app for PC settings. |  |  |  |
+AD2F1837.HPSupportAssistant, HPSF.exe, AD2F1837.HPPCHardwareDiagnosticsWindows | Other | An HP app that checks HP PCs for problems. |  |  |  |
+TouchpointAnalyticsClientService.exe | Other | HP's service that collects information about how the PC is working. |  |  |  |
+AD2F1837.HPPrinterControl | Other | HP Smart, for HP printers. |  |  |  |
+AD2F1837.HPQuickDrop, SAMSUNGELECTRONICSCoLtd.SamsungQuickShare | Other | Sends files between this PC and a phone. |  |  |  |
+AD2F1837.OMENCommandCenter, OmenCommandCenterBackground.exe | Other | HP's OMEN app, for gaming PC settings. |  |  |  |
+E046963F.LenovoSettingsforEnterprise | Other | Lenovo Vantage for work PCs, for settings and updates. |  |  |  |
+E0469640.LenovoUtility | Other | Makes the special keys on Lenovo keyboards work. |  |  |  |
+E0469640.SmartAppearance | Other | Lenovo Smart Appearance, which changes how you look on camera. |  |  |  |
+Lenovo.Modern.ImController.exe | Other | A background service for Lenovo's own apps. |  |  |  |
+B9ECED6F.ASUSPCAssistant | Other | MyASUS, for ASUS PC settings and support. |  |  |  |
+B9ECED6F.ASUSKeyboardHotkeys, B9ECED6F.ScreenPadMaster, AsusOptimization.exe | Other | Makes ASUS laptop keys and second screens work. |  |  |  |
+B9ECED6F.Glidex | Other | ASUS GlideX, which shares screens between your devices. |  |  |  |
+ArmouryCrate.exe, ArmouryCrate.Service.exe | Other | ASUS Armoury Crate, for lights and settings on gaming PCs. |  |  |  |
+AcerIncorporated.AcerCareCenterS, AcerIncorporated.AcerSense, AcerIncorporated.QuickAccess, PredatorSense.exe | Other | An Acer app for PC settings. |  |  |  |
+9426MICRO-STARINTERNATION.MSICenter, 9426MICRO-STARINTERNATION.BusinessCenter, 9426MICRO-STARINTERNATION.MSICenterS, Dragon Center.exe | Other | MSI's app for PC settings. |  |  |  |
+SAMSUNGELECTRONICSCoLtd.GalaxyBook, SAMSUNGELECTRONICSCO.LTD.SamsungPCCleaner, SAMSUNGELECTRONICSCO.LTD.SamsungRecovery | Other | A Samsung app for PC settings and care. |  |  |  |
+SAMSUNGELECTRONICSCO.LTD.PCGallery, SAMSUNGELECTRONICSCO.LTD.SamsungStudio | Other | A Samsung app for photos or videos. |  |  |  |
+SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows | Other | SmartThings, for controlling smart home devices. |  |  |  |
+SAMSUNGELECTRONICSCoLtd.SamsungFlux, SAMSUNGELECTRONICSCoLtd.MultiControl, SamsungDeX.exe | Other | Lets this PC work with a Samsung phone or tablet. |  |  |  |
+SAMSUNGELECTRONICSCO.LTD.GalaxyBuds | Other | Samsung's app for its earbuds. |  |  |  |
+SamsungMagician.exe | Other | Samsung Magician, for checking Samsung drives. |  |  |  |
+AppUp.IntelGraphicsExperience, AppUp.IntelArcSoftware, IntelGraphicsSoftware.exe, NVIDIACorp.NVIDIAControlPanel, AdvancedMicroDevicesInc-2.AMDRadeonSoftware | Other | Graphics card settings from Intel, NVIDIA or AMD. |  |  |  |
+RealtekSemiconductorCorp.RealtekAudioControl, RealtekSemiconductorCorp.HPAudioControl, RtkAudUService64.exe | Other | Realtek's sound settings, which come with many PCs. |  |  |  |
+A-Volute.Nahimic, NahimicSvc64.exe, NahimicService.exe, WavesSvc64.exe | Other | Sound effects that come with some PCs: Nahimic or Waves MaxxAudio. |  |  |  |
+DolbyLaboratories.DolbyAccess, DolbyLaboratories.DolbyAudio, DTSInc.DTSSoundUnbound, FxSound.exe | Other | Changes how sound plays on this PC. |  |  |  |
+Creative.App.exe | Other | Creative's app for Sound Blaster sound cards and headsets. |  |  |  |
+SteelSeriesGG.exe, SteelSeriesSonar.exe, SteelSeriesEngine.exe | Other | SteelSeries' app for its mice, keyboards and headsets. |  |  |  |
+RazerAppEngine.exe, Razer Synapse 3.exe, Razer Central.exe | Other | Razer's app for its mice, keyboards and headsets. |  |  |  |
+RazerCortex.exe | Other | Razer Cortex, for finding game deals and speeding up games. |  |  |  |
+iCUE.exe, LCore.exe | Other | An app for Corsair or Logitech mice, keyboards and headsets. |  |  |  |
+logioptionsplus_agent.exe, LogiOptions.exe, LogiOptionsMgr.exe | Other | Logitech's app for its mice and keyboards. |  |  |  |
+LogiTune.exe, Poly Lens.exe | Other | An app for setting up work headsets and webcams. |  |  |  |
+StreamDeck.exe | Other | Elgato's app for its Stream Deck buttons. |  |  |  |
+NZXT CAM.exe, SignalRgb.exe, OpenRGB.exe, FanControl.exe | Other | Controls lights and fans inside a PC. |  |  |  |
+MSIAfterburner.exe, RTSS.exe | Other | Tunes graphics cards and shows speed figures over games. |  |  |  |
+
+# Windows add-ons and tools
+wallpaper32.exe, wallpaper64.exe, 12030rocksdanister.LivelyWallpaper | Other | Shows moving wallpapers on your desktop. |  |  |  |
+Rainmeter.exe, TranslucentTB.exe, DisplayFusion.exe, 40459File-New-Project.EarTrumpet | Other | Changes how the Windows desktop looks or works. |  |  |  |
+flux.exe | Other | f.lux, which makes the screen warmer at night. |  |  |  |
+Everything.exe, Flow.Launcher.exe, Listary.exe | Other | Finds files and programs quickly. |  |  |  |
+CCleaner.exe, CCleaner64.exe, RevoUPort.exe, bleachbit.exe, WizTree64.exe | Other | Cleans up files or removes programs. |  |  |  |
+HWiNFO64.exe, cpuz_x64.exe, GPU-Z.exe, DiskInfo64.exe | Other | Shows details about the parts inside a PC. |  |  |  |
+Speedtest.exe, Ookla.SpeedtestbyOokla | Other | Speedtest, which measures your internet speed. |  |  |  |
+rufus.exe, Etcher.exe | Other | Puts a system such as Windows or Linux on a USB stick. |  |  |  |
+
+# VPNs
+ExpressVPN.exe, Surfshark.exe, CyberGhost.exe, Windscribe.exe, pia-client.exe | Other | A VPN, which hides where your internet traffic comes from. |  |  |  |
+ProtonVPN.exe, PureVPN.exe, IPVanish.exe, TurboVPN.exe, hsscp.exe | Other | A VPN, which hides where your internet traffic comes from. |  |  |  |
+Mullvad VPN.exe, wireguard.exe, openvpn-gui.exe, ovpnconnector.exe, Hiddify.exe, v2rayN.exe | Other | A VPN or similar tool for private internet traffic. |  |  |  |
+PanGPA.exe, PanGPS.exe, vpnui.exe, csc_ui.exe, vpnagent.exe | Other | A VPN for reaching a work or school network, from Palo Alto or Cisco. |  |  |  |
+hamachi-2-ui.exe, hamachi-2.exe, RvRvpnGui.exe | Other | Joins PCs in different places as if they shared a network. |  |  |  |
+
+# Security and passwords
+AvastUI.exe, AvastSvc.exe, AVGUI.exe, avp.exe, avpui.exe, bdagent.exe, seccenter.exe, egui.exe, ekrn.exe, NortonUI.exe, NortonSecurity.exe, mcshield.exe, 5A894077.McAfeeSecurity | Other | An antivirus program. |  |  |  |
+mbam.exe, mbamtray.exe, Malwarebytes.exe, AdwCleaner.exe | Other | Malwarebytes, which finds harmful programs. |  |  |  |
+QHSafeTray.exe, 360Tray.exe, avgnt.exe, Avira.Systray.exe, WRSA.exe, PSUAMain.exe, uiWinMgr.exe, K7TSMngr.exe, ONLINENT.EXE, EMLPROXY.EXE | Other | Part of an antivirus program, such as Avira, Quick Heal or K7. |  |  |  |
+MsMpEng.exe | Other | Microsoft Defender, the antivirus built into Windows. |  |  |  |
+GlassWire.exe, simplewall.exe | Other | Shows or blocks what programs send over the internet. |  |  |  |
+1Password.exe, DC5C6510.2032887045529, Bitwarden.exe, 8bitSolutionsLLC.bitwardendesktop, KeePass.exe, KeePassXC.exe, Dashlane.exe, keeperpasswordmanager.exe, NordPass.exe, Enpass.exe, ProtonPass.exe, SAMSUNGELECTRONICSCO.LTD.SamsungPass | Other | A password manager. |  |  |  |
+
+# Work tracking and family controls. Kept out of the kinds that are expected to see your screen, because people should know when they're being watched.
+HubstaffClient.exe | Other | Hubstaff, which tracks work time for an employer. |  |  |  | It can take screenshots for your employer.
+timedoctor2.exe | Other | Time Doctor, which tracks work time for an employer. |  |  |  |
+Upwork.exe | Other | Upwork's app, for freelance work and tracking its hours. |  |  |  |
+ManicTime.exe, ManicTimeClient.exe | Other | ManicTime, which records what you do on this PC. |  |  |  |
+RescueTime.exe, aw-qt.exe | Other | Records how long you spend in each app: RescueTime or ActivityWatch. |  |  |  |
+QAppTray.exe | Other | Qustodio, which lets a parent limit and follow a child's use. |  |  |  |
+
 # Remote control. Kept out of the kinds that are expected to see your screen, because scammers use these too.
 AnyDesk.exe, TeamViewer.exe, rustdesk.exe, parsecd.exe, MicrosoftCorporationII.QuickAssist | Other | Lets someone see or control this PC from another one. If you didn't choose to use it, find out how it got here. | Talking to the person connected. | | | Showing your screen to the person connected.
+RemotePCDesktop.exe, UltraViewer_Desktop.exe, UltraViewer_Service.exe, Supremo.exe, ToDesk.exe, AeroAdmin.exe, AA_v3.exe, HopToDesk.exe, dwagent.exe | Other | Lets someone see or control this PC from another one. If you didn't choose to use it, find out how it got here. |  |  |  |
+SRServer.exe, strwinclt.exe, remoting_host.exe, LogMeIn.exe, ScreenConnect.ClientService.exe, ScreenConnect.WindowsClient.exe, bomgar-scc.exe, ZohoMeeting.exe, rutserv.exe, rfusclient.exe | Other | Lets helpers or IT staff see and control this PC. If you didn't choose to use it, find out how it got here. |  |  |  |
+AteraAgent.exe, NinjaRMMAgent.exe | Other | Lets a company manage this PC. If it isn't theirs, find out how it got here. |  |  |  |
+winvnc.exe, vncserver.exe, tvnserver.exe, rserver3.exe | Other | A VNC or Radmin server, which lets other PCs see and control this one. If you didn't set it up, find out how it got here. |  |  |  |
+vncviewer.exe, tvnviewer.exe, Radmin.exe, nxplayer.exe, Moonlight.exe | Other | Shows and controls another PC from this one. |  |  |  |
+sunshine.exe | Other | Sunshine, which streams this PC to another device. |  |  |  |
+spacedeskService.exe, duet.exe | Other | Turns a tablet or phone into a second screen. |  |  |  |
+scrcpy.exe, QtScrcpy.exe, Vysor.exe, ApowerMirror.exe, AirDroid.exe | Other | Shows and controls a phone from this PC. |  |  |  |
+synergy.exe, MouseWithoutBorders.exe | Other | Shares one mouse and keyboard between PCs. |  |  |  |
+
+# Design, media and work tools
+SketchUp.exe | Other | A tool for drawing 3D models. |  |  |  |
+maya.exe | Other | Autodesk Maya, a tool for 3D modelling and animation. |  |  |  |
+InDesign.exe | Other | Adobe InDesign, a tool for laying out pages. |  |  |  |
+JabraDirect.exe | Other | A tool for setting up Jabra headsets. |  |  |  |
+virtualdj.exe | Other | A tool for mixing music and video. |  |  |  |
+calibre.exe | Other | A tool for reading and organising ebooks. |  |  |  |
+FortiClient.exe | Other | A Fortinet app for connecting to work networks. |  |  |  |

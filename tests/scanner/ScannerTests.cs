@@ -322,6 +322,25 @@ static class ScannerTests
         ProgramDetails notepad = ProgramInfo.Describe(new AppRow { Name = "x", IsDesktop = true, Id = windows + @"\System32\dllhost.exe" });
         Check("Windows files are credited to Microsoft", true, notepad.MadeBy.StartsWith("Microsoft"));
 
+        // The whole app directory
+        string directory;
+        using (var list = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("KnownApps.txt"), System.Text.Encoding.UTF8)) directory = list.ReadToEnd();
+        var known = KnownApps.Parse(directory);
+        var entries = directory.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
+        // Many programs share these file names, and matching is by name only.
+        var tooCommon = new HashSet<string>("launcher game client updater update main app service start helper setup install server shipping browser agent dashboard tray player editor electron nw hl2 peak repo discovery shootergame".Split(' ').Select(n => n + ".exe"), StringComparer.OrdinalIgnoreCase);
+        Check("the app directory isn't empty", true, known.Count > 500);
+        Check("every app says what it is, in a full sentence", "", string.Join(", ", known.Where(a => !a.Value.What.EndsWith(".")).Select(a => a.Key)));
+        Check("what an app is stays short", "", string.Join(", ", known.Where(a => a.Value.What.Length > 140).Select(a => a.Key)));
+        Check("reasons are short, full sentences", "", string.Join(", ", known.Where(a => a.Value.Reasons.Values.Any(why => !why.EndsWith(".") || why.Length > 140)).Select(a => a.Key)));
+        Check("every kind is a real one", "", string.Join(", ", entries.Select(l => l.Split('|')[1].Trim()).Where(kind => !Enum.GetNames(typeof(Category)).Contains(kind))));
+        Check("no name that many programs share", "", string.Join(", ", known.Keys.Where(tooCommon.Contains)));
+        Check("no stray spaces or empty names", "", string.Join(", ", entries.SelectMany(l => l.Split('|')[0].TrimEnd().Split(',').Select((n, i) => i == 0 ? n : n.StartsWith(" ") ? n.Substring(1) : " " + n)).Where(n => n.Length == 0 || n != n.Trim() || n.Contains("  "))));
+        Check("no folders in names", "", string.Join(", ", known.Keys.Where(n => n.IndexOfAny(new[] { '\\', '/' }) >= 0)));
+        Check("nothing is called safe", "", string.Join(", ", known.Where(a => System.Text.RegularExpressions.Regex.IsMatch(a.Value.What + " " + string.Join(" ", a.Value.Reasons.Values), @"\bsafe(ly)?\b")).Select(a => a.Key)));
+        Check("anti-cheat looking at the screen is pointed out", false, new Settings().Expects(KnownApps.Find(@"C:\x\vgc.exe").Category, Permission.Screen));
+        Check("work trackers taking screenshots are pointed out", false, new Settings().Expects(KnownApps.Find(@"C:\x\HubstaffClient.exe").Category, Permission.Screen));
+
         ChartNumbers();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
