@@ -59,8 +59,17 @@ namespace Shushit
             // "--settings <file>" keeps a separate set of choices, for testing
             bool separate = args.Length == 2 && args[0] == "--settings";
             if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
-            var app = new Application();
-            app.Run(new MainWindow(separate ? args[1] : Settings.DefaultPath).window);
+            string path = separate ? Path.GetFullPath(args[1]) : Settings.DefaultPath;
+            // While it watches, its window may be hidden. Opening Shushit again brings that window back.
+            bool first;
+            using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
+            {
+                if (!first) { show.Set(); return; }
+                var app = new Application();
+                var main = new MainWindow(path);
+                System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Reveal)); }, null, -1, false);
+                app.Run(main.window);
+            }
         }
 
         MainWindow(string path)

@@ -844,11 +844,11 @@ namespace Shushit
             return toggle;
         }
 
-        static void Fact(Panel body, string label, string text)
+        static void Fact(Panel body, string label, string text, double width = 108)
         {
             var row = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
             TextBlock name = Text(label, M, "Quiet");
-            name.Width = 108;
+            name.Width = width;
             Side(row, name, Dock.Left);
             row.Children.Add(Text(text, M, "Ink"));
             body.Children.Add(row);

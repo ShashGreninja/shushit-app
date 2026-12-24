@@ -118,7 +118,7 @@ namespace Shushit
             clear.IsEnabled = lately.Count > 0;
             Option(body, "History", lately.Count == 0 ? "Empty. It's kept on this PC for 30 days." : Wording.Count(lately.Count, "use", "uses") + " noticed. Kept on this PC for 30 days.", clear);
             foreach (LiveUse use in lately.Take(4))
-                Fact(body, Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture), use.Name + ", " + Name(use.Permission) + (settings.Expects(use.ToApp(), use.Permission) ? "" : ". Not expected by your rules."));
+                Fact(body, Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture), use.Name + ", " + Name(use.Permission) + (settings.Expects(use.ToApp(), use.Permission) ? "" : ". Not expected by your rules."), 144);
             return Card("Watching", null, body);
         }
     }
