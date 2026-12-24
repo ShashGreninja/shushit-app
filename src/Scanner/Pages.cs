@@ -242,8 +242,10 @@ namespace PrivacyScanner
                 owner.SetResourceReference(TextElement.ForegroundProperty, "Quiet");
                 name.Inlines.Add(owner);
             }
-            if (flagged && tag) { Border pill = Pill("Worth a look"); DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill); }
-            lines.Children.Add(name);
+            var top = new DockPanel();
+            if (flagged && tag) { Border pill = Pill("Worth a look"); DockPanel.SetDock(pill, Dock.Right); top.Children.Add(pill); }
+            top.Children.Add(name);
+            lines.Children.Add(top);
             var uses = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
             foreach (Permission p in Permissions.OrderByDescending(p => p == Only)) { FrameworkElement use = UseText(app, p, cutoff, now); if (use != null) uses.Children.Add(use); }
             lines.Children.Add(uses);

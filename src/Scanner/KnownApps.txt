@@ -8,7 +8,7 @@ chrome.exe, msedge.exe, firefox.exe, brave.exe, opera.exe, vivaldi.exe, comet.ex
 # Pieces that other programs are built from
 CefSharp.BrowserSubprocess.exe | Helper | A small web browser that other programs build in to show pages. On its own the name says little, so judge it by the program it belongs to. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it. | A page shown inside that program can ask for it.
 msedgewebview2.exe | Helper | Microsoft's built-in browser, which many programs use to show pages. Judge it by the program that was open at the time. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it. | A page shown inside another program can ask for it.
-dllhost.exe | Helper | A Windows helper that runs one piece of another program separately, so a crash there doesn't take the rest down. It's normal to see, but the name hides who it's working for. | | | Windows features and other programs can ask for location through it.
+dllhost.exe | Helper | A normal Windows helper that runs parts of other programs. | | | Another program asked through it.
 svchost.exe | Helper | Runs Windows' own background services. | | | Services such as automatic time zone use it.
 netsh.exe | Helper | A Windows tool for viewing and changing network settings. | | | Windows treats listing nearby Wi-Fi networks as using your location.
 
