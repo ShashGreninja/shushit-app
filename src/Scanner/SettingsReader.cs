@@ -13,6 +13,9 @@ namespace PrivacyScanner
     /// <summary>A problem worth explaining to the user in its own words.</summary>
     public sealed class ScanException : Exception { public ScanException(string message) : base(message) { } }
 
+    /// <summary>Windows Settings is open, and the user asked not to have it closed for them.</summary>
+    public sealed class SettingsOpenException : Exception { }
+
     /// <summary>
     /// Reads the camera, microphone and location pages of Windows Settings while they are off-screen.
     /// Windows no longer keeps usage times anywhere else a normal app can read. Presses nothing.
@@ -26,9 +29,14 @@ namespace PrivacyScanner
 
         public static string PageFor(Permission p) { return Pages[p]; }
 
-        public static List<PermissionReport> ReadAll(Action<Permission> onStart)
+        public static List<PermissionReport> ReadAll(bool closeIfOpen, Action<Permission> onStart)
         {
-            if (HiddenSettings.IsOpen()) throw new ScanException("Windows Settings is open. Close it, then scan again.");
+            // A window the user had open may be minimised, which hides its contents, or be in use. A fresh one is neither.
+            if (HiddenSettings.IsOpen())
+            {
+                if (!closeIfOpen) throw new SettingsOpenException();
+                if (!HiddenSettings.CloseOpenWindow()) throw new ScanException("Windows Settings didn't close. Close it yourself, then scan again.");
+            }
             var reports = new List<PermissionReport>();
             using (var settings = new HiddenSettings())
                 foreach (Permission p in Pages.Keys)
@@ -118,6 +126,20 @@ namespace PrivacyScanner
 
         /// <summary>True if the user has Settings open, including minimised.</summary>
         public static bool IsOpen() { return Find(false) != IntPtr.Zero; }
+
+        /// <summary>Closes the user's own Settings window, the same way its X button does.</summary>
+        public static bool CloseOpenWindow()
+        {
+            IntPtr h = Find(false);
+            var clock = Stopwatch.StartNew();
+            while (h != IntPtr.Zero && clock.ElapsedMilliseconds < 4000)
+            {
+                Native.PostMessage(h, 0x10 /* close */, IntPtr.Zero, IntPtr.Zero);
+                Thread.Sleep(300);
+                h = Find(false);
+            }
+            return h == IntPtr.Zero;
+        }
 
         void Watch()
         {

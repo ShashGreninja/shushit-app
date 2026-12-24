@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -156,6 +157,33 @@ static class ScannerTests
         Check("in use now counts for every period", true, new Use { Text = "Currently in use" }.Since(AppTable.Cutoff(Period.Week, now)));
         Check("exactly a week ago still counts", true, new Use { Last = now.AddDays(-7) }.Since(AppTable.Cutoff(Period.Week, now)));
 
+        // Rules and settings
+        var s = new Settings();
+        Check("starts on Balanced", Preset.Balanced, s.Preset);
+        DateTime week = AppTable.Cutoff(Period.Week, now);
+        flow.Category = Category.Unknown;
+        Check("an unknown app is pointed out", true, s.IsWorthALook(flow, Permission.Microphone, week));
+        Check("not for use outside the period", false, s.IsWorthALook(flow, Permission.Location, week));
+        flow.Category = Category.Recording;
+        Check("an expected use is not pointed out", false, s.IsWorthALook(flow, Permission.Microphone, week));
+        s.Expect(Category.Recording, Permission.Microphone, false);
+        Check("changing one rule makes it Custom", Preset.Custom, s.Preset);
+        Check("and takes effect", true, s.IsWorthALook(flow, Permission.Microphone, week));
+        s.SetFine(@"C:\Apps\Flow\app-1.0.0\Flow.exe", Permission.Microphone, true);
+        Check("marked as fine survives an update", false, s.IsWorthALook(flow, Permission.Microphone, week));
+        s.Period = Period.Year; s.Theme = Theme.Dark; s.ScanOnOpen = false; s.CloseWindowsSettings = false;
+        Settings copy = Settings.Parse(s.ToText());
+        Check("every setting survives saving", s.ToText(), copy.ToText());
+        Check("including custom rules", false, copy.Expects(Category.Recording, Permission.Microphone));
+        s.Use(Preset.Strict);
+        Check("picking a preset replaces custom rules", Preset.Strict, Settings.Parse(s.ToText()).Preset);
+        Settings damaged = Settings.Parse("period=99\npreset=\nrule.Nope=m\ngarbage\ntheme=Purple\nscanOnOpen=maybe");
+        Check("a damaged file gives the defaults", new Settings().ToText(), damaged.ToText());
+
+        // Clues
+        Check("log sources become names", "Windows Backup, Legion Space", string.Join(", ", Clues.Name(new[] { "Microsoft-Windows-CloudStore", "LegionSpace", "Microsoft-Windows-CloudRestoreLauncher", "Microsoft-Windows-Bits-Client", "Microsoft-Windows-Something", "BTHUSB", "Intel-SST-OED" })));
+        Check("nothing useful gives nothing", 0, Clues.Name(new[] { "Microsoft-Windows-Kernel-General", "" }).Count);
+
         // Explaining programs
         Check("a part and its program are told apart", false, ProgramInfo.SameThing("Safe Exam Browser (x64)", "CefSharp.BrowserSubprocess"));
         Check("one name written two ways is the same", true, ProgramInfo.SameThing("Safe Exam Browser (x64)", "SafeExamBrowser.Client"));
@@ -176,7 +204,7 @@ static class ScannerTests
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         List<PermissionReport> all;
-        try { all = SettingsReader.ReadAll(null); }
+        try { all = SettingsReader.ReadAll(true, null); }
         catch (ScanException e) { Console.WriteLine("STOPPED  " + e.Message); return 2; }
         double seconds = clock.Elapsed.TotalSeconds;
         foreach (PermissionReport r in all)
@@ -188,6 +216,7 @@ static class ScannerTests
         List<AppRow> table = AppTable.Build(all, OlderRecords.Read(), ProgramInfo.NameOf);
         Console.WriteLine("--- joined with older records: " + table.Count + " apps, oldest " + AppTable.Oldest(table));
         foreach (Period p in Enum.GetValues(typeof(Period))) Console.WriteLine(p + ": " + table.Count(x => x.UsedSince(AppTable.Cutoff(p, DateTime.Now))) + " used");
+        foreach (AppRow x in table) { x.Category = ProgramInfo.CategoryOf(x); if (x.Category == Category.Helper) { var timer = Stopwatch.StartNew(); List<string> clues = Clues.For(x); Console.WriteLine("  clues for " + x.Name + " (" + timer.ElapsedMilliseconds + " ms): " + string.Join(" / ", clues)); } }
         foreach (AppRow x in table.Where(x => x.IsDesktop)) { ProgramDetails d = ProgramInfo.Describe(x); Console.WriteLine("  " + x.Name + " | part of: " + (ProgramInfo.OwnerOf(x) ?? "-") + " | " + (d.Known == null ? "not in list" : "known") + " | " + d.MadeBy + " | " + d.Query); }
         foreach (AppRow x in table.Where(x => !x.IsDesktop)) { ProgramDetails d = ProgramInfo.Describe(x); Console.WriteLine("  [package] " + x.Name + " | " + (d.Known == null ? "not in list" : "known") + " | " + d.MadeBy); }
         Console.WriteLine("took " + seconds.ToString("0.0") + " s, Settings visible for " + Math.Round(HiddenSettings.VisibleMs) + " ms, left open: " + HiddenSettings.IsOpen());

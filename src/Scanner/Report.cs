@@ -160,6 +160,11 @@ namespace PrivacyScanner
             return t.ToString(t.Year == now.Year ? "d MMM" : "d MMM yyyy", culture);
         }
 
+        public static string List(IList<string> names)
+        {
+            return names.Count < 2 ? string.Concat(names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names.Last();
+        }
+
         public static string Count(int n, string one, string many) { return n + " " + (n == 1 ? one : many); }
     }
 }

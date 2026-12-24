@@ -35,6 +35,22 @@ namespace PrivacyScanner
             finally { DeleteObject(bitmap); }
         }
 
+        /// <summary>From 0 for a black logo to 1 for a white one, ignoring the transparent parts.</summary>
+        public static double Brightness(BitmapSource image)
+        {
+            var plain = new FormatConvertedBitmap(image, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[plain.PixelWidth * plain.PixelHeight * 4];
+            plain.CopyPixels(pixels, plain.PixelWidth * 4, 0);
+            double light = 0, seen = 0;
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                double alpha = pixels[i + 3] / 255.0;
+                light += alpha * (pixels[i] * 0.07 + pixels[i + 1] * 0.72 + pixels[i + 2] * 0.21) / 255;
+                seen += alpha;
+            }
+            return seen == 0 ? 0.5 : light / seen;
+        }
+
         [StructLayout(LayoutKind.Sequential)] struct SIZE { public int Width, Height; }
 
         [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

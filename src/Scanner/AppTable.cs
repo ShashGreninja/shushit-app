@@ -26,6 +26,7 @@ namespace PrivacyScanner
         public bool IsDesktop;
         /// <summary>The installed program this one is a piece of, if that isn't clear from its name.</summary>
         public string Owner;
+        public Category Category = Category.Unknown;
         public readonly Dictionary<Permission, Use> Uses = new Dictionary<Permission, Use>();
 
         public DateTime Newest { get { return Uses.Values.Max(u => u.Last ?? (u.Text != null ? DateTime.MaxValue : DateTime.MinValue)); } }
