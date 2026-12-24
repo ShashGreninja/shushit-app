@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Privacy Scanner" Width="760" Height="720" MinWidth="560" MinHeight="480"
+        Title="Privacy Scanner" Width="960" Height="760" MinWidth="820" MinHeight="520"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
         Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}">
@@ -9,23 +9,23 @@
       <Setter Property="Control.Template">
         <Setter.Value>
           <ControlTemplate>
-            <Rectangle Margin="-3" RadiusX="7" RadiusY="7" StrokeThickness="2" Stroke="{DynamicResource Ink}"/>
+            <Rectangle Margin="-2" RadiusX="7" RadiusY="7" StrokeThickness="2" Stroke="{DynamicResource Ink}"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
 
     <Style TargetType="Button">
-      <Setter Property="Background" Value="{DynamicResource Raised}"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
-      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Padding" Value="14,7"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                    BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -38,8 +38,87 @@
       </Setter>
     </Style>
 
+    <!-- The "?" on each row -->
+    <Style x:Key="Help" TargetType="ToggleButton">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Box" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14">
+              <TextBlock x:Name="Mark" Text="?" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Ink}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}"/>
+                <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Surface}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Period choices, joined into one control -->
+    <Style x:Key="Period" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Period"/>
+      <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="5" Padding="14,6"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Surface}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Column headings, which also filter the table -->
+    <Style x:Key="Column" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Margin" Value="-8,0,0,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="6" Padding="8,6"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Margin" Value="0,1,8,0"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style x:Key="ColumnCount" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+
     <Style TargetType="ScrollBar">
-      <Setter Property="Width" Value="10"/>
+      <Setter Property="Width" Value="12"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ScrollBar">
@@ -49,7 +128,7 @@
               <Track.Thumb>
                 <Thumb MinHeight="28">
                   <Thumb.Template>
-                    <ControlTemplate TargetType="Thumb"><Border Margin="2,3" CornerRadius="3" Background="{DynamicResource Quiet}"/></ControlTemplate>
+                    <ControlTemplate TargetType="Thumb"><Border Margin="3" CornerRadius="3" Background="{DynamicResource Scroll}"/></ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
               </Track.Thumb>
@@ -58,71 +137,61 @@
         </Setter.Value>
       </Setter>
     </Style>
-
-    <!-- The three permissions, as tabs that also carry the result -->
-    <Style x:Key="Tab" TargetType="RadioButton">
-      <Setter Property="GroupName" Value="Permission"/>
-      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Grid Background="Transparent">
-              <Border x:Name="Box" CornerRadius="6" Padding="16,12,16,14">
-                <ContentPresenter/>
-              </Border>
-              <Rectangle x:Name="Bar" Height="3" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Bottom" Margin="16,0" Fill="{DynamicResource Accent}" Visibility="Hidden"/>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/>
-                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.45"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="TabName" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/></Style>
-    <Style x:Key="TabCount" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
-      <Setter Property="Margin" Value="0,2,0,0"/>
-    </Style>
   </Window.Resources>
 
-  <Grid Margin="28,22,28,20">
+  <Grid Margin="28,24,28,24">
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
     </Grid.RowDefinitions>
 
-    <StackPanel>
-      <TextBlock x:Name="Title" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock x:Name="Status" Margin="0,6,0,0" Foreground="{DynamicResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-    </StackPanel>
-
-    <UniformGrid Grid.Row="1" Rows="1" Margin="-6,18,-6,0">
-      <RadioButton x:Name="MicrophoneTab" Style="{StaticResource Tab}" Margin="6,0">
-        <StackPanel><TextBlock Text="Microphone" Style="{StaticResource TabName}"/><TextBlock x:Name="MicrophoneCount" Style="{StaticResource TabCount}"/></StackPanel>
-      </RadioButton>
-      <RadioButton x:Name="CameraTab" Style="{StaticResource Tab}" Margin="6,0">
-        <StackPanel><TextBlock Text="Camera" Style="{StaticResource TabName}"/><TextBlock x:Name="CameraCount" Style="{StaticResource TabCount}"/></StackPanel>
-      </RadioButton>
-      <RadioButton x:Name="LocationTab" Style="{StaticResource Tab}" Margin="6,0">
-        <StackPanel><TextBlock Text="Location" Style="{StaticResource TabName}"/><TextBlock x:Name="LocationCount" Style="{StaticResource TabCount}"/></StackPanel>
-      </RadioButton>
-    </UniformGrid>
-
-    <Border Grid.Row="2" Margin="0,14,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1">
-      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="True" FocusVisualStyle="{StaticResource Focus}">
-        <StackPanel x:Name="List" Margin="0,4,14,16"/>
-      </ScrollViewer>
-    </Border>
-
-    <DockPanel Grid.Row="3" Margin="0,16,0,0" LastChildFill="False">
-      <Button x:Name="Scan" DockPanel.Dock="Right" Margin="10,0,0,0">Scan again</Button>
-      <Button x:Name="OpenSettings" DockPanel.Dock="Right">Change this in Windows</Button>
+    <DockPanel>
+      <Button x:Name="Scan" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="20,2,0,0">Scan again</Button>
+      <StackPanel>
+        <TextBlock x:Name="Title" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Status" Margin="0,5,0,0" Foreground="{DynamicResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
     </DockPanel>
+
+    <DockPanel Grid.Row="1" Margin="0,18,0,14">
+      <Border Background="{DynamicResource Line}" CornerRadius="7" Padding="2" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="PeriodWeek" Style="{StaticResource Period}">7 days</RadioButton>
+          <RadioButton x:Name="PeriodMonth" Style="{StaticResource Period}">30 days</RadioButton>
+          <RadioButton x:Name="PeriodYear" Style="{StaticResource Period}">1 year</RadioButton>
+          <RadioButton x:Name="PeriodAll" Style="{StaticResource Period}">All time</RadioButton>
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="Coverage" Margin="16,0,0,0" Foreground="{DynamicResource Quiet}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+    </DockPanel>
+
+    <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="20,8,32,8">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition/><ColumnDefinition Width="140"/><ColumnDefinition Width="140"/><ColumnDefinition Width="140"/><ColumnDefinition Width="40"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="App" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <ToggleButton x:Name="MicrophoneColumn" Grid.Column="1" Style="{StaticResource Column}" ToolTip="Show only apps that used your microphone">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE720;" Style="{StaticResource Glyph}"/>
+                <StackPanel><TextBlock Text="Microphone" FontWeight="SemiBold"/><TextBlock x:Name="MicrophoneCount" Style="{StaticResource ColumnCount}"/></StackPanel></StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="CameraColumn" Grid.Column="2" Style="{StaticResource Column}" ToolTip="Show only apps that used your camera">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE722;" Style="{StaticResource Glyph}"/>
+                <StackPanel><TextBlock Text="Camera" FontWeight="SemiBold"/><TextBlock x:Name="CameraCount" Style="{StaticResource ColumnCount}"/></StackPanel></StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="LocationColumn" Grid.Column="3" Style="{StaticResource Column}" ToolTip="Show only apps that used your location">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE707;" Style="{StaticResource Glyph}"/>
+                <StackPanel><TextBlock Text="Location" FontWeight="SemiBold"/><TextBlock x:Name="LocationCount" Style="{StaticResource ColumnCount}"/></StackPanel></StackPanel>
+            </ToggleButton>
+          </Grid>
+        </Border>
+        <ProgressBar x:Name="Progress" Grid.Row="1" Height="3" VerticalAlignment="Top" Maximum="3" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Accent}" Visibility="Collapsed" Panel.ZIndex="1"/>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Visible" Focusable="True" FocusVisualStyle="{StaticResource Focus}">
+          <StackPanel x:Name="List" Margin="20,0,20,20"/>
+        </ScrollViewer>
+      </Grid>
+    </Border>
   </Grid>
 </Window>

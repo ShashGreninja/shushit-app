@@ -31,7 +31,6 @@ namespace PrivacyScanner
         public string LastUsedText;
 
         public bool HasBeenUsed { get { return LastUsedText != null; } }
-        public bool IsPartOfWindows { get { return IsDesktop && Id.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\", StringComparison.OrdinalIgnoreCase); } }
     }
 
     public sealed class PermissionReport
@@ -44,10 +43,7 @@ namespace PrivacyScanner
         public List<AppUse> Apps = new List<AppUse>();
 
         public IEnumerable<AppUse> Desktop { get { return Apps.Where(a => a.IsDesktop); } }
-        public IEnumerable<AppUse> StoreOn { get { return Apps.Where(a => !a.IsDesktop && a.On == true); } }
-        public IEnumerable<AppUse> StoreOff { get { return Apps.Where(a => !a.IsDesktop && a.On != true); } }
         public int UsedCount { get { return Apps.Count(a => a.HasBeenUsed); } }
-        public int OnButUnusedCount { get { return StoreOn.Count(a => !a.HasBeenUsed); } }
     }
 
     /// <summary>Turns the raw elements of a Settings page into a report. Relies on element IDs, never on English text.</summary>
@@ -86,7 +82,7 @@ namespace PrivacyScanner
                     app.LastUsedText = Clean(detail.Name);
                     app.LastUsed = ParseTime(detail.Name, culture);
                 }
-                string key = app.IsDesktop ? app.Name + "|" + WithoutVersions(id) : id;
+                string key = app.IsDesktop ? WithoutVersions(id) : id;
                 AppUse other;
                 if (!found.TryGetValue(key, out other) || IsNewer(app, other)) found[key] = app;
             }
@@ -139,7 +135,10 @@ namespace PrivacyScanner
             return n.Length > 0 ? n : Path.GetFileNameWithoutExtension(id);
         }
 
-        static string WithoutVersions(string path)
+        public static bool IsDesktopId(string id) { return DesktopId.IsMatch(id); }
+
+        /// <summary>The same for every version of a program that installs each one in its own folder.</summary>
+        public static string WithoutVersions(string path)
         {
             return string.Join("\\", path.Split('\\').Select(p => VersionFolder.IsMatch(p) ? "*" : p));
         }
@@ -150,11 +149,10 @@ namespace PrivacyScanner
 
     public static class Wording
     {
-        public static string When(AppUse app, DateTime now, CultureInfo culture)
+        public static string When(Use use, DateTime now, CultureInfo culture)
         {
-            if (!app.HasBeenUsed) return "No use recorded";
-            if (app.LastUsed == null) return app.LastUsedText;
-            DateTime t = app.LastUsed.Value;
+            if (use.Last == null) return use.Text ?? "";
+            DateTime t = use.Last.Value;
             int days = (now.Date - t.Date).Days;
             if (days == 0) return "Today, " + t.ToString("t", culture);
             if (days == 1) return "Yesterday, " + t.ToString("t", culture);

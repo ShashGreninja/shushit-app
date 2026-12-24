@@ -69,8 +69,7 @@ static class ScannerTests
         Check("desktop programs have no switch of their own", null, r.Desktop.Single().On);
         Check("time is read", new DateTime(2026, 12, 22, 23, 28, 27), r.Apps[0].LastUsed);
         Check("used count", 2, r.UsedCount);
-        Check("on but never used", 1, r.OnButUnusedCount);
-        Check("switched off", "News", r.StoreOff.Single().Name);
+        Check("switched off", false, r.Apps.Single(a => a.Name == "News").On);
         Check("apps allowed", true, r.AppsAllowed);
         Check("desktop allowed", true, r.DesktopAllowed);
 
@@ -92,8 +91,8 @@ static class ScannerTests
         Check("different programs with one name stay apart", 2, PageParser.Parse(Permission.Camera, page, India).Apps.Count);
 
         string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        Check("Windows' own programs are recognised", true, new AppUse { IsDesktop = true, Id = windows + @"\System32\dllhost.exe" }.IsPartOfWindows);
-        Check("a folder that only starts the same is not Windows", false, new AppUse { IsDesktop = true, Id = windows + @"Tools\x.exe" }.IsPartOfWindows);
+        Check("Windows' own programs are recognised", true, ProgramInfo.IsPartOfWindows(windows + @"\System32\dllhost.exe"));
+        Check("a folder that only starts the same is not Windows", false, ProgramInfo.IsPartOfWindows(windows + @"Tools\x.exe"));
 
         // A program listed without a time
         page = Page(Permission.Camera, true, true, true);
@@ -120,14 +119,54 @@ static class ScannerTests
 
         // Wording
         var now = new DateTime(2026, 12, 24, 18, 0, 0);
-        Func<DateTime, string> when = t => Wording.When(new AppUse { LastUsed = t, LastUsedText = "x" }, now, India);
+        Func<DateTime, string> when = t => Wording.When(new Use { Last = t }, now, India);
         Check("today", "Today, " + new DateTime(2026, 12, 24, 9, 5, 0).ToString("t", India), when(new DateTime(2026, 12, 24, 9, 5, 0)));
         Check("late last night is yesterday", true, when(new DateTime(2026, 12, 23, 23, 59, 0)).StartsWith("Yesterday"));
         Check("this week", "6 days ago", when(new DateTime(2026, 12, 18, 9, 0, 0)));
         Check("older", "12 Nov", when(new DateTime(2026, 11, 12, 9, 0, 0)));
         Check("last year", "12 Nov 2025", when(new DateTime(2025, 11, 12, 9, 0, 0)));
-        Check("never", "No use recorded", Wording.When(new AppUse(), now, India));
-        Check("unreadable time shows what Windows said", "Currently in use", Wording.When(new AppUse { LastUsedText = "Currently in use" }, now, India));
+        Check("unreadable time shows what Windows said", "Currently in use", Wording.When(new Use { Text = "Currently in use" }, now, India));
+
+        // One row per app, across permissions and older records
+        var mic = Page(Permission.Microphone, true, true, true);
+        AddDesktop(mic, @"C:\Apps\Flow\app-2.0.1\Flow.exe", "Flow", Used("20-12-2026", "10:00:00"));
+        AddStore(mic, "Contoso.Chat_1a2b3c4d5e6f7", "Chat", true, null);
+        var cam = Page(Permission.Camera, true, true, false);
+        AddDesktop(cam, @"C:\Apps\Flow\app-1.0.0\Flow.exe", "Flow", Used("01-12-2026", "10:00:00"));
+        var older = new[] {
+            new PastUse { Permission = Permission.Microphone, Id = @"C:\Apps\Flow\app-1.0.0\Flow.exe", When = new DateTime(2026, 8, 1) },
+            new PastUse { Permission = Permission.Location, Id = @"C:\Apps\Flow\app-1.0.0\Flow.exe", When = new DateTime(2026, 7, 14) },
+            new PastUse { Permission = Permission.Microphone, Id = @"C:\Old\gone.exe", When = new DateTime(2025, 11, 1) } };
+        List<AppRow> rows = AppTable.Build(new[] { PageParser.Parse(Permission.Microphone, mic, India), PageParser.Parse(Permission.Camera, cam, India) }, older, id => "name of " + System.IO.Path.GetFileName(id));
+        AppRow flow = rows[0];
+        Check("versions and permissions share a row", 3, rows.Count);
+        Check("an older record never replaces a newer time", new DateTime(2026, 12, 20, 10, 0, 0), flow.Uses[Permission.Microphone].Last);
+        Check("an older record fills a gap", new DateTime(2026, 7, 14), flow.Uses[Permission.Location].Last);
+        Check("the row points at the version used last", @"C:\Apps\Flow\app-2.0.1\Flow.exe", flow.Id);
+        Check("the shared switch is kept per permission", false, flow.Uses[Permission.Camera].On);
+        Check("apps only in older records get a name", "name of gone.exe", rows.Single(x => x.Id == @"C:\Old\gone.exe").Name);
+        Check("oldest record", new DateTime(2025, 11, 1), AppTable.Oldest(rows));
+
+        // Periods
+        Func<Period, int> used = p => rows.Count(x => x.UsedSince(AppTable.Cutoff(p, now)));
+        Check("week", 1, used(Period.Week));
+        Check("month", 1, used(Period.Month));
+        Check("year leaves out what is older", 1, used(Period.Year));
+        Check("all time", 2, used(Period.All));
+        Check("in use now counts for every period", true, new Use { Text = "Currently in use" }.Since(AppTable.Cutoff(Period.Week, now)));
+        Check("exactly a week ago still counts", true, new Use { Last = now.AddDays(-7) }.Since(AppTable.Cutoff(Period.Week, now)));
+
+        // Explaining programs
+        Check("a part and its program are told apart", false, ProgramInfo.SameThing("Safe Exam Browser (x64)", "CefSharp.BrowserSubprocess"));
+        Check("one name written two ways is the same", true, ProgramInfo.SameThing("Safe Exam Browser (x64)", "SafeExamBrowser.Client"));
+        Check("known by file name wherever it is installed", true, KnownApps.Find(@"D:\Anything\CEFSHARP.BrowserSubprocess.exe") != null);
+        Check("known by package name", true, KnownApps.Find("Microsoft.WindowsCamera_8wekyb3d8bbwe").Reasons.ContainsKey(Permission.Camera));
+        Check("unknown programs are not guessed at", null, KnownApps.Find(@"C:\x\mystery.exe"));
+        var privateRow = new AppRow { Name = "mystery", IsDesktop = true, Id = @"C:\Users\someone\secret project\mystery.exe" };
+        Check("a web search never includes the folder", "what is mystery.exe", ProgramInfo.Describe(privateRow).Query);
+        Check("a missing file is explained", true, ProgramInfo.Describe(privateRow).MadeBy.StartsWith("Can't tell"));
+        ProgramDetails notepad = ProgramInfo.Describe(new AppRow { Name = "x", IsDesktop = true, Id = windows + @"\System32\dllhost.exe" });
+        Check("Windows files are credited to Microsoft", true, notepad.MadeBy.StartsWith("Microsoft"));
 
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
@@ -146,6 +185,11 @@ static class ScannerTests
             foreach (AppUse a in r.Apps)
                 Console.WriteLine("  " + (a.IsDesktop ? "desktop" : a.On == true ? "on     " : "off    ") + " " + a.Name + " | " + (a.LastUsed.HasValue ? a.LastUsed.Value.ToString("yyyy-MM-dd HH:mm:ss") : a.LastUsedText ?? "-"));
         }
+        List<AppRow> table = AppTable.Build(all, OlderRecords.Read(), ProgramInfo.NameOf);
+        Console.WriteLine("--- joined with older records: " + table.Count + " apps, oldest " + AppTable.Oldest(table));
+        foreach (Period p in Enum.GetValues(typeof(Period))) Console.WriteLine(p + ": " + table.Count(x => x.UsedSince(AppTable.Cutoff(p, DateTime.Now))) + " used");
+        foreach (AppRow x in table.Where(x => x.IsDesktop)) { ProgramDetails d = ProgramInfo.Describe(x); Console.WriteLine("  " + x.Name + " | part of: " + (ProgramInfo.OwnerOf(x) ?? "-") + " | " + (d.Known == null ? "not in list" : "known") + " | " + d.MadeBy + " | " + d.Query); }
+        foreach (AppRow x in table.Where(x => !x.IsDesktop)) { ProgramDetails d = ProgramInfo.Describe(x); Console.WriteLine("  [package] " + x.Name + " | " + (d.Known == null ? "not in list" : "known") + " | " + d.MadeBy); }
         Console.WriteLine("took " + seconds.ToString("0.0") + " s, Settings visible for " + Math.Round(HiddenSettings.VisibleMs) + " ms, left open: " + HiddenSettings.IsOpen());
         return 0;
     }
