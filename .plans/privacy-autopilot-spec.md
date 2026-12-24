@@ -135,7 +135,7 @@ Design consequences:
 - Always close the hidden window, including after a failure. A leftover one made the next normal opening of Settings appear off-screen.
 - For "Fix all", which the user starts, show Settings or a clear "working" screen. Hiding is unnecessary there.
 - **Unexplained side effect:** during the tests, Xbox Game Bar's stored camera entry went from "Prompt" to blank, although no test targeted it. The tests had opened the Camera page, but the cause was not established. Compare every app's permissions before and after each change, not only the one being changed.
-- Never move or reuse a Settings window the user has open, including a minimised one. Wait until it is closed.
+- Never move or reuse a Settings window the user has open, including a minimised one. For a scan the user started, close it the way its X button does, then open a fresh one. The user can choose to be asked first. Always-on enforcement still waits, because nobody asked for that change at that moment.
 - Put the hidden window back in its original place before closing it. Otherwise Windows remembers the wrong position; this was found and fixed in the scanner.
 - Hidden windows that operate Settings may look suspicious to security software. Disclose this behaviour plainly in the app and source.
 - Not yet tested: other apps, camera and location, other PCs and Windows versions, and changing many apps in a row.
@@ -345,7 +345,11 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 ### Phase 1: Free scanner
 A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
 
-**Status:** second version built on 2026-12-24 in `src/Scanner`.
+**Status:** third version built on 2026-12-24 in `src/Scanner`.
+
+- **Four pages:** Overview, Apps, Rules and Settings, with a sidebar. The look takes after Wispr Flow.
+- **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". Every rule can be changed, and one app can be marked as fine. Rules never block anything in the scanner, and the page says so.
+- **Who asked, for shared helpers like COM Surrogate:** Windows doesn't record it, and the parent process is always a Windows service. The "?" shows what else Windows logged within three seconds, as a clue rather than proof. On the test PC, Windows Backup finished in the same second as COM Surrogate's location use. The full app could do better by watching live, when the helper's command line names the component it is running.
 
 - **One table:** a row per app, with a column each for microphone, camera and location.
 - **Periods:** 7 days (the default), 30 days, 1 year and all time. Windows only gives each app's *latest* use, so one scan covers every period and switching is instant. Older uses come from the out-of-date registry records in section 3; on the test PC they reach back to July 2026.
