@@ -1,5 +1,5 @@
 # Builds with the C# compiler that comes with Windows, so there's no SDK to install.
-#   .\build.ps1          tests, then the scanner
+#   .\build.ps1          tests, then the scanner and its command-line version
 #   .\build.ps1 -Live    also scans this PC and prints the result
 #   .\build.ps1 -Out X   builds into folder X, for when the scanner in bin is open
 #   .\build.ps1 -Screenshots    retakes the Store screenshots, with made-up apps
@@ -15,11 +15,17 @@ $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFram
     ForEach-Object { "/r:$(Join-Path $fw $_)" }
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
 $logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
+$cli = "$PSScriptRoot\src\Cli\Cli.cs"
 
-& $csc @common /target:exe "/out:$out\ScannerTests.exe" $logic "$PSScriptRoot\tests\scanner\ScannerTests.cs"
+& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$PSScriptRoot\tests\scanner\ScannerTests.cs"
 if ($LASTEXITCODE) { throw 'The tests did not compile' }
 & "$out\ScannerTests.exe"
 if ($LASTEXITCODE) { throw 'Tests failed' }
+
+# In a folder of its own, because Windows sees shushit.exe and Shushit.exe as the same name
+$null = New-Item -ItemType Directory -Force "$out\cli"
+& $csc @common /target:exe "/out:$out\cli\shushit.exe" "/win32icon:$src\app.ico" $logic $cli
+if ($LASTEXITCODE) { throw 'The command-line version did not compile' }
 
 if (Test-Path "$src\App.cs") {
     # Colours and styles share one list of names, and a clash only shows up as a crash

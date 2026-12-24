@@ -342,8 +342,37 @@ static class ScannerTests
         Check("work trackers taking screenshots are pointed out", false, new Settings().Expects(KnownApps.Find(@"C:\x\HubstaffClient.exe").Category, Permission.Screen));
 
         ChartNumbers();
+        CommandLine();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
+    }
+
+    static void CommandLine()
+    {
+        DateTime now = new DateTime(2026, 12, 25, 12, 0, 0);
+        CliOptions o = CliOptions.Parse(new[] { "--period", "month", "--only", "mic", "--json" });
+        Check("the command line scans unless told otherwise", "scan Month Microphone True", o.Command + " " + o.Period + " " + o.Permission + " " + o.Json);
+        Check("a name can have spaces without quotes", "docker desktop", CliOptions.Parse(new[] { "why", "docker", "desktop" }).Subject);
+        foreach (string wrong in new[] { "--period", "--period 1", "--period never", "--only 2", "--only sound", "--nope", "delete", "why" })
+            Check("it refuses \"" + wrong + "\"", true, CliOptions.Parse(wrong.Split(' ')).Error != null);
+
+        var settings = new Settings();
+        AppRow call = App("Zoom", Category.Calls, Permission.Microphone, now.AddDays(-1)), odd = App("Block \"Puzzle\"", Category.Game, Permission.Location, now.AddDays(-2)), old = App("Old", Category.Unknown, Permission.Camera, now.AddDays(-90));
+        var rows = new List<AppRow> { call, odd, old };
+        List<CliText.Line> lines = CliText.Lines(rows, settings, AppTable.Cutoff(Period.Week, now), null);
+        Check("what stands out comes first, and old uses stay out", "Block \"Puzzle\" True, Zoom False", string.Join(", ", lines.Select(l => l.App.Name + " " + l.Flagged)));
+        string table = CliText.Table(lines, Period.Week, false, now, India);
+        Check("the short table leaves out expected uses", false, table.Contains("Zoom"));
+        Check("and counts what stands out", true, table.Contains("1 use is worth a look, out of 2 in the last 7 days."));
+        Check("everything can be shown", true, CliText.Table(lines, Period.Week, true, now, India).Contains("Zoom"));
+        Check("an empty scan says so", true, CliText.Table(new List<CliText.Line>(), Period.Month, false, now, India).StartsWith("Nothing used your"));
+        string json = CliText.Json(lines, Period.Week, settings.Preset, now);
+        Check("JSON escapes quotes", true, json.Contains("\"Block \\\"Puzzle\\\"\""));
+        Check("JSON escapes folders and odd characters", "\"C:\\\\x\\u0009\"", CliText.Quote("C:\\x\t"));
+        Check("JSON has a time a script can read", true, json.Contains("\"lastUsed\": \"2026-12-23T12:00:00\""));
+        Check("part of a name finds the app", "Zoom", string.Join(",", CliText.Matching(rows, "zoo").Select(r => r.Name)));
+        Check("an exact name wins", 1, CliText.Matching(new[] { call, App("Zoom Rooms", Category.Calls, Permission.Camera, now) }, "zoom").Count);
+        Check("the rules show the preset", true, CliText.Rules(settings).StartsWith("Preset: Balanced"));
     }
 
     static int Live()
