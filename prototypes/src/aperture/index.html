@@ -2,7 +2,7 @@
 <html lang="en" class="loading">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shushit: What’s your PC hiding?</title>
+<title>Shushit: You have company.</title>
 <meta name="description" content="Shushit shows which apps used your mic, camera, location and screen on Windows, and when.">
 <meta name="theme-color" content="#070908">
 <script>document.documentElement.classList.add("js")</script>
@@ -11,41 +11,36 @@
 </head>
 <body>
 <a class="skip" href="#who">Skip to content</a>
-<div class="opening" aria-hidden="true"><div class="veil"></div><div class="panes"><i style="--at:0"></i><i style="--at:7"></i><i style="--at:14"></i><i style="--at:21"></i><i style="--at:4"></i><i style="--at:11"></i><i style="--at:18"></i><i style="--at:1"></i><i style="--at:8"></i><i style="--at:15"></i><i style="--at:22"></i><i style="--at:5"></i><i style="--at:12"></i><i style="--at:19"></i><i style="--at:2"></i><i style="--at:9"></i><i style="--at:16"></i><i style="--at:23"></i><i style="--at:6"></i><i style="--at:13"></i><i style="--at:20"></i><i style="--at:3"></i><i style="--at:10"></i><i style="--at:17"></i></div></div>
+<!-- waking -->
 <header class="top"><a href="#" aria-label="Shushit, back to the top"><!-- mark --></a><nav aria-label="Page"><a href="#who">See a scan</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a></nav></header>
 <main>
 
-<section class="stage" id="lens" style="--long:760">
+<section class="stage" id="lens" style="--long:800">
   <div class="hold">
     <div class="scene"></div>
-    <div class="cue hero" data-cue="-1 0 .05 .11">
-      <h1>What’s your<br>PC hiding?</h1>
-      <p class="lead">Shushit shows which apps used your mic, camera, location and screen, and when.</p>
-      <a class="btn" href="#who">See a sample scan</a>
-    </div>
-    <div class="cue left" data-cue=".17 .23 .4 .45"><h2>Four<br>ways in.</h2><p class="lead">Every app that used one left a trace.</p></div>
-    <ul class="cue spots" data-cue=".23 .28 .4 .44"><li><span>Microphone</span><span>Wallpaper Changer, yesterday</span></li><li><span>Camera</span><span>PDF Converter, 5 days ago</span></li><li><span>Location</span><span>Block Puzzle, 3 days ago</span></li><li><span>Screen</span><span>Screen Recorder, yesterday</span></li></ul>
-    <div class="cue left" data-cue=".49 .54 .61 .66"><h2>Look<br>closer.</h2></div>
-    <div class="through"><h2>See who, when<br>and why.</h2></div>
+    <div class="cue hero" data-cue="-1 0 .04 .1"><h1>You have<br>company.</h1></div>
+    <a class="cue down" data-cue="-1 0 .02 .05" href="#who" aria-label="Go to a sample scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8Q12 18 21 8"/></svg></a>
+    <div class="cue left" data-cue=".17 .23 .4 .45"><h2>Four<br>ways in.</h2></div>
+    <ul class="cue spots" data-cue=".23 .28 .4 .44"><li><span>Microphone</span><span>Yesterday, 21:48</span></li><li><span>Camera</span><span>5 days ago</span></li><li><span>Location</span><span>3 days ago</span></li><li><span>Screen</span><span>Yesterday, 18:05</span></li></ul>
+    <div class="cue left" data-cue=".49 .54 .62 .67"><h2>So who<br>was it?</h2></div>
+    <div class="through"><h2>Shushit<br>names names.</h2></div>
   </div>
 </section>
 
 <div class="silver" data-light>
 <section class="wrap who" id="who" aria-label="A sample scan">
-  <div class="bar rise"><!-- presets --><p class="lead" data-verdict aria-live="polite">3 of 8 apps worth a look</p></div>
+  <div class="bar rise">
+    <p class="lead">See which apps used your mic, camera, location and screen, and which had no reason to.</p>
+    <div><!-- presets --><p data-verdict aria-live="polite">3 of 8 apps worth a look</p></div>
+  </div>
   <div class="rise"><!-- ledger --></div>
-  <ul class="trio">
-    <li class="rise"><h3>Who</h3><p>Every app that used something, and who made it.</p></li>
-    <li class="rise"><h3>When</h3><p>The last 7 days, 30 days, a year or as far back as Windows remembers.</p></li>
-    <li class="rise"><h3>Why</h3><p>A plain reason for every flag, and a way to its permissions in Windows.</p></li>
-  </ul>
 </section>
 </div>
 
 <section class="stage" id="barrel" style="--long:480">
   <div class="hold">
     <div class="scene"></div><div class="iris"></div>
-    <div class="cue over" data-cue=".1 .17 .68 .78"><h2 class="huge">1,000+ apps<br>recognised.</h2><p class="lead">Shushit knows what each one is, so it can tell when a game wants your location. Apps it doesn’t know stand out too.</p></div>
+    <div class="cue over" data-cue=".1 .17 .68 .78"><h2 class="huge">1,000+ apps<br>recognised.</h2><p class="lead">It knows what each one is for. So when a game wants your location, it stands out.</p></div>
   </div>
 </section>
 
@@ -56,30 +51,33 @@
   </div>
 </section>
 
-<section class="stage" id="shut" style="--long:380">
+<section class="stage" id="shut" style="--long:740">
+  <span class="stop" id="privacy"></span>
   <div class="hold">
     <div class="scene"></div>
-    <div class="cue centre" data-cue=".34 .5 .74 .86"><h2 class="huge">Your results<br>stay on your PC.</h2></div>
+    <div class="cue low" data-cue=".12 .18 .29 .35"><h2>And what about us?</h2></div>
+    <div class="cue centre" data-cue=".6 .67 .89 .97"><h2 class="huge">Your results<br>stay on your PC.</h2></div>
+    <div class="cue floor" data-cue=".69 .76 .89 .97"><!-- facts --></div>
   </div>
 </section>
-<section class="wrap quiet" id="privacy"><!-- facts --></section>
 
 <section class="wrap ask" id="questions">
   <h2 class="rise">Good to know.</h2>
   <div class="rise"><!-- asks --></div>
 </section>
 
-<section class="stage" id="end" style="--long:340">
+<section class="stage" id="end" style="--long:540">
   <div class="hold">
     <div class="scene"></div>
-    <div class="cue hero last" data-cue=".52 .78">
-      <h2 class="huge">Take a<br>closer look.</h2>
-      <!-- join: Be one of the first 1,000 on the mailing list, and your access is free for life. -->
+    <svg class="lids" aria-hidden="true"><!-- lids --></svg>
+    <div class="cue last" data-cue=".78 .91">
+      <h2 class="huge">Now it’s<br>just you.</h2>
+      <!-- join -->
     </div>
   </div>
 </section>
 </main>
-<!-- foot -->
+<footer class="foot"><nav aria-label="More"><a href="https://shashgreninja.github.io/shushit-site/privacy/">Privacy policy</a><a href="mailto:helloanswer12346@gmail.com?subject=Shushit">Contact us</a></nav></footer>
 <script src="page.js"></script>
 </body>
 </html>

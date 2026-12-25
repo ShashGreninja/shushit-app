@@ -269,9 +269,23 @@ silicon.visible=false
 }else silicon.visible=true
 renderer.render(scene,camera)
 }
+// y: how far down the page its middle is. r: how wide it looks from the middle. open: how far the lids are open
+function watch({y,r,open}){
+canvas.style.opacity='1'
+camera.position.z=.73+1.56*h/(2*Math.tan(camera.fov*PI/360)*r)
+camera.setViewOffset(w,h,0,h/2-y,w,h)
+subject.rotation.set(vy*.5+.09*sin(clock*.71),vx*.8+.16*sin(clock*.47),.2*sin(clock*.2))
+subject.position.set(vx*.32+.07*sin(clock*.47),-vy*.16,0)
+for(let g of layers){g.position.z=0;g.rotation.z=0}
+let wide=.13+.07*sin(clock*.6)+.05*open
+for(let blade of blades){blade.position.x=wide;blade.rotation.z=.37-.43*wide}
+for(let l of lenses)l.material.uniforms.strength.value=1.13*(.3+.7*open)
+dust.visible=false;flare.value=0;time.value=clock
+renderer.render(scene,camera)
+}
 return {
 size,
-draw(p,time,x,y){clock=time;vx=x/2;vy=y/2;pose(p)},
+draw(p,time,x,y){clock=time;vx=x/2;vy=y/2;typeof p==='object'?watch(p):pose(p)},
 /** Where a point on one of the seven parts is on the page, in pixels */
 at(layer,x,y,z){spot.set(x,y,z);layers[layer].localToWorld(spot).project(camera);return [(spot.x+1)/2*w,(1-spot.y)/2*h]},
 dispose(){renderer.dispose();renderer.forceContextLoss()}

@@ -30,17 +30,17 @@ export const STORIES = [
   ["Your security camera had an audience.", "The FTC said Ring gave staff and contractors access to customers' private videos. Customers got over $5.6 million back.", "Ring, 2023", "https://www.ftc.gov/news-events/news/press-releases/2024/04/ftc-sends-refunds-ring-customers-stemming-2023-settlement-over-charges-company-failed-block"],
 ];
 export const FACTS = [
-  ["Reads", "Which apps can use your mic, camera, location and screen, and when they last did."],
-  ["Sends", "Nothing, unless you click to search the web for an app's name."],
-  ["Changes", "Nothing in Windows. It can't block an app."],
-  ["Saves", "Your choices, in one small file on your PC."],
+  ["Reads", "Which apps used what, and when."],
+  ["Sends", "Nothing, unless you look an app up online."],
+  ["Changes", "Nothing in Windows."],
+  ["Saves", "Your choices, in one small file."],
 ];
 export const ASKS = [
   ["When can I get it?", "Soon. It will be in the Microsoft Store. It's free, and it needs Windows 11."],
-  ["What do the first 1,000 people get?", "Lifetime free access to everything we add to Shushit, including features that others will pay for. The scanner itself is free for everyone."],
   ["Does it block apps?", "No. It shows you what happened and explains it. To change something, it opens the right page in Windows Settings."],
   ["Can it show every use?", "No. Windows keeps only the latest time each app used something, and it doesn't record every kind of screen capture."],
   ["Why does it open Windows Settings?", "Shushit uses Settings to check access. If Settings is already open, Shushit closes it first. You can choose to be asked."],
   ["Can I set my own rules?", "Yes. Choose a preset, then fine-tune it for individual apps."],
+  ["What do the first 1,000 people get?", "Lifetime free access to everything we add to Shushit, including features that others will pay for. The scanner itself is free for everyone."],
 ];
 export const NAMES = ["Chrome", "Discord", "Zoom", "Docker", "Steam", "OBS Studio", "Slack", "Firefox", "Teams", "WhatsApp", "Telegram", "Signal", "Notion", "Spotify", "Valorant", "Fortnite", "Minecraft", "Roblox", "Elden Ring", "Overwatch", "Photoshop", "Blender", "Figma", "Cursor", "ChatGPT", "Claude", "Brave", "Opera", "Vivaldi", "Skype", "Webex", "Audacity", "VLC", "Audition", "Premiere", "DaVinci Resolve", "CapCut", "Illustrator", "Lightroom", "Canva", "Obsidian", "Postman", "GitHub", "PyCharm", "WebStorm", "Rider", "Sublime", "Notepad++", "Unity", "Unreal", "Godot", "Arduino", "Android Studio", "Copilot", "Perplexity", "Ollama", "LM Studio", "Grammarly", "Otter", "Krisp", "Voicemod", "ShareX", "Lightshot", "Snagit", "Camtasia", "Bandicam", "Loom", "TeamViewer", "AnyDesk", "Parsec", "Dropbox", "OneDrive", "Google Drive", "Evernote", "Todoist", "Thunderbird", "Outlook", "Excel", "PowerPoint", "OneNote", "Rocket League", "Apex", "Destiny", "Cyberpunk", "Genshin", "League of Legends", "Dota", "Counter-Strike", "PUBG", "Rust", "Terraria", "Hades", "Stardew", "Palworld", "Baldur", "Starfield", "Witcher", "Skyrim", "Fallout", "Civilization", "Battlefield", "Halo", "Forza", "Epic Games", "Ubisoft", "Battle.net", "Rockstar", "Xbox", "GeForce", "Streamlabs", "VirtualBox", "VMware", "Tailscale", "NordVPN", "ExpressVPN", "Proton", "Bitwarden", "1Password", "KeePass", "Malwarebytes", "Avast", "Norton", "McAfee", "Element", "Viber", "LINE", "Messenger", "Instagram", "TikTok", "Netflix", "iTunes", "Tidal", "Deezer", "Ableton", "Reaper", "Cubase", "GIMP", "Krita", "Inkscape", "LibreOffice", "Zotero", "Duolingo", "MATLAB", "SketchUp", "SolidWorks", "Fusion", "Arc", "Tor", "Thorium", "Waterfox", "LibreWolf", "Zen", "Floorp", "Windsurf", "Zed", "Warp", "GitKraken", "FileZilla", "PuTTY", "WinSCP", "DBeaver", "Wireshark"];

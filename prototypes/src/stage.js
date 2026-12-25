@@ -9,7 +9,8 @@ export const along = (points) => (x) => {
   return points[points.length - 1][1];
 };
 
-const stages = [], pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+export const pointer = { x: 0, y: 0, tx: 0, ty: 0, used: false };
+const stages = [];
 let quality = 1, slow = [], last = 0, moved = 0, readied = 0;
 
 export function stage(section, { make, layers = 1, at = (x) => x, each } = {}) {
@@ -73,7 +74,7 @@ function frame(now) {
 export function start() {
   addEventListener("scroll", () => { moved = performance.now(); }, { passive: true });
   addEventListener("resize", () => stages.forEach(fit));
-  addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { pointer.tx = (e.clientX / innerWidth - 0.5) * 2; pointer.ty = (e.clientY / innerHeight - 0.5) * 2; } }, { passive: true });
+  addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { pointer.tx = (e.clientX / innerWidth - 0.5) * 2; pointer.used = true; pointer.ty = (e.clientY / innerHeight - 0.5) * 2; } }, { passive: true });
   requestAnimationFrame(frame);
 }
 
