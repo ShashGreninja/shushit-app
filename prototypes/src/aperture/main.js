@@ -55,11 +55,11 @@ stage($("#shut"), { make: aperture, at: along([[0, 0.665], [0.3, 0.722], [0.58, 
 // The end: the lens is the iris of an eye that watches the pointer. It shuts, and what's left is the logo
 const lids = $(".lids"), box = $("#end .hold");
 function gaze(x) {
-  const w = box.clientWidth, h = box.clientHeight, wide = w > h, open = 1 - ease(0.36, 0.74, x), rest = ease(0.64, 0.88, x), mix = (a, b) => a + (b - a) * rest;
+  const w = box.clientWidth, h = box.clientHeight, wide = w > h, open = 1 - ease(0.464, 0.786, x), rest = ease(0.707, 0.893, x), mix = (a, b) => a + (b - a) * rest;
   const tall = wide ? mix(Math.min(h * 0.31, w * 0.2), h * 0.17) : mix(w * 0.36, w * 0.2);
   return { open, y: h * mix(wide ? 0.47 : 0.42, wide ? 0.21 : 0.2), half: wide ? mix(w * 0.42, w * 0.25) : mix(w * 0.47, w * 0.36), up: tall, down: tall, r: tall * 1.16, lid: Math.max(4, Math.min(w, h) * (0.004 + 0.013 * (1 - open))), lash: Math.min(w, h) * 0.075 * ease(0.42, 0, open) };
 }
-stage($("#end"), { make: aperture, at: gaze, each(x, s) { show(s, ease(0.09, 0.24, x)); draw(lids, eye({ ...gaze(x), x: box.clientWidth / 2 })); } });
+stage($("#end"), { make: aperture, at: gaze, each(x, s) { show(s, ease(0.07, 0.19, x)); draw(lids, eye({ ...gaze(x), x: box.clientWidth / 2 })); } });
 demo(); asks($("#questions")); glide();
 
 // The cases slide past sideways as you scroll down
