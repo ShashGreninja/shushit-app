@@ -42,7 +42,7 @@ html:not(.js) .stage .cue { position: relative; inset: auto; padding: 40px var(-
 .js .opening { display: grid; } .js:not(.loading) .opening { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* The sample scan */
-.icon { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 9px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 9px; background: var(--hue); fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .presets { display: inline-flex; padding: 5px; border-radius: 99px; background: var(--well); }
 .presets legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .presets label { position: relative; cursor: pointer; } .presets input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
