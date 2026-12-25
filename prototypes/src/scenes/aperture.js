@@ -269,15 +269,26 @@ silicon.visible=false
 }else silicon.visible=true
 renderer.render(scene,camera)
 }
+// Quick glances with short stops, like an eye that has lost sight of something: where it looks (across, down) and for how long
+const GLANCES=[[0,0,.5],[-.9,.1,.5],[-.6,-.45,.28],[.85,-.2,.62],[1,.3,.26],[.35,.4,.4],[-1,.25,.55],[-.2,-.5,.3],[.7,.05,.24],[.95,-.3,.5],[-.45,.35,.36],[0,0,.7]],FLICK=.15
+const LOOP=GLANCES.reduce((sum,g)=>sum+g[2]+FLICK,0)
+function glance(t){
+let i=0;t%=LOOP
+while(t>GLANCES[i][2]+FLICK){t-=GLANCES[i][2]+FLICK;i++}
+let from=GLANCES[i],to=GLANCES[(i+1)%GLANCES.length],k=smooth(clamp((t-from[2])/FLICK))
+return [from[0]+(to[0]-from[0])*k,from[1]+(to[1]-from[1])*k,clamp(1-t/.32)]
+}
 // y: how far down the page its middle is. r: how wide it looks from the middle. open: how far the lids are open
 function watch({y,r,open}){
 canvas.style.opacity='1'
 camera.position.z=.73+1.56*h/(2*Math.tan(camera.fov*PI/360)*r)
 camera.setViewOffset(w,h,0,h/2-y,w,h)
-subject.rotation.set(vy*.5+.09*sin(clock*.71),vx*.8+.16*sin(clock*.47),.2*sin(clock*.2))
-subject.position.set(vx*.32+.07*sin(clock*.47),-vy*.16,0)
+let [gx,gy,fresh]=glance(clock),far=portrait?.26:.5
+subject.rotation.set(gy*.3+vy*.2,gx*.42+vx*.3,.2*sin(clock*.2))
+subject.position.set(gx*far+vx*.14,-gy*.2-vy*.08,0)
 for(let g of layers){g.position.z=0;g.rotation.z=0}
-let wide=.13+.07*sin(clock*.6)+.05*open
+// It refocuses every time it stops
+let wide=.15+.05*open-.09*smooth(fresh)
 for(let blade of blades){blade.position.x=wide;blade.rotation.z=.37-.43*wide}
 for(let l of lenses)l.material.uniforms.strength.value=1.13*(.3+.7*open)
 dust.visible=false;flare.value=0;time.value=clock
