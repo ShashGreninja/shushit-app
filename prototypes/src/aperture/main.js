@@ -14,16 +14,16 @@ const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelec
 const spots = all(".spots li"), parts = [[1, 0.4, 1], [3, 0.1, -1], [4, -0.2, 1], [6, -1.2, -1]];
 // At first the lens is in the dark, and only what the light falls on can be seen. The light follows the pointer, or wanders
 let led = 0;
-function light(x, s) {
+function light(s) {
   const t = s.time, tall = innerHeight >= innerWidth; led += ((pointer.used ? 1 : 0) - led) * 0.05;
   const wx = (tall ? 50 : 66) + (tall ? 26 : 15) * Math.sin(t * 0.55 + 2.2), wy = (tall ? 48 : 44) + 20 * Math.cos(t * 0.41 + 0.4);
   s.hold.style.setProperty("--lx", wx + ((pointer.x / 2 + 0.5) * 100 - wx) * led + "%"); s.hold.style.setProperty("--ly", wy + ((pointer.y / 2 + 0.5) * 100 - wy) * led + "%");
-  s.hold.style.setProperty("--dark", 1 - ease(0.03, 0.2, x));
 }
 const first = stage($("#lens"), {
   make: aperture, at: along([[0, 0], [0.06, 0.02], [0.24, 0.35], [0.4, 0.4], [0.6, 0.58], [0.88, 0.83], [1, 0.85]]),
   each(x, s) {
-    if (x < 0.22) light(x, s);
+    s.hold.style.setProperty("--dark", 1 - ease(0.03, 0.2, x));
+    if (x < 0.22) light(s);
     s.hold.style.setProperty("--open", ease(0.86, 1, x) * 76 + "%");
     if (x > 0.2 && x < 0.46 && s.scene && innerWidth > innerHeight) spots.forEach((el, i) => {
       const [layer, z, up] = parts[i], [px, py] = s.scene.at(layer, 0, up * 1.55, z), drop = innerHeight * (up > 0 ? 0.13 : 0.12) + (i > 1 ? innerHeight * 0.05 : 0), tall = el.offsetHeight;
