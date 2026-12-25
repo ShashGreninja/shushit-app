@@ -43,3 +43,6 @@ export const ASKS = [
   ["Can I set my own rules?", "Yes. Choose a preset, then fine-tune it for individual apps."],
   ["What do the first 1,000 people get?", "Lifetime free access to everything we add to Shushit, including features that others will pay for. The scanner itself is free for everyone."],
 ];
+
+// Where the sign-up form sends addresses: https://app.kit.com/forms/<number>/subscriptions. While it's empty, the page says the list isn't open
+export const LIST = "";

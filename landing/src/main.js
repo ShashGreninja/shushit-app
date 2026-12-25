@@ -5,6 +5,7 @@ import { MORE_NAMES } from "./names.js";
 import { wake, coming } from "./wake.js";
 import { eye, draw } from "./eye.js";
 import { asks } from "./asks.js";
+import { signup } from "./signup.js";
 import { glide } from "./glide.js";
 import { aperture } from "./scenes/aperture.js";
 import { barrel } from "./scenes/barrel.js";
@@ -62,7 +63,7 @@ function gaze(x) {
   return { open, y: h * mix(wide ? 0.47 : 0.42, wide ? 0.21 : 0.2), half: wide ? mix(w * 0.42, w * 0.25) : mix(w * 0.47, w * 0.36), up: tall, down: tall, r: tall * 1.16, lid: Math.max(4, Math.min(w, h) * (0.004 + 0.013 * (1 - open))), lash: Math.min(w, h) * 0.075 * ease(0.42, 0, open) };
 }
 stage($("#end"), { make: aperture, at: gaze, each(x, s) { show(s, ease(0.2, 0.85, s.rode)); draw(lids, eye({ ...gaze(x), x: box.clientWidth / 2 })); } });
-demo(); asks($("#questions")); glide();
+demo(); asks($("#questions")); signup($("form.join")); glide();
 
 // The cases slide past sideways as you scroll down
 const past = $(".past"), reel = $(".reel");

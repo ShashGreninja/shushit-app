@@ -86,3 +86,11 @@ html:not(.js) .through { position: relative; clip-path: none; padding-top: 80px;
   .bar > div + div { justify-items: start; }
 }
 @media (max-width: 760px) { .last .join, .bar > div + div { align-items: stretch; justify-items: stretch; } }
+
+/* the sign-up form */
+.join { position: relative; } .field { display: flex; width: min(100%, 440px); padding: 5px; border-radius: 99px; background: #1C2323; }
+.field:focus-within { outline: 2px solid var(--signal); outline-offset: 2px; } .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.field input { flex: 1; min-width: 0; padding: 0 12px 0 24px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 18px; outline: none; } .field input::placeholder { color: #9DA8A6; opacity: 1; }
+.field .btn { min-height: 50px; min-width: 104px; padding: 0 26px; border: 0; font-family: inherit; cursor: pointer; } .busy .btn { opacity: .6; }
+.join .said { position: absolute; top: calc(100% + 12px); left: 0; max-width: none; font-size: var(--small); letter-spacing: 0; outline: none; }
+.sent .field { display: none; } .join.sent .said { position: static; font-size: var(--lead); letter-spacing: -.02em; color: var(--signal); }
