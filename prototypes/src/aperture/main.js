@@ -42,7 +42,7 @@ const show = (s, value) => s.hold.style.setProperty("--show", value);
 let pale = false;
 const wheels = $("#barrel");
 document.fonts.load("60px Outfit").finally(() => stage(wheels, {
-  make: (c) => barrel(c, MORE_NAMES), at: (x) => x,
+  make: (c) => barrel(c, MORE_NAMES), at: (x) => x, early: true,
   each(x, s) {
     const r = s.rode, half = Math.hypot(innerWidth, innerHeight) / 2 + 40, start = innerHeight * 0.46, a = clamp((r - 0.42) / 0.58), b = clamp((r - 1) / 0.6);
     const hole = r < 1 ? a * a * start : start + (half - start) * b * (2 - b);

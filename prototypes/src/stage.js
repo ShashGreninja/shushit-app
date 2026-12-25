@@ -13,10 +13,11 @@ export const pointer = { x: 0, y: 0, tx: 0, ty: 0, used: false };
 const stages = [];
 let quality = 1, slow = [], last = 0, moved = 0, readied = 0;
 
-export function stage(section, { make, layers = 1, at = (x) => x, each } = {}) {
+/** An `early` scene is made ready behind the loader, so that it doesn't hold up the first screen. */
+export function stage(section, { make, layers = 1, at = (x) => x, each, early = false } = {}) {
   const hold = section.querySelector(".hold");
   const cues = [...section.querySelectorAll("[data-cue]")].map((el) => ({ el, when: el.dataset.cue.split(" ").map(Number) }));
-  const s = { section, hold, cues, make, layers, at, each, x: -1, rode: -1, time: 0, scene: null, first: null };
+  const s = { section, hold, cues, make, layers, at, each, early, x: -1, rode: -1, time: 0, scene: null, first: null };
   s.ready = new Promise((done) => { s.first = done; });
   stages.push(s);
   return s;
@@ -41,10 +42,11 @@ function frame(now) {
   pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-dt * 4)); pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-dt * 4));
   // Getting a scene ready takes a moment, so it's done early, while the page is still. One at a time
   const rest = now - moved > 260 && now - readied > 400 && !document.documentElement.classList.contains("loading");
+  const behind = document.documentElement.classList.contains("loading") && !document.documentElement.classList.contains("waking") && now - readied > 120 && stages[0].hold.classList.contains("live");
   let one = false;
   for (const s of stages) {
     const box = s.section.getBoundingClientRect(), seen = box.top < vh && box.bottom > 0;
-    const near = box.top < vh * 1.2 && box.bottom > -vh * 0.4, soon = rest && !one && box.top < vh * 9 && box.bottom > -vh * 4;
+    const near = box.top < vh * 1.2 && box.bottom > -vh * 0.4, soon = (rest || (s.early && behind)) && !one && box.top < vh * 9 && box.bottom > -vh * 4;
     if (s.make && !s.scene && (near || soon)) { mount(s); one = true; readied = now; if (s.scene && !seen) s.scene.draw(s.at(box.top > 0 ? 0 : 1), 0, 0, 0, s.section.dataset.alone !== undefined); }
     else if (s.scene && (box.top > vh * 14 || box.bottom < -vh * 8)) unmount(s);
     if (!seen) { s.x = -1; continue; }
