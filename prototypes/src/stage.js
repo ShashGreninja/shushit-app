@@ -15,7 +15,7 @@ let quality = 1, slow = [], last = 0, moved = 0, readied = 0;
 export function stage(section, { make, layers = 1, at = (x) => x, each } = {}) {
   const hold = section.querySelector(".hold");
   const cues = [...section.querySelectorAll("[data-cue]")].map((el) => ({ el, when: el.dataset.cue.split(" ").map(Number) }));
-  const s = { section, hold, cues, make, layers, at, each, x: -1, time: 0, scene: null, first: null };
+  const s = { section, hold, cues, make, layers, at, each, x: -1, rode: -1, time: 0, scene: null, first: null };
   s.ready = new Promise((done) => { s.first = done; });
   stages.push(s);
   return s;
@@ -23,7 +23,7 @@ export function stage(section, { make, layers = 1, at = (x) => x, each } = {}) {
 
 function mount(s) {
   const canvases = Array.from({ length: s.layers }, () => { const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); return c; });
-  s.hold.prepend(...canvases);
+  (s.hold.querySelector(".scene") || s.hold).prepend(...canvases);
   try { s.scene = s.make(...canvases); s.canvases = canvases; fit(s); } catch (error) {
     // Without WebGL 2 the still picture behind the scene stays
     canvases.forEach((c) => c.remove()); s.make = null; s.first();
@@ -49,8 +49,10 @@ function frame(now) {
     if (!seen) { s.x = -1; continue; }
     const goal = clamp(-box.top / Math.max(1, box.height - vh)), jump = s.x < 0 || still;
     const x = jump ? goal : Math.abs(goal - s.x) < 0.0001 ? goal : s.x + (goal - s.x) * (1 - Math.exp(-dt * 9));
-    if (still && x === s.x) continue;
-    s.x = x;
+    // How many screens it has moved since its top edge came into view: 1 when it starts to hold still
+    const come = (vh - box.top) / vh, rode = jump ? come : s.rode + (come - s.rode) * (1 - Math.exp(-dt * 9));
+    if (still && x === s.x && rode === s.rode) continue;
+    s.x = x; s.rode = rode;
     if (!still) s.time += dt;
     if (s.scene) { s.scene.draw(s.at(x), s.time, pointer.x, pointer.y, s.section.dataset.alone !== undefined); drawn = true; if (!s.hold.classList.contains("live")) { s.hold.classList.add("live"); s.first(); } }
     for (const { el, when: [a, b, c = 2, d = 3] } of s.cues) {

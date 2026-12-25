@@ -1,7 +1,10 @@
 import { stage, along, ease, clamp, reduced } from "../stage.js";
 import { page } from "../page.js";
 import { demo } from "../demo.js";
-import { NAMES } from "../data.js";
+import { MORE_NAMES } from "../names.js";
+import { windows } from "../windows.js";
+import { asks } from "../asks.js";
+import { glide } from "../glide.js";
 import { aperture } from "../scenes/aperture.js";
 import { barrel } from "../scenes/barrel.js";
 const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
@@ -20,14 +23,37 @@ const first = stage($("#lens"), {
     $(".top").classList.toggle("on-light", x > 0.985);
   },
 });
-document.fonts.load("104px Outfit").finally(() => stage($("#barrel"), { make: (c) => barrel(c, NAMES), at: (x) => x }));
-stage($("#shut"), { make: aperture, at: along([[0, 0.845], [0.55, 0.788], [1, 0.782]]) });
-stage($("#end"), { make: aperture, at: along([[0, 0.37], [0.8, 0.03], [1, 0]]) });
-demo();
+
+// Each scene comes out of the dark and goes back into it while it holds still, and its neighbours overlap it, so none of them ends in an edge
+const show = (s, value) => s.hold.style.setProperty("--show", value);
+// The light page closes the way it opened: a round hole grows in it, with the wheels behind
+let light = false;
+const wheels = $("#barrel");
+document.fonts.load("60px Outfit").finally(() => stage(wheels, {
+  make: (c) => barrel(c, MORE_NAMES), at: (x) => x,
+  each(x, s) {
+    const r = s.rode, half = Math.hypot(innerWidth, innerHeight) / 2 + 40, start = innerHeight * 0.46, a = clamp((r - 0.42) / 0.58), b = clamp((r - 1) / 0.6);
+    const hole = r < 1 ? a * a * start : start + (half - start) * b * (2 - b);
+    s.hold.style.setProperty("--hole", hole + "px");
+    light = b < 0.9 && wheels.getBoundingClientRect().top < 44;
+    show(s, 1 - ease(0.68, 0.87, x));
+  },
+}));
+stage($("#shut"), { make: aperture, at: along([[0, 0.845], [0.55, 0.788], [1, 0.782]]), each: (x, s) => show(s, ease(0, 0.3, x) * (1 - ease(0.76, 0.99, x))) });
+stage($("#end"), { make: aperture, at: along([[0, 0.37], [0.8, 0.03], [1, 0]]), each: (x, s) => show(s, ease(0, 0.42, x)) });
+demo(); asks($("#questions")); glide();
 
 // The cases slide past sideways as you scroll down
 const past = $(".past"), reel = $(".reel");
-const roll = () => { if (innerWidth <= 860) return; const b = past.getBoundingClientRect(), x = clamp(-b.top / (b.height - innerHeight)); reel.style.transform = "translateX(" + -x * Math.max(0, reel.scrollWidth - innerWidth) + "px)"; };
-addEventListener("scroll", roll, { passive: true }); addEventListener("resize", roll); roll();
+let at = -1, busy = false;
+const roll = () => {
+  busy = false; if (innerWidth <= 860) { at = -1; return; }
+  const b = past.getBoundingClientRect(), goal = clamp(-b.top / (b.height - innerHeight));
+  at = at < 0 || reduced() || Math.abs(goal - at) < 0.0003 ? goal : at + (goal - at) * 0.14;
+  reel.style.transform = "translateX(" + -at * Math.max(0, reel.scrollWidth - innerWidth) + "px)";
+  if (at !== goal) nudge();
+};
+const nudge = () => { if (!busy) { busy = true; requestAnimationFrame(roll); } };
+addEventListener("scroll", nudge, { passive: true }); addEventListener("resize", nudge); roll();
 reel.addEventListener("focusin", (e) => { if (innerWidth <= 860) return; const i = [...reel.children].indexOf(e.target.closest("li")), b = past.getBoundingClientRect(); scrollTo({ top: scrollY + b.top + (b.height - innerHeight) * (i / 3) }); });
-page(first);
+page(first, { open: windows, light: () => light });

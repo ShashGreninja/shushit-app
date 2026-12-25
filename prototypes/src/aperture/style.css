@@ -1,9 +1,10 @@
 @import "../base.css";
 :root { --ground: #070908; --ink: #EFF2EF; --signal: #FF7237; --on-signal: #180700; --well: #151A1A; --panel: #0B0E0E; --panel-up: #171C1C; --panel-ink: #EFF2EF; --panel-quiet: #9DA8A6; --silver: #D9DFDC; }
 .js .stage { height: calc(var(--long) * 1vh); }
-#lens .hold, #end .hold { background: radial-gradient(ellipse at 68% 22%, #384343 0, #101818 36%, #050706 72%); }
-#shut .hold { background: #0a0c0c; } #barrel .hold { background: linear-gradient(#070908, #0d1212 60%, #050606); }
-html:not(.js) #lens .hold { background: url("../stills/lens.webp") center / cover; }
+.scene { position: absolute; inset: 0; opacity: var(--show, 1); }
+#lens .scene, #end .scene { background: radial-gradient(ellipse at 68% 22%, #384343 0, #101818 36%, #050706 72%); }
+#shut .scene { background: #0a0c0c; } #barrel .scene { background: linear-gradient(#070908, #0d1212 60%, #050606); }
+html:not(.js) #lens .scene { background: url("../stills/lens.webp") center / cover; }
 
 .hero { left: var(--edge); top: 50%; translate: 0 -50%; } .hero h1 + .lead { max-width: 25em; margin: 30px 0 44px; } .last h2 { margin-bottom: 44px; }
 .left { top: 46%; translate: 0 -50%; left: var(--edge); } .left p { margin-top: 26px; max-width: 15em; }
@@ -15,11 +16,23 @@ html:not(.js) .through { position: relative; clip-path: none; padding-top: 80px;
 .spots li span:first-child { font-size: clamp(19px, 1.5vw, 25px); letter-spacing: -.025em; } .spots li span:last-child { color: #B4BFBD; }
 .spots li::before { content: ""; position: absolute; left: 0; width: 1.5px; top: 6px; height: var(--drop, 100px); background: linear-gradient(var(--signal), #ff723700); } .spots li:nth-child(even)::before { top: auto; bottom: 6px; background: linear-gradient(#ff723700, var(--signal)); }
 
-.opening svg { width: min(30vh, 52vw); overflow: visible; } .opening path { fill: #181d1d; stroke: #55605f; stroke-width: .5; transform-origin: 50px 50px; animation: blades 1.5s cubic-bezier(.6,0,.2,1) both; } .opening circle:last-child { fill: none; stroke: #8e9a98; stroke-width: .7; }
-@keyframes blades { from { transform: translate(0, 0) rotate(0); } to { transform: translate(17px, -24px) rotate(-16deg); } }
+/* The opening: lit windows that become the marks around the lens */
+.opening { background: none; transition: none; } .js:not(.loading) .opening { display: none; }
+.veil { position: absolute; inset: 0; background: var(--ground); }
+.panes { position: relative; display: grid; grid-template-columns: repeat(6, 26px); gap: 12px; } .panes i { height: 34px; background: #171C1C; animation: light .5s calc(var(--at) * 48ms) steps(3, jump-none) both; will-change: transform; }
+@keyframes light { to { background: #FFB66C; } }
+.js #lens .hero > * { transition: opacity 1s, translate 1.1s cubic-bezier(.2,.7,.2,1); } .js #lens .hero > :nth-child(2) { transition-delay: .12s; } .js #lens .hero > :nth-child(3) { transition-delay: .24s; }
+.js:not(.lit) #lens .hero > * { opacity: 0; translate: 0 36px; } .js .top { transition: color .4s, transform .4s, opacity 1s .3s; } .js:not(.lit) .top { opacity: 0; }
+
+/* Neighbouring sections overlap, so one is already there while the other goes */
+.iris { position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 50% 50%, transparent var(--hole, 100vmax), #090c0c calc(var(--hole, 100vmax) + 1px), #39433f calc(var(--hole, 100vmax) + 9px), #aab3af calc(var(--hole, 100vmax) + 11px), var(--silver) calc(var(--hole, 100vmax) + 46px)); }
+.past, .quiet, .ask { position: relative; z-index: 2; }
+.js .past { margin-top: -62vh; } .js #shut { margin-top: -100vh; } .js .quiet { margin-top: -56vh; } .js #end { margin-top: -70vh; }
+.js .foot { position: relative; z-index: 3; margin-top: -84px; }
+.roll { overflow: hidden; } .js summary svg { transition: transform .56s cubic-bezier(.32,.72,.12,1); } .js details:not(.opened) summary svg { transform: none; } .js details p { padding-bottom: 30px; }
 
 .top.on-light, .silver { color: #0A0D0D; } .silver { background: var(--silver); --ink: #0A0D0D; --ground: #D9DFDC; --well: #C6CECA; }
-.who { padding-block: 0 clamp(110px, 18vh, 200px); } 
+.who { padding-block: 0 clamp(60px, 9vh, 110px); } 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 20px; padding-top: 20px; }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5vw; margin-top: clamp(50px, 8vh, 90px); } .trio h3 { font-size: clamp(28px, 3vw, 54px); margin-bottom: 10px; } .trio p { max-width: 21em; }
 
@@ -37,13 +50,14 @@ html:not(.js) .through { position: relative; clip-path: none; padding-top: 80px;
 
 @media (max-aspect-ratio: 1/1) {
   .hero { top: auto; bottom: 5vh; translate: none; right: var(--edge); } .hero h1 + .lead { margin: 16px 0 22px; } .last h2 { margin-bottom: 22px; }
-  .hero::before { content: ""; position: absolute; z-index: -1; inset: -120px calc(var(--edge) * -1) -8vh; background: linear-gradient(transparent, #050706f2 34%); }
+  .hero::before { content: ""; position: absolute; z-index: -1; inset: -120px calc(var(--edge) * -1) -8vh; background: linear-gradient(transparent, #070908f2 34%, #070908); }
+  .js .foot { margin-top: 0; background: var(--ground); }
   .left { right: var(--edge); top: 20%; } .spots { inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 16px; padding: 130px var(--edge) 6vh; background: linear-gradient(transparent, #050706f2 45%); }
   .spots li { position: static; transform: none !important; padding: 0; white-space: normal; font-size: 15px; } .spots li::before { display: none; }
   .over { top: 96px; }
 }
 @media (max-width: 860px) {
   .ask, .trio { grid-template-columns: 1fr; gap: 26px; } .bar { flex-direction: column-reverse; align-items: stretch; gap: 14px; } .over { flex-direction: column; align-items: flex-start; gap: 16px; } .facts { grid-template-columns: 1fr 1fr; }
-  .js .past { height: auto; } .js .past-hold { position: static; height: auto; overflow: visible; padding-block: 110px; gap: 34px; } .reel { flex-direction: column; width: auto; transform: none !important; } .story { width: auto; min-height: 420px; } .story .sum { font-size: 21vw; }
+  .js .past { height: auto; margin-top: -30vh; } .js #shut { margin-top: -60vh; }  .js .past-hold { position: static; height: auto; overflow: visible; padding-block: 110px; gap: 34px; } .reel { flex-direction: column; width: auto; transform: none !important; } .story { width: auto; min-height: 420px; } .story .sum { font-size: 21vw; }
 }
 @media (max-width: 480px) { .facts { grid-template-columns: 1fr; } }
