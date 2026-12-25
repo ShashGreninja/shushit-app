@@ -1,4 +1,4 @@
-@import "../base.css";
+@import "./base.css";
 :root { --ground: #070908; --ink: #EFF2EF; --signal: #FF7237; --on-signal: #180700; --well: #151A1A; --panel: #0B0E0E; --panel-up: #171C1C; --panel-ink: #EFF2EF; --panel-quiet: #9DA8A6; --silver: #D9DFDC; --muted: #84908E; --edge: clamp(20px, 3.4vw, 72px);
   /* Seven sizes, and nothing in between. Cards and question boxes share one corner */
   --round: 22px; --sub: clamp(28px, 3vw, 60px);
@@ -10,7 +10,7 @@ h1, .huge { font-size: var(--display); } h2 { font-size: var(--title); line-heig
 #end .scene { background: #1B2323; }
 #lens .scene { background: #0A0E0E; }
 #shut .scene { background: #0a0c0c; } #barrel .scene { background: var(--ground); }
-html:not(.js) #lens .scene { background: url("../stills/lens.webp") center / cover; }
+html:not(.js) #lens .scene { background: url("lens.webp") center / cover; }
 
 .hero { left: var(--edge); top: 50%; translate: 0 -50%; } 
 .left { top: 46%; translate: 0 -50%; left: var(--edge); } .left p { margin-top: 26px; max-width: 15em; }

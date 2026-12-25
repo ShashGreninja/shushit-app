@@ -86,14 +86,3 @@ export function rises() {
   const watch = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); watch.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
   document.querySelectorAll(".rise").forEach((el) => { el.classList.add("wait"); watch.observe(el); });
 }
-
-/** The opening: goes away when the first scene has been drawn, and never later than four seconds. */
-export function opening(first) {
-  const el = document.querySelector(".opening");
-  if (!el) return;
-  const least = new Promise((done) => setTimeout(done, reduced() ? 0 : 1500)), most = new Promise((done) => setTimeout(done, 4000));
-  Promise.race([Promise.all([first.ready, least]), most]).then(() => {
-    document.documentElement.classList.remove("loading");
-    setTimeout(() => el.remove(), 1400);
-  });
-}

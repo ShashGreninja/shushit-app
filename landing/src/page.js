@@ -1,6 +1,6 @@
-// What all three pages do besides their scenes
-import { start, rises, opening } from "./stage.js";
-export function page(first, { open = opening, light: also = () => false } = {}) {
+// What the page does besides its scenes
+import { start, rises } from "./stage.js";
+export function page(first, { open, light: also }) {
   const top = document.querySelector(".top");
   let y = scrollY;
   addEventListener("scroll", () => { const now = scrollY; if (Math.abs(now - y) > 6) { top.classList.toggle("away", now > y && now > innerHeight * 0.6); y = now; } }, { passive: true });

@@ -1,4 +1,4 @@
-@font-face { font-family: Outfit; src: url("../fonts/Outfit-Regular.ttf"); font-display: swap; }
+@font-face { font-family: Outfit; src: url("fonts/Outfit-Regular.ttf"); font-display: swap; }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 400 18px/1.5 Outfit, "Segoe UI", sans-serif; letter-spacing: -.005em; overflow-x: clip; }

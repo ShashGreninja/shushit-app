@@ -34,7 +34,16 @@ That makes `bin/store/Shushit-test.msix`, a test package for your own PC. Add `-
 
 `store/listing/` has the words and pictures for the Store page. `.\build.ps1 -Screenshots` takes the pictures again, using made-up apps.
 
-`site/` is the [privacy policy page](https://shashgreninja.github.io/shushit-site/privacy/). It is published from its own public repo, `shushit-site`, so a change here has to be copied there too.
+## The website
+
+`site/` is the landing page and the [privacy policy page](https://shashgreninja.github.io/shushit-site/privacy/). Open `site/index.html` to see it. The privacy page is published from its own public repo, `shushit-site`, so a change there has to be copied across. The landing page isn't online yet.
+
+The landing page is made from `landing/`. To change it, edit `landing/src/`, then run this in `landing/`:
+
+```powershell
+npm install
+npm run build
+```
 
 ## Running the experiments
 

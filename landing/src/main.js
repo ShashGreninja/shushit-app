@@ -1,13 +1,13 @@
-import { stage, along, ease, clamp, reduced, pointer } from "../stage.js";
-import { page } from "../page.js";
-import { demo } from "../demo.js";
-import { MORE_NAMES } from "../names.js";
-import { wake, coming } from "../wake.js";
-import { eye, draw } from "../eye.js";
-import { asks } from "../asks.js";
-import { glide } from "../glide.js";
-import { aperture } from "../scenes/aperture.js";
-import { barrel } from "../scenes/barrel.js";
+import { stage, along, ease, clamp, reduced, pointer } from "./stage.js";
+import { page } from "./page.js";
+import { demo } from "./demo.js";
+import { MORE_NAMES } from "./names.js";
+import { wake, coming } from "./wake.js";
+import { eye, draw } from "./eye.js";
+import { asks } from "./asks.js";
+import { glide } from "./glide.js";
+import { aperture } from "./scenes/aperture.js";
+import { barrel } from "./scenes/barrel.js";
 const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
 
 // Each label hangs from its part of the open lens
