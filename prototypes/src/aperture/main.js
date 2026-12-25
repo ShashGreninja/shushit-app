@@ -2,7 +2,7 @@ import { stage, along, ease, clamp, reduced, pointer } from "../stage.js";
 import { page } from "../page.js";
 import { demo } from "../demo.js";
 import { MORE_NAMES } from "../names.js";
-import { wake } from "../wake.js";
+import { wake, coming } from "../wake.js";
 import { eye, draw } from "../eye.js";
 import { asks } from "../asks.js";
 import { glide } from "../glide.js";
@@ -13,11 +13,13 @@ const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelec
 // Each label hangs from its part of the open lens
 const spots = all(".spots li"), parts = [[1, 0.4, 1], [3, 0.1, -1], [4, -0.2, 1], [6, -1.2, -1]];
 // At first the lens is in the dark, and only what the light falls on can be seen. The light follows the pointer, or wanders
+// While the page opens, it stays on the lens
 let led = 0;
 function light(s) {
   const t = s.time, tall = innerHeight >= innerWidth; led += ((pointer.used ? 1 : 0) - led) * 0.05;
   const wx = (tall ? 50 : 66) + (tall ? 26 : 15) * Math.sin(t * 0.55 + 2.2), wy = (tall ? 48 : 44) + 20 * Math.cos(t * 0.41 + 0.4);
-  s.hold.style.setProperty("--lx", wx + ((pointer.x / 2 + 0.5) * 100 - wx) * led + "%"); s.hold.style.setProperty("--ly", wy + ((pointer.y / 2 + 0.5) * 100 - wy) * led + "%");
+  const k = coming.at, x = wx + ((pointer.x / 2 + 0.5) * 100 - wx) * led, y = wy + ((pointer.y / 2 + 0.5) * 100 - wy) * led;
+  s.hold.style.setProperty("--lx", 50 + (x - 50) * k + "%"); s.hold.style.setProperty("--ly", 50 + (y - 50) * k + "%");
 }
 const first = stage($("#lens"), {
   make: aperture, at: along([[0, 0], [0.06, 0.02], [0.24, 0.35], [0.4, 0.4], [0.6, 0.58], [0.88, 0.83], [1, 0.85]]),

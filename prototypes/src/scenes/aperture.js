@@ -228,7 +228,8 @@ scene.add(dust)
 let w,h,portrait
 const spot=new T.Vector3()
 const clamp=x=>Math.max(0,Math.min(x,1)),smooth=x=>x*x*(3-2*x),ease=(a,b,x)=>smooth(clamp((x-a)/(b-a)))
-let vx=0,vy=0,clock=0
+// While the page opens, the lens comes from the middle of the screen, where it is small and faces straight out: 0 is there, 1 is in its place
+let vx=0,vy=0,clock=0,come=1,girth=0
 function size(width,height,scale=1){
 w=width;h=height;portrait=w<=h
 renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(2300000/(w*h)))*scale)
@@ -241,10 +242,12 @@ let ratio=w/h,tx=portrait?0:.23-.031*a-.047*b-.152*e,ty=portrait?.193-.068*a-.12
 let x=.15+(portrait?-.3:.15)*a-(portrait?-.15:.3)*b,y=-.52-.63*a+1.15*b,z=-.37-.32*a+.76*b
 let extra=portrait?Math.max(0,h/w-1):0
 let dist=3.7+4.77*a-5.25*b-1.49*e-2.61*through+(!portrait?Math.max(0,1.65-ratio)*(2.26+6.02*a-8.28*b)+(2.15*a*(1-b)):0)+(extra*(1.38+4.33*a-5.71*b))+(portrait?.45:0)*(1-e)
-camera.position.z=dist
-camera.setViewOffset(w,h,-(tx+(w>h?.055*Math.max(0,1-p/.14):0))*w,-ty*h,w,h)
+let start=1.3*h/(2*Math.tan(camera.fov*PI/360)*girth)
+camera.position.z=come<1?.74+start*Math.pow((dist-.74)/start,come):dist
+camera.setViewOffset(w,h,-(tx+(w>h?.055*Math.max(0,1-p/.14):0))*w*come,-ty*h*come,w,h)
 let drift=1-e
 subject.rotation.set(x+drift*(.024*sin(clock*.39)+vy*.063),y+drift*(.037*cos(clock*.34)+vx*.098),z+drift*.036*sin(clock*.36))
+if(come<1)subject.rotation.set(subject.rotation.x*come,subject.rotation.y*come,subject.rotation.z*come)
 if(portrait)subject.rotateOnWorldAxis(new T.Vector3(0,0,1),.84*a*(1-b))
 for(let g of layers){g.position.z=g.userData.delta*a*(1-b);g.rotation.z=g.userData.delta*(.11*a+.33*b)}
 let open=.078+.098*(1-a)+.451*move(.58,.71)-.62*move(.72,.788)+.804*move(.797,.901)
@@ -299,6 +302,8 @@ size,
 draw(p,time,x,y){clock=time;vx=x/2;vy=y/2;typeof p==='object'?watch(p):pose(p)},
 /** Where a point on one of the seven parts is on the page, in pixels */
 at(layer,x,y,z){spot.set(x,y,z);layers[layer].localToWorld(spot).project(camera);return [(spot.x+1)/2*w,(1-spot.y)/2*h]},
+/** Where the lens is on its way in, and how wide its ring of marks is at the start, in pixels from the middle */
+arrive(k,r){come=k;girth=r},
 dispose(){renderer.dispose();renderer.forceContextLoss()}
 }
 }
