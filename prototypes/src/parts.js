@@ -28,8 +28,6 @@ export const facade = `<div class="facade" data-ledger>
 <div class="detail" data-detail aria-live="polite">${detail(APPS[2], "Balanced")}</div></div>`;
 
 export const stories = (extra = () => '<canvas class="phase" aria-hidden="true"></canvas>') => STORIES.map(([h, t, who, url], i) => `<li class="story rise">${extra(i)}<h3>${q(h)}</h3><div><p>${q(t)}</p><a href="${url}">${who}</a></div></li>`).join("\n");
-// The companies, each with an eye that opens while you read about it
-export const cases = STORIES.map(([h, t, who, url]) => { const name = who.split(",")[0]; return `<li class="case"><div class="name"><h3>${name}</h3><svg class="peek" viewBox="-60 -44 120 88" aria-hidden="true"><circle r="17"/><g>${shapes(eye(SHUT))}</g></svg></div><div class="told"><p class="lead">${q(h)}</p><p>${q(t)}</p><a href="${url}">Read the ${name} case</a></div></li>`; }).join("\n");
 export const facts = `<dl class="facts">${FACTS.map(([a, b]) => `<div class="rise"><dt>${a}</dt><dd>${q(b)}</dd></div>`).join("")}</dl>`;
 export const asks = ASKS.map(([a, b], i) => `<details name="asks"${i ? "" : " open"}><summary>${q(a)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9Q12 18 20 9"/></svg></summary><p>${q(b)}</p></details>`).join("\n");
 export const join = (line = "The first 1,000 people on the mailing list get lifetime free access.") => `<div class="join"><p>${line}</p><a class="btn" href="${MAIL}">Join the mailing list</a></div>`;

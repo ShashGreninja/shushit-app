@@ -48,11 +48,11 @@ document.fonts.load("60px Outfit").finally(() => stage(wheels, {
     const hole = r < 1 ? a * a * start : start + (half - start) * b * (2 - b);
     s.hold.style.setProperty("--hole", hole + "px");
     pale = b < 0.9 && wheels.getBoundingClientRect().top < 44;
-    show(s, 1 - (innerWidth <= 860 ? ease(0.56, 0.74, x) : ease(0.68, 0.87, x)));
+    show(s, 1 - (innerWidth <= 860 ? ease(0.58, 0.79, x) : ease(0.72, 0.93, x)));
   },
 }));
 // The iris takes about two screens of scrolling to shut
-stage($("#shut"), { make: aperture, at: along([[0, 0.665], [0.27, 0.722], [0.53, 0.774], [0.62, 0.79], [1, 0.796]]), each: (x, s) => show(s, ease(0.05, 0.18, x) * (1 - 0.6 * ease(0.53, 0.64, x)) * (1 - ease(0.88, 1, x))) });
+stage($("#shut"), { make: aperture, at: along([[0, 0.665], [0.27, 0.722], [0.53, 0.774], [0.62, 0.79], [1, 0.796]]), each: (x, s) => show(s, ease(0, 0.14, x) * (1 - 0.6 * ease(0.53, 0.64, x)) * (1 - ease(0.88, 1, x))) });
 
 // The end: the lens is the iris of an eye that watches the pointer. It shuts, and what's left is the logo
 const lids = $(".lids"), box = $("#end .hold");
@@ -64,27 +64,17 @@ function gaze(x) {
 stage($("#end"), { make: aperture, at: gaze, each(x, s) { show(s, ease(0.2, 0.85, s.rode)); draw(lids, eye({ ...gaze(x), x: box.clientWidth / 2 })); } });
 demo(); asks($("#questions")); glide();
 
-// One company at a time: its eye opens while you read about it, and shuts as you move on
-const past = $(".past"), pinned = $(".past-hold"), cases = all(".case").map((el) => ({ el, lids: el.querySelector(".peek g"), open: -1 }));
-const PEEK = { half: 50, up: 27, down: 27, lid: 5 };
+// The cases slide past sideways as you scroll down
+const past = $(".past"), reel = $(".reel");
 let at = -1, busy = false;
-const narrow = () => innerWidth <= 860;
-const visit = () => {
-  busy = false;
-  const b = past.getBoundingClientRect(), goal = clamp(-b.top / Math.max(1, b.height - innerHeight));
-  at = at < 0 || reduced() || Math.abs(goal - at) < 0.0003 ? goal : at + (goal - at) * 0.16;
-  const now = Math.min(cases.length - 1, Math.floor(at * cases.length)), k = at * cases.length - now;
-  cases.forEach((c, i) => {
-    let open;
-    if (narrow()) { const r = c.el.getBoundingClientRect(); open = 1 - ease(0.22, 0.46, Math.abs((r.top + r.height * 0.3) / innerHeight - 0.45)); }
-    else open = i !== now ? 0 : (i ? ease(0, 0.2, k) : 1) * (i < cases.length - 1 ? 1 - ease(0.84, 1, k) : 1);
-    c.el.classList.toggle("now", narrow() || i === now);
-    if (Math.abs(open - c.open) > 0.002) { c.open = open; draw(c.lids, eye({ ...PEEK, open, lash: 14 * ease(0.5, 0, open) })); }
-  });
-  pinned.style.opacity = narrow() ? 1 : 1 - ease(0.05, 0.6, (innerHeight - b.bottom) / innerHeight);
+const roll = () => {
+  busy = false; if (innerWidth <= 860) { at = -1; return; }
+  const b = past.getBoundingClientRect(), goal = clamp(-b.top / (b.height - innerHeight));
+  at = at < 0 || reduced() || Math.abs(goal - at) < 0.0003 ? goal : at + (goal - at) * 0.14;
+  reel.style.transform = "translateX(" + -at * Math.max(0, reel.scrollWidth - innerWidth) + "px)";
   if (at !== goal) nudge();
 };
-const nudge = () => { if (!busy) { busy = true; requestAnimationFrame(visit); } };
-addEventListener("scroll", nudge, { passive: true }); addEventListener("resize", nudge); visit();
-past.addEventListener("focusin", (e) => { if (narrow()) return; const i = cases.findIndex((c) => c.el.contains(e.target)), b = past.getBoundingClientRect(); if (i >= 0) scrollTo({ top: scrollY + b.top + (b.height - innerHeight) * ((i + 0.5) / cases.length) }); });
+const nudge = () => { if (!busy) { busy = true; requestAnimationFrame(roll); } };
+addEventListener("scroll", nudge, { passive: true }); addEventListener("resize", nudge); roll();
+reel.addEventListener("focusin", (e) => { if (innerWidth <= 860) return; const i = [...reel.children].indexOf(e.target.closest("li")), b = past.getBoundingClientRect(); scrollTo({ top: scrollY + b.top + (b.height - innerHeight) * (i / 3) }); });
 page(first, { open: wake, light: () => pale });

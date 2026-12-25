@@ -1,6 +1,7 @@
 @import "../base.css";
 :root { --ground: #070908; --ink: #EFF2EF; --signal: #FF7237; --on-signal: #180700; --well: #151A1A; --panel: #0B0E0E; --panel-up: #171C1C; --panel-ink: #EFF2EF; --panel-quiet: #9DA8A6; --silver: #D9DFDC; --muted: #84908E; --edge: clamp(20px, 3.4vw, 72px);
-  /* Six sizes, and nothing in between */
+  /* Seven sizes, and nothing in between. Cards and question boxes share one corner */
+  --round: 22px; --sub: clamp(28px, 3vw, 60px);
   --loud: clamp(52px, 11vw, 236px); --display: clamp(46px, 7.4vw, 156px); --title: clamp(38px, 4.6vw, 96px); --lead: clamp(20px, 1.85vw, 36px); --body: clamp(18px, 1.25vw, 24px); --small: 16px; }
 body { font-size: var(--body); }
 h1, .huge { font-size: var(--display); } h2 { font-size: var(--title); line-height: 1; } h2.huge { line-height: .94; } h3, .lead, .join p { font-size: var(--lead); line-height: 1.3; letter-spacing: -.02em; }
@@ -53,14 +54,12 @@ html:not(.js) .through { position: relative; clip-path: none; padding-top: 80px;
 
 .over { left: var(--edge); right: var(--edge); top: clamp(100px, 13vh, 150px); display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; } .over .lead { max-width: 21em; padding-bottom: .4em; }
 
-/* The companies: four names, one eye open at a time */
-.js .past { height: 440vh; } .past-hold { padding-inline: var(--edge); } .js .past-hold { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 6vh; }
-.case { position: relative; } .name { display: flex; align-items: center; gap: .24em; font-size: min(7.4vw, 14vh); color: var(--muted); transition: color .5s; } .name h3 { font-size: inherit; line-height: 1.08; letter-spacing: -.055em; margin-left: -.04em; }
-.case.now .name, html:not(.js) .name { color: var(--ink); }
-.peek { height: .56em; width: auto; overflow: hidden; } .peek circle { fill: none; stroke: currentColor; stroke-width: 9; } .peek .lid { fill: currentColor; } .peek .lash { stroke: currentColor; }
-.told { position: absolute; left: 54%; right: 0; top: 0; padding-top: min(1.3vw, 2.4vh); opacity: 0; translate: 0 18px; pointer-events: none; transition: opacity .28s, translate .5s cubic-bezier(.2,.7,.2,1); } .case:nth-child(n+3) .told { top: auto; bottom: 0; padding: 0 0 min(1.3vw, 2.4vh); }
-.case.now .told { opacity: 1; translate: none; pointer-events: auto; transition: opacity .5s .16s, translate .8s .16s cubic-bezier(.2,.7,.2,1); } .told > * + * { margin-top: 14px; } .told .lead { font-size: var(--title); line-height: 1; letter-spacing: -.05em; text-wrap: balance; } .told .lead + p { margin-top: 24px; } .told p:not(.lead) { max-width: 31em; } .told a { display: inline-block; padding: 6px 0; }
-html:not(.js) .told { position: static; opacity: 1; translate: none; pointer-events: auto; padding: 0 0 48px; }
+/* The companies slide past sideways */
+.js .past { height: 340vh; } .js .past-hold { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 6vh; }
+.reel { display: flex; gap: clamp(16px, 2vw, 36px); padding-inline: var(--edge); width: max-content; will-change: transform; }
+.story { width: min(68vw, 1080px); min-height: min(58vh, 620px); padding: clamp(28px, 3.4vw, 60px); border-radius: var(--round); background: var(--well); display: grid; grid-template-rows: auto auto 1fr; align-content: space-between; row-gap: 14px; }
+.story:nth-child(2) { background: var(--signal); color: var(--on-signal); } .story:nth-child(3) { background: #2B3536; } .story:nth-child(4) { background: var(--silver); color: #0A0D0D; }
+.story .sum { order: 3; font-weight: 400; align-self: end; font-size: var(--loud); line-height: .8; letter-spacing: -.07em; white-space: nowrap; margin-left: -.04em; } .story h3 { font-size: var(--sub); letter-spacing: -.045em; line-height: 1; } .story > div { max-width: 34em; } .story p { margin-bottom: 8px; line-height: 1.4; }
 
 .centre { z-index: 4; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; }
 .stop { position: absolute; top: 0; } .js .stop { top: 545vh; }
@@ -69,10 +68,7 @@ html:not(.js) .told { position: static; opacity: 1; translate: none; pointer-eve
 .lids .lid, .lids .lash { opacity: var(--show, 1); } .lids { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; } html:not(.js) .lids { display: none; }
 .last { inset: auto var(--edge) 17vh; display: flex; align-items: end; justify-content: space-between; gap: 40px; } .last h2 span { display: block; white-space: nowrap; } .last .join { flex-direction: column; align-items: flex-start; }
 .foot { justify-content: flex-end; }
-/* Questions are read, not opened like boxes */
-.ask { padding-block: clamp(140px, 24vh, 270px) 6vh; display: grid; grid-template-columns: 4fr 8fr; gap: 40px var(--edge); align-items: start; } .ask > h2 { padding-top: clamp(14px, 1.5vw, 26px); } .js .ask > h2 { position: sticky; top: 10vh; }
-.ask details { background: none; border-radius: 0; } .ask details + details { margin-top: 0; } .ask summary { min-height: 0; padding: clamp(14px, 1.5vw, 26px) 0; font-size: var(--title); line-height: 1.04; letter-spacing: -.045em; color: var(--muted); transition: color .3s; } .ask summary:hover, .ask details.opened summary, html:not(.js) .ask summary { color: var(--ink); }
-.ask summary svg { width: .62em; stroke-width: 2; } .ask details p { max-width: 34em; padding: 2px 0 clamp(20px, 2.4vw, 40px); font-size: var(--lead); line-height: 1.4; }
+.ask { padding-block: clamp(140px, 24vh, 270px) 6vh; display: grid; grid-template-columns: 5fr 7fr; gap: 40px 5vw; align-items: start; } .ask details { border-radius: var(--round); } .ask summary { font-size: var(--lead); }
 
 @media (max-aspect-ratio: 1/1) {
   .hero { top: auto; bottom: 15vh; translate: none; right: var(--edge); } .hero span:first-child { font-size: 25vw; } .hero span + span { font-size: 9.6vw; margin-top: .2em; } .last { flex-direction: column; align-items: stretch; gap: 22px; bottom: 100px; } 
@@ -86,7 +82,7 @@ html:not(.js) .told { position: static; opacity: 1; translate: none; pointer-eve
 @media (max-width: 860px) {
   .ask { grid-template-columns: 1fr; gap: 26px; } .bar { flex-direction: column; align-items: stretch; } .bar > div { justify-items: start; } .over { flex-direction: column; align-items: flex-start; gap: 16px; }
   .js .past { height: auto; margin-top: -112vh; } .js #shut { margin-top: -60vh; } .js .past-hold { position: static; height: auto; overflow: visible; padding-block: 60px 110px; gap: 44px; }
-  .case + .case { margin-top: 56px; } .name { font-size: 15vw; } .told, .case:nth-child(n+3) .told { position: static; opacity: 1; translate: none; pointer-events: auto; padding: 14px 0 0; } .told .lead { font-size: var(--lead); line-height: 1.3; letter-spacing: -.02em; } .told .lead + p { margin-top: 10px; }
-  .js .ask > h2 { position: static; padding: 0; } .ask summary { font-size: clamp(26px, 7.2vw, 44px); line-height: 1.12; padding: 13px 0; } .bar > div + div { justify-items: start; }
+  .reel { flex-direction: column; width: auto; transform: none !important; } .story { width: auto; min-height: 420px; } .story .sum { font-size: 21vw; }
+  .bar > div + div { justify-items: start; }
 }
 @media (max-width: 760px) { .last .join, .bar > div + div { align-items: stretch; justify-items: stretch; } }
