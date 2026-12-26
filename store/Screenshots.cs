@@ -131,6 +131,12 @@ namespace Shushit
             ApplyTheme();
             GoTo(PageName.Overview);
             await Shoot(folder, "6-light");
+#if !STORE
+            GoTo(PageName.Access);
+            await Shoot(folder, "12-light-access");
+            GoTo(PageName.Settings);
+            await Shoot(folder, "13-light-settings");
+#endif
         }
 
         async Task Shoot(string folder, string name)

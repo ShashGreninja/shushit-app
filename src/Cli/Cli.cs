@@ -20,7 +20,7 @@ namespace Shushit
         public Permission? Permission;
         public bool Json, All, Close;
 
-        static readonly string[] Commands = { "scan", "why", "know", "fine", "watch", "rules", "help", "version" };
+        static readonly string[] Commands = { "scan", "why", "know", "fine", "watch", "sites", "starts", "changes", "rules", "help", "version" };
 
         public static CliOptions Parse(string[] args)
         {
@@ -173,6 +173,33 @@ namespace Shushit
             return (expected ? "  " : "! ") + use.Started.ToString("T", culture) + "  " + use.Name + " is using" + what + (expected ? "" : ", not expected by your rules");
         }
 
+        /// <summary>Columns under their names, or the same as JSON.</summary>
+        static string Rows(string[] names, List<string[]> cells, bool json, string empty)
+        {
+            if (json) return cells.Count == 0 ? "[]" : "[\r\n" + string.Join(",\r\n", cells.Select(c => "  { " + string.Join(", ", c.Select((v, i) => Quote(names[i].Substring(0, 1).ToLowerInvariant() + names[i].Substring(1).Replace(" ", "")) + ": " + Quote(v))) + " }")) + "\r\n]";
+            if (cells.Count == 0) return empty;
+            int[] widths = names.Select((n, i) => Math.Max(n.Length, cells.Max(c => Short(c[i] ?? "", 40).Length))).ToArray();
+            return string.Join("\r\n", new[] { names }.Concat(cells).Select(c => ("  " + string.Join("  ", c.Select((v, i) => Short(v ?? "", 40).PadRight(widths[i])))).TrimEnd()));
+        }
+
+        /// <summary>The last time each website used something, as the browser extension told it.</summary>
+        public static string Sites(IEnumerable<SiteNotes> notes, Permission? only, bool json, DateTime now, CultureInfo culture)
+        {
+            List<SiteNotes> all = notes.ToList();
+            var cells = all.Select(n => n.Browser).Distinct().SelectMany(b => SiteNotes.Latest(all, b).Where(u => only == null || u.Permission == only).Select(u => new { Browser = b, Use = u })).OrderByDescending(x => x.Use.Started)
+                .Select(x => new[] { x.Use.Site, json ? x.Use.Permission.ToString().ToLowerInvariant() : x.Use.Permission.ToString(), json ? x.Use.Started.ToString("s") : x.Use.Ended == null ? "now" : Wording.When(new Use { Last = x.Use.Started }, now, culture), json ? x.Browser : culture.TextInfo.ToTitleCase(x.Browser) }).ToList();
+            return Rows(new[] { "Website", "Used", "Last used", "Browser" }, cells, json, all.Count == 0 ? "No website names yet. Turn them on in the app, under Settings, and add the Shushit extension." : "No website used anything in the last " + SiteNotes.Days + " days.");
+        }
+
+        public static string StartList(IEnumerable<StartingApp> apps, bool json) { return Rows(new[] { "App", "Id" }, apps.Select(a => new[] { a.Name, a.Id }).ToList(), json, "Nothing Shushit can see starts with Windows."); }
+
+        /// <summary>What Shushit switched off and hasn't turned back on, the newest first.</summary>
+        public static string Changes(IEnumerable<Change> changes, bool json, DateTime now, CultureInfo culture)
+        {
+            return Rows(new[] { "App", "Off", "Since" }, changes.Where(c => c.State == ChangeState.Off).OrderByDescending(c => c.When)
+                .Select(c => new[] { c.Switch.Name, json ? c.Switch.Permission.ToString().ToLowerInvariant() : c.Switch.Permission.ToString(), json ? c.When.ToString("s") : Wording.When(new Use { Last = c.When }, now, culture) }).ToList(), json, "Shushit hasn't switched anything off.");
+        }
+
         /// <summary>One line for each change, so a script can read them as they come.</summary>
         public static string LiveJson(LiveUse use, Settings settings)
         {
@@ -207,6 +234,9 @@ It reads what Windows recorded and changes no permissions. Nothing leaves this P
   shushit fine <app>      scan, and stop pointing out what this app did
   shushit know <app>      say what an app is, without scanning
   shushit watch           say when an app starts using the microphone or camera
+  shushit sites           show which websites used something
+  shushit starts          show which apps start with Windows
+  shushit changes         show what the Shushit app switched off
   shushit rules           show your rules
   shushit rules <preset>  use relaxed, balanced or strict
 
@@ -245,6 +275,9 @@ Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
             if (o.Command == "rules") return Rules(settings, o.Subject, path);
 
             if (o.Command == "watch") return Watch(settings, o.Json);
+            if (o.Command == "starts") { Console.WriteLine(CliText.StartList(Starts.Read(ProgramInfo.NameOf), o.Json)); return 0; }
+            if (o.Command == "sites") { Console.WriteLine(CliText.Sites(SiteNotes.ReadAll(Path.GetDirectoryName(Path.GetFullPath(path)), DateTime.Now), o.Permission, o.Json, DateTime.Now, CultureInfo.CurrentCulture)); return 0; }
+            if (o.Command == "changes") { Console.WriteLine(CliText.Changes(new ChangeLog(ChangeLog.PathFor(path)).Changes, o.Json, DateTime.Now, CultureInfo.CurrentCulture)); return 0; }
 
             List<AppRow> rows = Scan(o.Close);
             DateTime now = DateTime.Now;

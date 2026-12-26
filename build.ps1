@@ -28,7 +28,7 @@ if ($LASTEXITCODE) { throw 'Tests failed' }
 
 # In a folder of its own, because Windows sees shushit.exe and Shushit.exe as the same name
 $null = New-Item -ItemType Directory -Force "$out\cli"
-& $csc @common /target:exe "/out:$out\cli\shushit.exe" "/win32icon:$src\app.ico" $logic $cli
+& $csc @common /target:exe "/out:$out\cli\shushit.exe" "/win32icon:$src\app.ico" $logic $cli "$src\Access.cs" "$src\Sites.cs" "$src\Starts.cs"
 if ($LASTEXITCODE) { throw 'The command-line version did not compile' }
 
 if (Test-Path "$src\App.cs") {

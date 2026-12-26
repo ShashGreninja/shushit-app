@@ -435,6 +435,16 @@ static class ScannerTests
         Check("JSON has a time a script can read", true, json.Contains("\"lastUsed\": \"2026-12-23T12:00:00\""));
         Check("part of a name finds the app", "Zoom", string.Join(",", CliText.Matching(rows, "zoo").Select(r => r.Name)));
         Check("an exact name wins", 1, CliText.Matching(new[] { call, App("Zoom Rooms", Category.Calls, Permission.Camera, now) }, "zoom").Count);
+        var visited = new SiteNotes { Browser = "chrome", Id = "00000000" };
+        visited.Uses.Add(new SiteUse { Site = "maps.example.com", Permission = Permission.Location, Started = now.AddHours(-1), Ended = now });
+        string sites = CliText.Sites(new[] { visited }, null, false, now, India);
+        Check("websites are listed", true, sites.Contains("maps.example.com  Location") && sites.EndsWith("Chrome"));
+        Check("and can be narrowed down", true, CliText.Sites(new[] { visited }, Permission.Camera, false, now, India).StartsWith("No website used"));
+        Check("a list can be JSON", "[\r\n  { \"app\": \"A \\\"b\\\"\", \"id\": \"C:\\\\a.exe\" }\r\n]", CliText.StartList(new[] { new StartingApp { Name = "A \"b\"", Id = @"C:\a.exe" } }, true));
+        var undone = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "x", Name = "Undone app" }, When = now, State = ChangeState.Undone };
+        var still = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "y", Name = "Still off" }, When = now, State = ChangeState.Off };
+        string changed = CliText.Changes(new[] { undone, still }, false, now, India);
+        Check("only what is still off is listed", "True False", changed.Contains("Still off") + " " + changed.Contains("Undone app"));
         Check("the rules show the preset", true, CliText.Rules(settings).StartsWith("Preset: Balanced"));
     }
 
