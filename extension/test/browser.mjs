@@ -1,5 +1,5 @@
 // Loads the extension into a separate, hidden browser with a made-up camera and microphone.
-//   node extension/test/browser.mjs [cookies | uses | sites | all, which is the first two] [folder for pictures of the popup]
+//   node extension/test/browser.mjs [cookies | uses | leaving | sites | all, which is the first three] [folder for pictures of the popup]
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -167,6 +167,35 @@ try {
     fs.writeFileSync(path.join(pictures, "popup-site.png"), Buffer.from(shot.data, "base64"));
   }
   }
+  if (wants("leaving")) {
+  const about = await open(`chrome-extension://${extension}/popup.html?about=${encodeURIComponent(origin + "/plain")}`);
+  await sleep(500);
+  const stored = async () => { const t = await open(origin + "/plain"); const r = await t.run("document.cookie + '/' + (localStorage.mark || '')"); await send("Target.closeTarget", { targetId: t.targetId }); return r; };
+  const leave = async () => { const t = await open(origin + "/plain"); await t.run("document.cookie='mark=1;max-age=9999'; localStorage.mark='1'"); await sleep(400); await send("Target.closeTarget", { targetId: t.targetId }); await sleep(1200); };
+  await leave();
+  assert.equal(await stored(), "mark=1/1");
+  await about.run("document.getElementById('forget').click()");
+  await until("a site can be chosen to be cleared", async () => (await about.run("document.getElementById('forget').textContent")) === "On");
+  const other = await open(origin + "/plain");
+  await sleep(500);
+  await leave();
+  assert.equal(await other.run("document.cookie + '/' + localStorage.mark"), "mark=1/1");
+  console.log("ok   nothing is cleared while another of its tabs is open");
+  await send("Target.closeTarget", { targetId: other.targetId });
+  await until("closing the last one clears it", async () => (await about.run("chrome.storage.local.get({cleared:[]}).then(s=>s.cleared.length)")) === 1);
+  assert.equal(await stored(), "/");
+  if (pictures) {
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 860, deviceScaleFactor: 2, mobile: false }, about.sessionId);
+    const shot = await send("Page.captureScreenshot", {}, about.sessionId);
+    fs.writeFileSync(path.join(pictures, "popup-leaving.png"), Buffer.from(shot.data, "base64"));
+  }
+  await about.run("document.getElementById('forget').click()");
+  await sleep(500);
+  await leave();
+  assert.equal(await stored(), "mark=1/1");
+  console.log("ok   and it can be kept again");
+  }
+
   // Needs the app: extension/test/with-app.ps1 sets it up, and gives the folder its notes go to
   if (part === "app") {
     const notes = () => fs.readdirSync(process.argv[3]).filter((f) => /^sites-chrome-[0-9a-f]{8}\.txt$/.test(f)).map((f) => fs.readFileSync(path.join(process.argv[3], f), "utf8")).join("");

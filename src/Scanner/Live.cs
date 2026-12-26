@@ -421,11 +421,12 @@ namespace Shushit
         public static string Body(LiveUse use) { return "Your rules don't expect that. Shushit can't stop it, but Windows Settings can."; }
 
         /// <summary>One line for the week, or nothing when nothing happened.</summary>
-        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0, int refused = 0)
+        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0, int refused = 0, int cleared = 0)
         {
             List<LiveUse> week = history.Where(u => u.Started >= now.AddDays(-7) && u.Started <= now).ToList();
             var also = new List<string>();
             if (refused > 0) also.Add(Wording.Count(refused, "cookie banner was", "cookie banners were") + " refused.");
+            if (cleared > 0) also.Add(Wording.Count(cleared, "site was", "sites were") + " cleared when you left.");
             if (switchedOff > 0) also.Add("You switched off " + Wording.Count(switchedOff, "permission", "permissions") + ".");
             string rest = also.Count == 0 ? null : string.Join(" ", also);
             if (week.Count == 0) return rest;

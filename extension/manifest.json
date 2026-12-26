@@ -6,7 +6,7 @@
   "description": "Says no to optional cookies, shows which sites use your camera, microphone, location and screen, and blocks the ones you choose.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "activeTab", "declarativeNetRequestWithHostAccess"],
-  "optional_permissions": ["contentSettings", "nativeMessaging"],
+  "optional_permissions": ["contentSettings", "nativeMessaging", "browsingData"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "declarative_net_request": { "rule_resources": [{ "id": "gpc", "enabled": true, "path": "gpc.json" }] },
   "background": { "service_worker": "background.js", "type": "module" },

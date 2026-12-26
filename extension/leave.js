@@ -7,16 +7,22 @@ export function family(host) {
   return parts.slice(short ? -3 : -2).join(".");
 }
 
-const hostOf = (url) => { try { return /^https?:$/.test(new URL(url).protocol) ? new URL(url).hostname : null; } catch { return null; } };
+const webAddress = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; } };
 
-/** Which chosen sites are open now, and which were open before and have just been left. */
-export function left(chosen, wasOpen, urls) {
-  const families = new Set(urls.map(hostOf).filter(Boolean).map(family));
-  const open = chosen.filter((site) => families.has(family(site)));
-  return { open, gone: chosen.filter((site) => wasOpen.includes(site) && !open.includes(site)) };
+/**
+ * Which chosen sites are open now, each with every address of theirs seen since they were opened, and which have just been left.
+ * The exact addresses matter, because a page's stored data belongs to one of them.
+ */
+export function left(chosen, was, urls) {
+  const now = urls.map(webAddress).filter(Boolean), open = {}, gone = {};
+  for (const site of chosen) {
+    const here = now.filter((u) => family(u.hostname) === family(site)).map((u) => u.origin);
+    if (here.length) open[site] = [...new Set([...(was[site] || []), ...here])].sort(); else if (was[site]) gone[site] = was[site];
+  }
+  return { open, gone };
 }
 
-export async function wipe(site, remove = (...what) => chrome.browsingData.remove(...what)) {
-  const hosts = [...new Set([site, family(site), "www." + family(site)])];
-  await remove({ origins: hosts.flatMap((h) => ["https://" + h, "http://" + h]) }, { cookies: true, localStorage: true, indexedDB: true, cacheStorage: true, serviceWorkers: true });
+export async function wipe(site, seen, remove = (...what) => chrome.browsingData.remove(...what)) {
+  const origins = [site, family(site), "www." + family(site)].flatMap((h) => ["https://" + h, "http://" + h]);
+  await remove({ origins: [...new Set([...seen, ...origins])] }, { cookies: true, localStorage: true, indexedDB: true, cacheStorage: true, serviceWorkers: true });
 }

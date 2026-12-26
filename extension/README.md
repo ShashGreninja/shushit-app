@@ -7,12 +7,13 @@ Says no to optional cookies, and shows which sites used your camera, microphone,
 - Its notes stay in the browser for 30 days. It sends nothing anywhere and remembers nothing from private windows.
 - It can block the camera, microphone, location or notifications, on one site or on all of them. It asks for that permission the first time you use it. The browser's own site settings do the blocking, and go back to what they were when you unblock.
 - A block on every site also covers sites you had allowed in the browser. Let one through by opening it and pressing "Blocked".
+- It can clear a site's cookies and stored data when you close its last tab. For an "accept or pay" wall, accept it yourself and then turn on "Clear when I leave". That signs you out, and can't take back what the site already saw.
 - It can pass its notes to the Shushit app on the same PC, so the app can name the site and not just the browser. Turn on "Website names" in the app, then press "Connect to the app" here.
 - It tells sites not to sell or share your data, with the Global Privacy Control signal.
 
 ## Not done yet
 
-- "Accept or pay" walls: they are left for you to answer.
+- "Accept or pay" walls aren't recognised by themselves: you answer them.
 - The rules for the consent tools were tested on small copies of their banners, not on live sites.
 - Screen sharing is noted the same way as the camera, but has no test.
 - Firefox.
@@ -23,7 +24,7 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 
 ## Test it
 
-    node --test extension/test/log.test.mjs extension/test/access.test.mjs extension/test/link.test.mjs
+    node --test extension/test/log.test.mjs extension/test/access.test.mjs extension/test/link.test.mjs extension/test/leave.test.mjs
     node extension/test/browser.mjs all
     node extension/test/browser.mjs sites
 

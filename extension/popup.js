@@ -9,7 +9,10 @@ const [tab] = about ? [{ url: about }] : await chrome.tabs.query({ active: true,
 const site = tab && /^https?:/.test(tab.url || "") ? new URL(tab.url).hostname : null;
 
 async function show() {
-  const { uses, refused, paused, choices, linked } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [], choices: NOTHING, linked: false });
+  const { uses, refused, paused, choices, linked, forget } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [], choices: NOTHING, linked: false, forget: [] });
+  $("cookies").hidden = !site;
+  turn($("forget"), "Clear this site when I leave", forget.includes(site));
+  turn($("pause"), "Refuse cookie banners on this site", !paused.includes(site));
   $("link").textContent = linked ? "Disconnect from the app" : "Connect to the app";
   $("refused").textContent = refused ? `${refused} cookie banner${refused === 1 ? "" : "s"} refused` : "No cookie banners refused yet";
   const all = latest(uses), here = all.filter((u) => u.site === site), others = all.filter((u) => u.site !== site).slice(0, 6);
@@ -25,8 +28,6 @@ async function show() {
   $("here-title").hidden = !site;
   $("here-title").textContent = site;
   $("others-title").hidden = !others.length;
-  $("pause").hidden = !site;
-  $("pause").textContent = paused.includes(site) ? "Refuse cookies here again" : "Pause on this site";
   $("clear").disabled = !all.length;
 }
 const name = (what) => what[0].toUpperCase() + what.slice(1);
@@ -63,6 +64,7 @@ function everywhere(what, choices) {
   label(button, null, what, choices.everywhere[what] || "ask", choices);
   return item;
 }
+function turn(button, what, on) { button.textContent = on ? "On" : "Off"; button.setAttribute("aria-pressed", on); button.setAttribute("aria-label", what); }
 function say(text) { $("note").textContent = text; $("note").hidden = !text; }
 
 async function save(choices, was) {
@@ -79,7 +81,15 @@ $("pause").addEventListener("click", async () => {
   chrome.tabs.reload(tab.id);
   show();
 });
-$("clear").addEventListener("click", async () => { await chrome.storage.local.set({ uses: [], refused: 0, refusals: [] }); show(); });
+$("clear").addEventListener("click", async () => { await chrome.storage.local.set({ uses: [], refused: 0, refusals: [], cleared: [] }); show(); });
+$("forget").addEventListener("click", async () => {
+  const words = (text) => { $("leave-note").textContent = text; $("leave-note").hidden = !text; };
+  const { forget } = await chrome.storage.local.get({ forget: [] });
+  if (forget.includes(site)) { await chrome.storage.local.set({ forget: forget.filter((s) => s !== site) }); return words(""); }
+  if (!(await chrome.permissions.request({ permissions: ["browsingData"] }))) return words("Shushit needs that permission to clear a site.");
+  await chrome.storage.local.set({ forget: [...forget, site] });
+  words("Its cookies and stored data go when you close its last tab. That signs you out too, and can't take back what the site already saw.");
+});
 $("link").addEventListener("click", async () => {
   const words = (text) => { $("link-note").textContent = text; $("link-note").hidden = !text; };
   const { linked } = await chrome.storage.local.get({ linked: false });

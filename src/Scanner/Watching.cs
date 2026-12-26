@@ -94,13 +94,15 @@ namespace Shushit
         {
             DateTime now = DateTime.Now;
             if (!settings.WeeklySummary || now - settings.LastSummary < TimeSpan.FromDays(7)) return;
-            int off = 0, refused = 0;
+            int off = 0, refused = 0, cleared = 0;
 #if !STORE
             off = Log.Changes.Count(c => c.State == ChangeState.Off && c.When >= now.AddDays(-7));
-            refused = SiteNotes.ReadAll(Folder, now).Sum(n => n.Refused.Count(r => r >= now.AddDays(-7)));
+            List<SiteNotes> notes = readSites();
+            refused = notes.Sum(n => n.Refused.Count(r => r >= now.AddDays(-7)));
+            cleared = notes.Sum(n => n.Cleared.Count(r => r >= now.AddDays(-7)));
 #endif
             // The first week has only just begun
-            string text = settings.LastSummary == DateTime.MinValue ? null : Alerts.Week(history.Read(), settings, now, off, refused);
+            string text = settings.LastSummary == DateTime.MinValue ? null : Alerts.Week(history.Read(), settings, now, off, refused, cleared);
             settings.LastSummary = now;
             Save();
             if (text != null) Say("Your week in Shushit", text);

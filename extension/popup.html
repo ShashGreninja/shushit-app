@@ -13,10 +13,13 @@
   li span:first-child { overflow-wrap: anywhere; }
   li span:last-child { flex: none; color: #A3A3AB; }
   .now span:last-child { color: #FF6B3D; }
-  #here li, #every li { align-items: center; padding-right: 8px; }
+  #here li, #every li, #cookies li { align-items: center; padding-right: 8px; }
   #here div { min-width: 0; } #here small { display: block; font-size: 13px; color: #A3A3AB; } #here .now small { color: #FF6B3D; }
   li button { min-height: 32px; min-width: 88px; margin: 0; padding: 0 14px; font-size: 14px; }
   li button[aria-pressed="true"] { background: #F7F7F8; color: #0C0C0E; }
+  li button[aria-pressed="true"]:hover { background: #DCDCE0; }
+  summary { margin: 20px 0 8px; color: #A3A3AB; cursor: pointer; } summary:focus-visible { outline: 3px solid #9180FF; outline-offset: 2px; border-radius: 4px; }
+  .last { display: flex; gap: 8px; margin-top: 20px; } .last button { margin: 0; padding: 0 14px; font-size: 14px; } button:disabled { color: #8A8A92; cursor: default; }
   p { margin-top: 8px; font-size: 13px; color: #A3A3AB; }
   button { min-height: 40px; margin: 20px 8px 0 0; padding: 0 18px; border: 0; border-radius: 99px; background: #1C1C1F; color: inherit; font: inherit; cursor: pointer; }
   button:hover { background: #29292D; } button:focus-visible { outline: 3px solid #9180FF; outline-offset: 2px; }
@@ -24,9 +27,13 @@
 <h1 id="refused"></h1>
 <h2 id="here-title" hidden></h2><ul id="here"></ul>
 <p id="note" role="status" hidden></p>
-<h2>Every site</h2><ul id="every"></ul>
+<div id="cookies" hidden><h2>Its cookies</h2><ul>
+<li><span>Refuse banners</span><button id="pause"></button></li>
+<li><span>Clear when I leave</span><button id="forget"></button></li>
+</ul><p id="leave-note" role="status" hidden></p></div>
+<details><summary>Every site</summary><ul id="every"></ul></details>
 <h2 id="others-title" hidden>Used lately by other sites</h2><ul id="others"></ul>
-<button id="pause" hidden></button><button id="clear">Clear history</button><button id="link"></button>
+<div class="last"><button id="clear">Clear history</button><button id="link"></button></div>
 <p id="link-note" role="status" hidden></p>
 <script type="module" src="popup.js"></script>
 </html>

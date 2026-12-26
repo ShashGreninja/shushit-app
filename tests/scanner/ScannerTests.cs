@@ -385,7 +385,7 @@ static class ScannerTests
         Check("history forgets after 30 days and skips damage", "Puzzle | 2 5", string.Join(",", history.Read().Select(u => u.Name + " " + (u.Ended.Value - u.Started).TotalMinutes)));
         Check("the week says what wasn't expected", "Apps used your microphone once this week. 1 use wasn't expected.", Alerts.Week(history.Read(), settings, now));
         Check("the week counts what was switched off", "Apps used your microphone once this week. 1 use wasn't expected. You switched off 2 permissions.", Alerts.Week(history.Read(), settings, now, 2));
-        Check("and the cookie banners", "3 cookie banners were refused. You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1, 3));
+        Check("and the cookie banners", "3 cookie banners were refused. 1 site was cleared when you left. You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1, 3, 1));
         Check("even when nothing else happened", "You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1));
         Check("the first result is shown once", "False True", new Settings().Introduced + " " + Settings.Parse(new Settings { Introduced = true }.ToText()).Introduced);
         Check("a quiet week says nothing", null, Alerts.Week(history.Read(), settings, now.AddDays(20)));
@@ -529,9 +529,9 @@ static class ScannerTests
         DateTime hour = now.AddHours(-1), day = now.AddDays(-1);
         string good = "{\"browser\":\"chrome\",\"copy\":\"0a1b2c3d\",\"uses\":[{\"site\":\"meet.test\",\"what\":\"camera\",\"started\":" + ms(day) + ",\"ended\":" + ms(day.AddMinutes(9)) + "},{\"site\":\"meet.test\",\"what\":\"camera\",\"started\":" + ms(hour)
             + "},{\"site\":\"maps.test\",\"what\":\"location\",\"started\":" + ms(day) + ",\"ended\":" + ms(day) + "},{\"site\":\"a|b\\nc\",\"what\":\"camera\",\"started\":" + ms(hour) + "},{\"site\":\"old.test\",\"what\":\"camera\",\"started\":" + ms(now.AddDays(-40))
-            + "},{\"site\":\"x.test\",\"what\":\"3\",\"started\":" + ms(hour) + "},{\"site\":\"y.test\",\"what\":\"camera\",\"started\":\"soon\"},7],\"refusals\":[" + ms(hour) + "," + ms(day) + ",1]}";
+            + "},{\"site\":\"x.test\",\"what\":\"3\",\"started\":" + ms(hour) + "},{\"site\":\"y.test\",\"what\":\"camera\",\"started\":\"soon\"},7],\"refusals\":[" + ms(hour) + "," + ms(day) + ",1],\"cleared\":[" + ms(day) + "]}";
         SiteNotes notes = SiteNotes.FromMessage(good, now);
-        Check("odd or old notes from the browser are left out", "3 2", notes.Uses.Count + " " + notes.Refused.Count);
+        Check("odd or old notes from the browser are left out", "3 2 1", notes.Uses.Count + " " + notes.Refused.Count + " " + notes.Cleared.Count);
         foreach (string bad in new[] { "", "7", "[]", "{", "{}", good.Replace("chrome", "..\\\\x"), good.Replace("0a1b2c3d", "../../ab") })
             Check("a message that makes no sense is refused", null, SiteNotes.FromMessage(bad, now));
 
@@ -553,6 +553,7 @@ static class ScannerTests
         List<SiteNotes> all = SiteNotes.ReadAll(folder, now);
         Check("each copy of the extension has one file, saved over", 2, Directory.GetFiles(folder).Length);
         Check("the latest use of each site comes first", "meet.test Camera now, work.test Camera now, maps.test Location over", string.Join(", ", SiteNotes.Latest(all, "chrome").OrderByDescending(u => u.Started).ThenBy(u => u.Site).Select(u => u.Site + " " + u.Permission + (u.Ended == null ? " now" : " over"))));
+        Check("refused and cleared are counted apart", "4 2", all.Sum(n => n.Refused.Count) + " " + all.Sum(n => n.Cleared.Count));
         Check("another browser has its own", 0, SiteNotes.Latest(all, "edge").Count);
         SiteNotes.Forget(folder);
         Check("turning it off forgets the websites", 0, Directory.GetFiles(folder).Length);

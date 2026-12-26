@@ -32,7 +32,8 @@ namespace Shushit
 
         public string Browser, Id;
         public readonly List<SiteUse> Uses = new List<SiteUse>();
-        public readonly List<DateTime> Refused = new List<DateTime>();
+        /// <summary>When a cookie banner was refused, and when a site was cleared after leaving it. Never the same thing.</summary>
+        public readonly List<DateTime> Refused = new List<DateTime>(), Cleared = new List<DateTime>();
 
         public string FileName { get { return "sites-" + Browser + "-" + Id + ".txt"; } }
 
@@ -55,6 +56,7 @@ namespace Shushit
                 notes.Uses.Add(new SiteUse { Site = site, Permission = p, Started = start.Value, Ended = end < start ? start : end });
             }
             notes.Refused.AddRange(List(message, "refusals").Select(r => Time(r, now)).Where(t => t != null).Select(t => t.Value));
+            notes.Cleared.AddRange(List(message, "cleared").Select(r => Time(r, now)).Where(t => t != null).Select(t => t.Value));
             return notes;
         }
 
@@ -97,7 +99,7 @@ namespace Shushit
         {
             Directory.CreateDirectory(folder);
             string file = Path.Combine(folder, FileName), fresh = file + "." + Guid.NewGuid().ToString("N");
-            File.WriteAllLines(fresh, Uses.Select(u => u.Started.ToString("s") + "|" + (u.Ended == null ? "" : u.Ended.Value.ToString("s")) + "|" + u.Permission + "|" + u.Site).Concat(Refused.Select(r => r.ToString("s") + "|refused")));
+            File.WriteAllLines(fresh, Uses.Select(u => u.Started.ToString("s") + "|" + (u.Ended == null ? "" : u.Ended.Value.ToString("s")) + "|" + u.Permission + "|" + u.Site).Concat(Refused.Select(r => r.ToString("s") + "|refused")).Concat(Cleared.Select(r => r.ToString("s") + "|cleared")));
             try { if (File.Exists(file)) File.Replace(fresh, file, null); else File.Move(fresh, file); }
             finally { if (File.Exists(fresh)) File.Delete(fresh); }
         }
@@ -126,6 +128,7 @@ namespace Shushit
             Permission p;
             if (!DateTime.TryParseExact(part[0], "s", CultureInfo.InvariantCulture, DateTimeStyles.None, out start) || start < now.AddDays(-Days)) return;
             if (part.Length == 2 && part[1] == "refused") { Refused.Add(start); return; }
+            if (part.Length == 2 && part[1] == "cleared") { Cleared.Add(start); return; }
             if (part.Length != 4 || !What(part[2], out p) || !Host.IsMatch(part[3])) return;
             bool over = DateTime.TryParseExact(part[1], "s", CultureInfo.InvariantCulture, DateTimeStyles.None, out end);
             Uses.Add(new SiteUse { Site = part[3], Permission = p, Started = start, Ended = over ? end : (DateTime?)null });
