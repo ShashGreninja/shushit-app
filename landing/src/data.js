@@ -45,4 +45,4 @@ export const ASKS = [
 ];
 
 // Where the sign-up form sends addresses: https://app.kit.com/forms/<number>/subscriptions. While it's empty, the page says the list isn't open
-export const LIST = "";
+export const LIST = "https://app.kit.com/forms/10384521/subscriptions";
