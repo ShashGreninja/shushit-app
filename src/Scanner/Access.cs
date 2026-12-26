@@ -46,6 +46,8 @@ namespace Shushit
         public DateTime When;
         public string Reason;
         public ChangeState State;
+        /// <summary>It came back once and was switched off again. After a second time it is only mentioned, because somebody may want it on.</summary>
+        public bool Again;
     }
 
     /// <summary>Works out what to turn off, and what really happened afterwards. Presses nothing.</summary>
@@ -123,6 +125,12 @@ namespace Shushit
             return changes.Where(c => c.State == ChangeState.Off && IsOn(reports, c.Switch) == true).ToList();
         }
 
+        /// <summary>What Windows says is on again, and nobody has chosen to keep on.</summary>
+        public static List<Change> Returned(IEnumerable<Change> changes, Settings settings, Func<AppSwitch, string> stored)
+        {
+            return changes.Where(c => c.State == ChangeState.Off && stored(c.Switch) == "Allow" && !(settings.RuleFor(c.Switch.Id) != null && settings.RuleFor(c.Switch.Id).Expected.Contains(c.Switch.Permission))).ToList();
+        }
+
         public static List<Change> CanUndo(IEnumerable<Change> changes, IList<PermissionReport> reports)
         {
             return changes.Where(c => c.State == ChangeState.Off && IsOn(reports, c.Switch) == false).ToList();
@@ -174,7 +182,7 @@ namespace Shushit
 
         public static string ToLine(Change c)
         {
-            return string.Join("|", c.When.ToString("s", CultureInfo.InvariantCulture), c.State, c.Switch.Permission, c.Switch.Page, c.Switch.Id, Plain(c.Switch.Name), Plain(c.Reason));
+            return string.Join("|", c.When.ToString("s", CultureInfo.InvariantCulture), c.State, c.Switch.Permission, c.Switch.Page, c.Switch.Id, Plain(c.Switch.Name), Plain(c.Reason)) + (c.Again ? "|again" : "");
         }
 
         /// <summary>Nothing, for a line that is damaged.</summary>
@@ -184,11 +192,11 @@ namespace Shushit
             DateTime when;
             ChangeState state;
             Permission p;
-            if (part.Length != 7 || part[3].Length == 0 || !PageParser.IsStoreId(part[4])) return null;
+            if ((part.Length != 7 && !(part.Length == 8 && part[7] == "again")) || part[3].Length == 0 || !PageParser.IsStoreId(part[4])) return null;
             if (!DateTime.TryParseExact(part[0], "s", CultureInfo.InvariantCulture, DateTimeStyles.None, out when)) return null;
             if (!Enum.TryParse(part[1], out state) || !Enum.IsDefined(typeof(ChangeState), state)) return null;
             if (!Enum.TryParse(part[2], out p) || !Enum.IsDefined(typeof(Permission), p)) return null;
-            return new Change { When = when, State = state, Reason = part[6], Switch = new AppSwitch { Permission = p, Page = part[3], Id = part[4], Name = part[5] } };
+            return new Change { When = when, State = state, Reason = part[6], Again = part.Length == 8, Switch = new AppSwitch { Permission = p, Page = part[3], Id = part[4], Name = part[5] } };
         }
 
         static string Plain(string s) { return (s ?? "").Replace('|', '/').Replace('\r', ' ').Replace('\n', ' '); }

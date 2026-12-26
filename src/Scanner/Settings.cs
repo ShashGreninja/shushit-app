@@ -32,6 +32,8 @@ namespace Shushit
         public DateTime LastSummary = DateTime.MinValue;
         /// <summary>Whether the first result has been shown.</summary>
         public bool Introduced;
+        /// <summary>Switch things off again when something else turns them back on.</summary>
+        public bool KeepOff;
         readonly Dictionary<Category, HashSet<Permission>> rules = new Dictionary<Category, HashSet<Permission>>();
         readonly Dictionary<string, AppRule> appRules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
 
@@ -139,6 +141,7 @@ namespace Shushit
             s.AppendLine("watch=" + Watch).AppendLine("weeklySummary=" + WeeklySummary);
             if (LastSummary != DateTime.MinValue) s.AppendLine("lastSummary=" + LastSummary.ToString("s"));
             if (Introduced) s.AppendLine("introduced=True");
+            if (KeepOff) s.AppendLine("keepOff=True");
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
             foreach (AppRule r in AppRules) s.AppendLine("app=" + Letters(r.Expected) + "|" + r.Id + "|" + r.Name);
@@ -166,6 +169,7 @@ namespace Shushit
                 else if (key == "watch" && bool.TryParse(value, out on)) s.Watch = on;
                 else if (key == "weeklySummary" && bool.TryParse(value, out on)) s.WeeklySummary = on;
                 else if (key == "introduced" && bool.TryParse(value, out on)) s.Introduced = on;
+                else if (key == "keepOff" && bool.TryParse(value, out on)) s.KeepOff = on;
                 else if (key == "lastSummary") DateTime.TryParseExact(value, "s", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out s.LastSummary);
                 else if (key == "preset") { var p = Preset.Balanced; Read(value, ref p); s.Use(p); }
                 else if (key.StartsWith("rule.") && IsName(key.Substring(5), out category)) s.rules[category] = noScreen ? WithScreen(FromLetters(value), category) : FromLetters(value);

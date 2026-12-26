@@ -222,7 +222,10 @@ namespace Shushit
         System.Windows.Threading.DispatcherTimer changesTimer;
         readonly HashSet<string> told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Windows or an app can turn a switch back on. Says so once, and never changes it by itself.</summary>
+        /// <summary>True while Shushit is switching something off again by itself.</summary>
+        bool unattended;
+
+        /// <summary>Windows or an app can turn a switch back on. Says so once, and changes it only for people who asked for that.</summary>
         void WatchChanges()
         {
             changesTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -234,14 +237,39 @@ namespace Shushit
         {
             // In the middle of an undo, the switch is meant to come back
             if (scanning) return;
-            foreach (Change c in Log.Changes.Where(x => x.State == ChangeState.Off))
+            List<Change> back = Access.Returned(Log.Changes, settings, Access.Stored);
+            told.RemoveWhere(k => !back.Any(c => Key(c.Switch) == k));
+            if (SwitchOffAgain(back.Where(c => !c.Again && told.Contains(Key(c.Switch))).ToList())) return;
+            foreach (Change c in back)
             {
-                if (Access.Stored(c.Switch) != "Allow") { told.Remove(Key(c.Switch)); continue; }
                 if (!told.Add(Key(c.Switch))) continue;
-                Say(c.Switch.Name + (c.Switch.Permission == Permission.Screen ? " can capture your " : " can use your ") + Name(c.Switch.Permission) + " again", "You switched it off on " + c.When.ToString("d MMM", CultureInfo.CurrentCulture) + ". Click to look at it.",
+                Say(c.Switch.Name + (c.Switch.Permission == Permission.Screen ? " can capture your " : " can use your ") + Name(c.Switch.Permission) + " again", "You switched it off on " + c.When.ToString("d MMM", CultureInfo.CurrentCulture) + "." + (settings.KeepOff && !c.Again ? " Shushit will do that again when you're away. If you want it on, click." : " Click to look at it."),
                     () => { outcome = null; GoTo(PageName.Access); Scan(settings.CloseWindowsSettings); });
                 return;
             }
+        }
+
+        void SetKeepOff(bool on)
+        {
+            settings.KeepOff = on;
+            // Without watching, nobody would notice that something came back
+            if (on && !settings.Watch) { settings.Watch = true; ApplyWatching(); Save(); Redraw(); }
+        }
+
+        /// <summary>Only after the person was told, only while nobody uses the PC, and only once for each switch.</summary>
+        bool SwitchOffAgain(List<Change> back)
+        {
+            if (!settings.KeepOff || back.Count == 0 || !scan.IsEnabled || !Away.IsNow || monitor == null || monitor.Now.Count > 0 || HiddenSettings.IsOpen()) return false;
+            // Written down before trying, so a failure can't turn into trying for ever
+            foreach (Change c in back) c.Again = true;
+            if (!SaveLog()) return false;
+            unattended = true;
+            Change(back.Select(c => c.Switch).ToList(), false, "", worked =>
+            {
+                if (worked.Count == 0) return;
+                Say("Switched off again: " + Wording.List(worked.Select(w => w.Name + "'s " + Name(w.Permission)).Distinct().ToList()), "Something had turned it back on. If that was you, click to undo it.", () => GoTo(PageName.Access));
+            });
+            return true;
         }
 
         /// <summary>After the very first scan, shows what can be switched off instead of the charts.</summary>
@@ -291,7 +319,7 @@ namespace Shushit
             if (!scan.IsEnabled) return;
             startup.TurnOff();
             if (Link.IsOn(Folder)) SetLink(false);
-            settings.Watch = false;
+            settings.Watch = settings.KeepOff = false;
             ApplyWatching();
             Save();
             if (Log.Changes.All(c => c.State == ChangeState.Undone)) { Redraw(); status.Text = Done; return; }
@@ -316,11 +344,12 @@ namespace Shushit
         }
 
         /// <summary>Presses the switches, then scans again. Only the scan decides what is reported as done.</summary>
-        void Change(List<AppSwitch> switches, bool on, string then = "")
+        void Change(List<AppSwitch> switches, bool on, string then = "", Action<List<AppSwitch>> tell = null)
         {
-            List<PermissionReport> before = result.Reports;
+            // Started by Windows, it may not have scanned yet
+            List<PermissionReport> before = result == null ? new List<PermissionReport>() : result.Reports;
             changing = on ? "Turning access back on" : "Switching off access";
-            Scan(settings.CloseWindowsSettings,
+            Scan(settings.CloseWindowsSettings && !unattended,
                 close => Switcher.Press(switches, on, close, s => window.Dispatcher.BeginInvoke(new Action(() => { changingNow = s.Name + ", " + Name(s.Permission); UpdateSteps(); }))),
                 () =>
                 {
@@ -332,6 +361,7 @@ namespace Shushit
                         + (failed.Count == 0 ? "" : " " + Things(failed) + " didn't change. Try again.")
                         + (others.Count == 0 ? "" : " Also changed since the last scan: " + Wording.List(others.Select(s => s.Name + " (" + Name(s.Permission) + ")").ToArray()) + ".")
                         + (failed.Count == 0 ? then : "");
+                    if (tell != null) tell(worked);
                 });
         }
 

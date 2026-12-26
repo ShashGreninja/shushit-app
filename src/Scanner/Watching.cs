@@ -147,6 +147,7 @@ namespace Shushit
             Option(body, "Watch the microphone and camera", tells,
                 Switch("Watch", settings.Watch, on => SetWatch(on)));
 #if !STORE
+            Option(body, "Keep things off", "When something you switched off comes back on, Shushit switches it off again. Once, and only while you're away from the PC.", Switch("KeepOff", settings.KeepOff, SetKeepOff));
             Option(body, "Start with Windows", startup.IsBlocked ? "Turned off in Task Manager, so it won't start." : "So watching goes on after a restart. Only its icon by the clock shows.", Switch("StartWithWindows", startup.IsOn && !startup.IsBlocked, SetStartup));
 #endif
             Option(body, "Weekly summary", null, Switch("WeeklySummary", settings.WeeklySummary, on => settings.WeeklySummary = on));

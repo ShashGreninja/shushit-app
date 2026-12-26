@@ -444,6 +444,17 @@ static class ScannerTests
         var undone = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "x", Name = "Undone app" }, When = now, State = ChangeState.Undone };
         var still = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "y", Name = "Still off" }, When = now, State = ChangeState.Off };
         Check("a page that wasn't read is never called restored", "1 0", Access.Unseen(new[] { undone, still }, new List<PermissionReport>()).Count + " " + Access.Unseen(new[] { undone, still }, new List<PermissionReport> { new PermissionReport { Page = "Camera" } }).Count);
+        Func<AppSwitch, string> allowed = x => "Allow";
+        var plain = new Settings();
+        Check("only what is meant to be off counts as back", "Still off", string.Join(",", Access.Returned(new[] { undone, still }, plain, allowed).Select(x => x.Switch.Name)));
+        Check("nothing is back while Windows says no", 0, Access.Returned(new[] { still }, plain, x => "Deny").Count);
+        plain.AddRule("y", "Still off", Category.Unknown).Expected.Add(Permission.Camera);
+        Check("choosing to keep it on wins", 0, Access.Returned(new[] { still }, plain, allowed).Count);
+        var twice = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "Maker.App_8wekyb3d8bbwe", Name = "App" }, When = now, State = ChangeState.Off, Reason = "r", Again = true };
+        bool kept = ChangeLog.FromLine(ChangeLog.ToLine(twice)).Again;
+        twice.Again = false;
+        Check("switching off again is remembered", "True False", kept + " " + ChangeLog.FromLine(ChangeLog.ToLine(twice)).Again);
+        Check("an odd eighth part is refused", true, ChangeLog.FromLine(ChangeLog.ToLine(twice) + "|x") == null);
         string changed = CliText.Changes(new[] { undone, still }, false, now, India);
         Check("only what is still off is listed", "True False", changed.Contains("Still off") + " " + changed.Contains("Undone app"));
         Check("the rules show the preset", true, CliText.Rules(settings).StartsWith("Preset: Balanced"));

@@ -278,10 +278,16 @@ namespace Shushit
             scan.IsEnabled = true;
             scan.Content = "Scan again";
 #if !STORE
-            if (Introduce()) { window.Activate(); return; }
+            // Nobody asked for this scan, so it stays in the background
+            bool alone = unattended;
+            unattended = false;
+            if (!alone && Introduce()) { window.Activate(); return; }
 #endif
             // Don't pull the page out from under someone who is changing rules or settings
             if (current == PageName.Rules || current == PageName.Settings) UpdateNav(); else Show();
+#if !STORE
+            if (alone) return;
+#endif
             window.Activate();
         }
 
