@@ -24,7 +24,13 @@ namespace Shushit
     sealed partial class MainWindow
     {
         static readonly Permission[] Permissions = { Permission.Microphone, Permission.Camera, Permission.Location, Permission.Screen };
+        #if STORE
         enum PageName { Overview, Apps, Rules, Settings }
+#else
+        enum PageName { Overview, Apps, Access, Rules, Settings }
+#endif
+        /// <summary>What a scan is part of, when it follows a change, and which switch it has got to.</summary>
+        string changing, changingNow;
 
         sealed class ScanResult
         {
@@ -140,6 +146,9 @@ namespace Shushit
             status.Visibility = scanning && results ? Visibility.Collapsed : Visibility.Visible;
             UpdateNav();
             if (current == PageName.Overview) ShowOverview();
+#if !STORE
+            else if (current == PageName.Access) ShowAccess();
+#endif
             else if (current == PageName.Rules) ShowRules();
             else if (current == PageName.Settings) ShowSettings();
             else ShowApps();
@@ -198,7 +207,7 @@ namespace Shushit
 
         // Step 0 is getting ready, then one for each permission, then looking up the apps
         static readonly int LookingUp = Permissions.Length + 1, Finished = Permissions.Length + 2;
-        string StepName { get { return step == 0 ? "Getting ready" : step <= Permissions.Length ? "Reading " + Doing(Permissions[step - 1]) + " history" : "Adding app details"; } }
+        string StepName { get { return step == 0 ? changingNow ?? "Getting ready" : step <= Permissions.Length ? "Reading " + Doing(Permissions[step - 1]) + " history" : "Adding app details"; } }
 
         void Save()
         {
@@ -207,7 +216,8 @@ namespace Shushit
             catch (UnauthorizedAccessException e) { status.Text = "Your settings couldn't be saved: " + e.Message; }
         }
 
-        async void Scan(bool closeWindowsSettings)
+        /// <summary>"first" runs before the scan, away from the window. "done" runs only if the scan finished.</summary>
+        async void Scan(bool closeWindowsSettings, Action<bool> first = null, Action done = null)
         {
             if (!scan.IsEnabled) return;
             scan.IsEnabled = false;
@@ -222,7 +232,15 @@ namespace Shushit
             else { CloseDetails(); Show(); }
             try
             {
-                result = await Task.Run(() => Read(closeWindowsSettings));
+                result = await Task.Run(() =>
+                {
+                    if (first != null) first(closeWindowsSettings);
+                    return Read(closeWindowsSettings);
+                });
+                if (done != null) done();
+#if !STORE
+                AfterScan();
+#endif
                 Reach(Finished);
                 await Task.Delay(260);
                 status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
@@ -232,6 +250,7 @@ namespace Shushit
             catch (Exception e) { failure = "Something unexpected went wrong: " + e.Message; }
             if (failure != null) { result = null; status.Text = "The last scan didn't finish."; }
             scanning = false;
+            changing = changingNow = null;
             progress.Visibility = Visibility.Collapsed;
             scan.IsEnabled = true;
             scan.Content = "Scan again";

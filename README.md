@@ -2,7 +2,7 @@
 
 A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
 
-The first piece is a free scanner. It shows which apps have used your mic, camera and location or captured your screen, and when. It only reads and never changes anything. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
+The first piece is a free scanner. It shows which apps have used your mic, camera and location or captured your screen, and when. It only reads and never changes anything. The full version can also switch off a Store app's access from its Access page, and turn it back on. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
 
 - `.plans/privacy-autopilot-spec.md` is the product spec.
 - `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
@@ -35,6 +35,12 @@ That makes `bin/store/Shushit-test.msix`, a test package for your own PC. Add `-
 `store/listing/` has the words and pictures for the Store page. `.\build.ps1 -Screenshots` takes the pictures again, using made-up apps.
 
 `site/` is the [privacy policy page](https://shashgreninja.github.io/shushit-site/privacy/). It is published from its own public repo, `shushit-site`, so a change here has to be copied there too.
+
+## The two versions
+
+`.\build.ps1` builds the full version. `.\build.ps1 -Store` builds the one for the Microsoft Store, without any of the switching code: `Access.cs` and `Switching.cs` are left out.
+
+What the full version switches off is written to `changes.txt`, next to the settings, before it presses anything. That's how it can undo it.
 
 ## Running the experiments
 

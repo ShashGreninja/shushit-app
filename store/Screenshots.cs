@@ -74,6 +74,23 @@ namespace Shushit
             GoTo(PageName.Settings);
             await Shoot(folder, "5-settings");
 
+#if !STORE
+            // Two switches turned off yesterday, so the page shows how they are undone
+            foreach (string name in new[] { "Music Player", "Photo Editor" })
+            {
+                AppRow app = result.Rows.First(r => r.Name == name);
+                Permission p = app.Uses.Keys.First();
+                result.Reports.First(r => r.Permission == p).Apps.First(a => a.Id == app.Id).On = false;
+                Log.Changes.Add(new Change { Switch = new AppSwitch { Permission = p, Page = p.ToString(), Id = app.Id, Name = name }, When = DateTime.Today.AddHours(-3), State = ChangeState.Off, Reason = WhyFlagged(app, null, new[] { p }) });
+            }
+            GoTo(PageName.Access);
+            await Shoot(folder, "7-access");
+            settings.Use(Preset.Strict);
+            Redraw();
+            await Shoot(folder, "8-access-strict");
+            settings.Use(Preset.Balanced);
+#endif
+
             settings.Theme = Theme.Light;
             ApplyTheme();
             GoTo(PageName.Overview);
@@ -125,7 +142,7 @@ namespace Shushit
             add("Music Player", Category.Other, false, "\uE8D6", "#C2459E", "m");
             rows = rows.OrderByDescending(r => r.Newest).ToList();
 
-            var reports = Permissions.Select(p => new PermissionReport { Permission = p, AppsAllowed = true, DesktopAllowed = true,
+            var reports = Permissions.Select(p => new PermissionReport { Permission = p, Page = p.ToString(), AppsAllowed = true, DesktopAllowed = true,
                 Apps = rows.Where(r => r.Uses.ContainsKey(p)).Select(r => new AppUse { Name = r.Name, Id = r.Id, IsDesktop = r.IsDesktop, On = r.IsDesktop ? (bool?)null : true,
                     LastUsed = r.Uses[p].Last, LastUsedText = r.Uses[p].Last == null ? null : r.Uses[p].Last.ToString() }).ToList() }).ToList();
             return new ScanResult { Reports = reports, Rows = rows, Icons = icons };

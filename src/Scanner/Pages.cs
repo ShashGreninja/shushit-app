@@ -57,6 +57,9 @@ namespace Shushit
             NavItem(list, PageName.Overview, "\uE80F", null);
             appsBadge = Text(null, S, "OnBright");
             NavItem(list, PageName.Apps, "\uE71D", Pill(appsBadge, "Hot", 7));
+#if !STORE
+            NavItem(list, PageName.Access, "\uE72E", null);
+#endif
             NavItem(list, PageName.Rules, "\uE9D5", null);
             NavItem(list, PageName.Settings, "\uE713", null);
         }
@@ -266,7 +269,12 @@ namespace Shushit
             Put(pair, Tower("Used", active, most, "Lime"), 0, 0);
             Put(pair, Tower("Unused", unused.Count, most, "Hot"), 2, 0);
             body.Children.Add(pair);
-            return Card("Store apps with access", null, body);
+            FrameworkElement end = null;
+#if !STORE
+            int extra = Suggestions().Count(s => s.Ticked);
+            if (extra > 0) end = Action("Switch off", () => GoTo(PageName.Access), "GoToAccess");
+#endif
+            return Card("Store apps with access", end, body);
         }
 
         static FrameworkElement Tower(string label, int value, int most, string colour)
@@ -507,6 +515,9 @@ namespace Shushit
                 fine.Style = (Style)window.FindResource("PrimaryButton");
                 main.Children.Add(fine);
             }
+#if !STORE
+            AddSwitches(main, app);
+#endif
             main.Children.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
             main.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
             if (app.IsDesktop && File.Exists(app.Id)) main.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
@@ -600,7 +611,11 @@ namespace Shushit
                 options[p] = option;
                 presets.Children.Add(option);
             }
+#if STORE
             TextBlock limit = Text("Rules decide what gets flagged. They don't block anything.", S, "Quiet");
+#else
+            TextBlock limit = Text("Rules decide what gets flagged, and what the Access page offers to switch off.", S, "Quiet");
+#endif
             limit.Margin = new Thickness(0, 6, 0, 0);
             presets.Children.Add(limit);
             Border left = Card("Preset", null, presets);
@@ -782,7 +797,11 @@ namespace Shushit
             var privacy = new StackPanel();
             Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
             Fact(privacy, "Sends", "Nothing, unless you search the web for an app.");
+#if STORE
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
+#else
+            Fact(privacy, "Changes", "Only the app switches you tell it to, in Windows Settings.");
+#endif
             Fact(privacy, "Saves", "Your choices, in " + Settings.RealPath(settingsPath) + ". If you turn on watching, also its history, next to that file.");
             Put(board, Card("Privacy", null, privacy), 0, 6);
 

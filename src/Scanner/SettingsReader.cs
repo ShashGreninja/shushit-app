@@ -40,14 +40,27 @@ namespace Shushit
 
         public static string PageFor(Permission p) { return Pages.First(x => x.Permission == p).Address; }
 
-        public static List<PermissionReport> ReadAll(bool closeIfOpen, Action<Permission> onStart)
+        /// <summary>Makes sure there's no Settings window that the user opened.</summary>
+        public static void MakeRoom(bool closeIfOpen)
         {
             // A window the user had open may be minimised, which hides its contents, or be in use. A fresh one is neither.
-            if (HiddenSettings.IsOpen())
-            {
-                if (!closeIfOpen) throw new SettingsOpenException();
-                if (!HiddenSettings.CloseOpenWindow()) throw new ScanException("Windows Settings didn't close. Close it yourself, then scan again.");
-            }
+            // Windows pauses Settings behind the lock screen, so its pages would never load
+            if (Native.IsLocked()) throw new ScanException("Your PC is locked. Unlock it, then try again.");
+            if (!HiddenSettings.IsOpen()) return;
+            if (!closeIfOpen) throw new SettingsOpenException();
+            if (!HiddenSettings.CloseOpenWindow()) throw new ScanException("Windows Settings didn't close. Close it yourself, then try again.");
+        }
+
+        /// <summary>Opens a page by the name Windows has for it, and waits until its list is complete.</summary>
+        public static bool Show(HiddenSettings settings, string name)
+        {
+            SettingsPage page = Pages.FirstOrDefault(x => x.Name == name);
+            return page != null && ReadPage(settings, page, 2) != null;
+        }
+
+        public static List<PermissionReport> ReadAll(bool closeIfOpen, Action<Permission> onStart)
+        {
+            MakeRoom(closeIfOpen);
             var reports = new List<PermissionReport>();
             using (var settings = new HiddenSettings())
             {
@@ -317,6 +330,20 @@ namespace Shushit
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
         [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
         [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
+
+        [DllImport("wtsapi32.dll")] static extern bool WTSQuerySessionInformation(IntPtr server, int session, int what, out IntPtr buffer, out int size);
+        [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr buffer);
+
+        /// <summary>False when Windows won't say.</summary>
+        public static bool IsLocked()
+        {
+            IntPtr info;
+            int size;
+            if (!WTSQuerySessionInformation(IntPtr.Zero, -1, 25 /* everything about the session */, out info, out size)) return false;
+            // A level, 4 bytes of padding, the session's number and its state come before the flag. 0 means locked.
+            try { return size >= 20 && Marshal.ReadInt32(info) == 1 && Marshal.ReadInt32(info, 16) == 0; }
+            finally { WTSFreeMemory(info); }
+        }
 
         [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid Format; public uint Id; }
         [StructLayout(LayoutKind.Sequential)] struct PropVariant { public ushort Type, R1, R2, R3; public IntPtr Value, Value2; }

@@ -36,6 +36,8 @@ namespace Shushit
     public sealed class PermissionReport
     {
         public Permission Permission;
+        /// <summary>What Windows calls the page this came from. The screen has two.</summary>
+        public string Page;
         /// <summary>Whether the permission is on for the PC and for this user.</summary>
         public bool AppsAllowed;
         /// <summary>The one switch shared by every desktop program.</summary>
@@ -58,12 +60,15 @@ namespace Shushit
         public static string SwitchId(string page, string scope) { return "SystemSettings_CapabilityAccess_" + page + "_" + scope + Switch; }
         public static string SwitchId(Permission p, string scope) { return SwitchId(p.ToString(), scope); }
 
+        public static string AppSwitchId(string id) { return id + Switch; }
+        public static bool IsStoreId(string id) { return StoreId.IsMatch(id); }
+
         public static bool IsApp(PageItem i) { return AppId(i.Id, Item) != null; }
 
         public static PermissionReport Parse(Permission permission, IList<PageItem> items, CultureInfo culture, string page = null)
         {
             page = page ?? permission.ToString();
-            var report = new PermissionReport { Permission = permission };
+            var report = new PermissionReport { Permission = permission, Page = page };
             bool system = SwitchState(items, SwitchId(page, "SystemGlobal")) ?? SwitchState(items, "DialogToggle") ?? false;
             report.AppsAllowed = system && (SwitchState(items, SwitchId(page, "UserGlobal")) ?? false);
             report.DesktopAllowed = report.AppsAllowed && (SwitchState(items, SwitchId(page, "ClassicGlobal")) ?? false);

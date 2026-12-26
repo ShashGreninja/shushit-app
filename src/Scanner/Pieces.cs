@@ -62,7 +62,7 @@ namespace Shushit
             number.VerticalAlignment = VerticalAlignment.Bottom;
             Side(top, number, Dock.Right);
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) };
-            TextBlock title = Text("Scanning your PC", L, "Ink");
+            TextBlock title = Text(changing ?? "Scanning your PC", L, "Ink");
             Id(title, "EmptyTitle");
             words.Children.Add(title);
             words.Children.Add(stepText = Text(null, M, "Quiet"));

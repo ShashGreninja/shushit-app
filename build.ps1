@@ -2,8 +2,11 @@
 #   .\build.ps1          tests, then the scanner and its command-line version
 #   .\build.ps1 -Live    also scans this PC and prints the result
 #   .\build.ps1 -Out X   builds into folder X, for when the scanner in bin is open
+#   .\build.ps1 -Store   the Microsoft Store version, which can't switch anything off
 #   .\build.ps1 -Screenshots    retakes the Store screenshots, with made-up apps
-param([switch]$Live, [switch]$Screenshots, [string]$Out = (Join-Path $PSScriptRoot 'bin'))
+#   .\build.ps1 -Pictures X     the same for the full version, into folder X
+param([switch]$Live, [switch]$Screenshots, [string]$Pictures, [switch]$Store, [string]$Out = (Join-Path $PSScriptRoot 'bin'))
+if ($Pictures) { $Screenshots = $true } elseif ($Screenshots) { $Store = $true }
 if ($Screenshots) { $Out = Join-Path $PSScriptRoot 'bin\screenshots' }
 $ErrorActionPreference = 'Stop'
 $fw  = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
@@ -14,10 +17,11 @@ $null = New-Item -ItemType Directory -Force $out
 $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.dll' |
     ForEach-Object { "/r:$(Join-Path $fw $_)" }
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
+$edition = if ($Store) { '/define:STORE' } else { "$src\Switching.cs", "$src\Access.cs" }
 $logic = "$src\Report.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "$src\Live.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
 $cli = "$PSScriptRoot\src\Cli\Cli.cs"
 
-& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$PSScriptRoot\tests\scanner\ScannerTests.cs"
+& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$src\Access.cs" "$PSScriptRoot\tests\scanner\ScannerTests.cs"
 if ($LASTEXITCODE) { throw 'The tests did not compile' }
 & "$out\ScannerTests.exe"
 if ($LASTEXITCODE) { throw 'Tests failed' }
@@ -38,13 +42,13 @@ if (Test-Path "$src\App.cs") {
     foreach ($f in Get-ChildItem "$src\fonts\*.ttf") { $writer.AddResource("fonts/$($f.Name.ToLower())", (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($f.FullName)))) }
     $writer.Close()
     $camera = if ($Screenshots) { "$PSScriptRoot\store\Screenshots.cs", '/main:Shushit.Screenshots' }
-    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs" "$src\Watching.cs" $camera
+    & $csc @common /target:winexe "/out:$out\Shushit.exe" "/win32icon:$src\app.ico" "/res:$src\MainWindow.xaml,MainWindow.xaml" "/res:$fonts,Shushit.g.resources" $logic "$src\AppIcon.cs" "$src\Charts.cs" "$src\App.cs" "$src\Pages.cs" "$src\Pieces.cs" "$src\Watching.cs" $edition $camera
     Remove-Item $fonts
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
     "Built $out\Shushit.exe ($([Math]::Round((Get-Item "$out\Shushit.exe").Length / 1KB)) KB)"
 }
 if ($Screenshots) {
-    $listing = Join-Path $PSScriptRoot 'store\listing'
+    $listing = if ($Pictures) { [IO.Path]::GetFullPath($Pictures) } else { Join-Path $PSScriptRoot 'store\listing' }
     $null = New-Item -ItemType Directory -Force $listing
     $shots = Start-Process "$out\Shushit.exe" -ArgumentList "`"$listing`"" -PassThru -Wait
     if ($shots.ExitCode) { throw "The screenshots failed. See error.txt in $listing" }

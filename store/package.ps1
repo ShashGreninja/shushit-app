@@ -17,7 +17,7 @@ if ($Store) {
     $file = Join-Path $out 'Shushit-test.msix'
 }
 
-& (Join-Path $root 'build.ps1') -Out $out
+& (Join-Path $root 'build.ps1') -Store -Out $out
 
 $manifest = [IO.File]::ReadAllText("$PSScriptRoot\AppxManifest.xml")
 $values = @{ Name = $Name; Publisher = $Publisher; PublisherName = $PublisherName; Version = $Version }

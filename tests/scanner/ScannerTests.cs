@@ -106,6 +106,8 @@ static class ScannerTests
     static int Main(string[] args)
     {
         if (args.Contains("--live")) return Live();
+        if (args.Contains("--look")) return Look();
+        if (args.Contains("--press")) return Press();
 
         // A normal page
         var page = Page(Permission.Microphone, true, true, true);
@@ -343,6 +345,7 @@ static class ScannerTests
 
         ChartNumbers();
         CommandLine();
+        TurningOff();
         Watching();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
@@ -427,6 +430,125 @@ static class ScannerTests
         Check("part of a name finds the app", "Zoom", string.Join(",", CliText.Matching(rows, "zoo").Select(r => r.Name)));
         Check("an exact name wins", 1, CliText.Matching(new[] { call, App("Zoom Rooms", Category.Calls, Permission.Camera, now) }, "zoom").Count);
         Check("the rules show the preset", true, CliText.Rules(settings).StartsWith("Preset: Balanced"));
+    }
+
+    static PermissionReport Switches(Permission p, string page, params string[] apps)
+    {
+        var report = new PermissionReport { Permission = p, Page = page, AppsAllowed = true };
+        foreach (string a in apps) report.Apps.Add(new AppUse { Id = a.Substring(1), Name = a.Substring(1).Split('_')[0], On = a[0] == '+' });
+        return report;
+    }
+
+    static void TurningOff()
+    {
+        const string game = "Test.Game_0000000000000", odd = "Test.Odd_0000000000000", call = "Test.Call_0000000000000", weather = "Microsoft.BingWeather_8wekyb3d8bbwe";
+        Func<AppRow, Permission, string> why = (a, p) => "why";
+        Func<Suggestion, string> say = s => s.App.Name + " " + s.Switch.Page + " " + s.Ticked;
+        var settings = new Settings();
+        var reports = new List<PermissionReport> {
+            Switches(Permission.Microphone, "Microphone", "+" + game, "+" + odd, "+" + call),
+            Switches(Permission.Camera, "Camera", "-" + odd, "+" + call),
+            Switches(Permission.Location, "Location", "+" + game, "+" + odd, "+" + weather),
+            Switches(Permission.Screen, "GraphicsCaptureWithoutBorder", "+" + odd),
+            Switches(Permission.Screen, "GraphicsCaptureProgrammatic", "+" + odd) };
+        reports[0].Apps.Add(new AppUse { Id = @"C:\Apps\desktop.exe", Name = "Desktop", IsDesktop = true });
+        List<AppRow> rows = AppTable.Build(reports, new List<PastUse>(), id => id);
+        rows.Single(r => r.Id == game).Category = Category.Game;
+        rows.Single(r => r.Id == call).Category = Category.Calls;
+        rows.Single(r => r.Id == weather).Category = Category.Windows;
+        List<Suggestion> all = Access.Suggest(reports, rows, settings, why);
+        Check("only unexpected switches that are on are offered", "Test.Game Location True, Test.Odd Microphone True, Test.Odd Location True, Test.Odd GraphicsCaptureWithoutBorder True, Test.Odd GraphicsCaptureProgrammatic True", string.Join(", ", all.Select(say)));
+        settings.Use(Preset.Relaxed);
+        Check("Relaxed lists unrecognised apps without ticking them", 0, Access.Suggest(reports, rows, settings, why).Count(s => s.App.Id == odd && s.Ticked));
+        settings.Use(Preset.Balanced);
+        settings.Expect(Category.Windows, Permission.Location, false);
+        Suggestion likely = Access.Suggest(reports, rows, settings, why).Single(s => s.App.Id == weather);
+        Check("an app with a known reason isn't ticked", "False Might need it", likely.Ticked + " " + likely.Reason.Split(':')[0]);
+        settings.AddRule(weather, "Weather", Category.Windows);
+        Check("unless the user made a rule for it", true, Access.Suggest(reports, rows, settings, why).Single(s => s.App.Id == weather).Ticked);
+        reports[2].AppsAllowed = false;
+        Check("nothing is offered for a permission that is off for everything", 0, Access.Suggest(reports, rows, settings, why).Count(s => s.Switch.Permission == Permission.Location));
+
+        AppSwitch gone = new AppSwitch { Permission = Permission.Microphone, Page = "Microphone", Id = "Test.Gone_0000000000000", Name = "Gone" };
+        Func<string, bool, List<PermissionReport>> after = (id, on) => new List<PermissionReport> { Switches(Permission.Microphone, "Microphone", (on ? "+" : "-") + id, "+" + call) };
+        AppSwitch mic = all.First(s => s.Switch.Page == "Microphone").Switch;
+        Func<ChangeState, Change> change = state => new Change { Switch = mic, When = new DateTime(2026, 12, 26, 23, 0, 0), Reason = "a|b\nc", State = state };
+        var none = new List<AppSwitch>();
+        var list = new List<Change> { change(ChangeState.Pending), new Change { Switch = gone, State = ChangeState.Pending } };
+        Access.Settle(list, after(odd, false), none);
+        Check("a change counts once Windows shows it", "Off", string.Join(",", list.Select(c => c.State)));
+        list = new List<Change> { change(ChangeState.Pending) };
+        Access.Settle(list, after(odd, true), none);
+        Check("one that didn't work is forgotten", 0, list.Count);
+        list = new List<Change> { change(ChangeState.Pending) };
+        Access.Settle(list, new List<PermissionReport>(), none);
+        Check("a page that wasn't read settles nothing", ChangeState.Pending, list[0].State);
+        list = new List<Change> { change(ChangeState.Off) };
+        Check("it can be undone", 1, Access.CanUndo(list, after(odd, false)).Count);
+        Access.Settle(list, after(odd, true), none);
+        Check("access that came back by itself isn't an undo", "Off 1 0", list[0].State + " " + Access.CameBack(list, after(odd, true)).Count + " " + Access.CanUndo(list, after(odd, true)).Count);
+        Access.Settle(list, after(odd, true), new List<AppSwitch> { mic });
+        Check("an undo is one", ChangeState.Undone, list[0].State);
+        Check("a removed app can't be undone", 0, Access.CanUndo(new[] { new Change { Switch = gone, State = ChangeState.Off } }, after(odd, false)).Count);
+
+        Check("other switches that moved are noticed", "Test.Odd", string.Join(",", Access.Unasked(after(odd, true), after(odd, false), none).Select(s => s.Name)));
+        Check("but not the one that was asked for", 0, Access.Unasked(after(odd, true), after(odd, false), new List<AppSwitch> { mic }).Count);
+
+        Change back = ChangeLog.FromLine(ChangeLog.ToLine(change(ChangeState.Off)));
+        Check("a change survives being saved", "Off Microphone " + odd + " 2026-12-26 a/b c", back.State + " " + back.Switch.Page + " " + back.Switch.Id + " " + back.When.ToString("yyyy-MM-dd") + " " + back.Reason);
+        foreach (string bad in new[] { "", "x|Off|Microphone|Microphone|" + odd + "|n|r", "2026-12-26T23:00:00|9|Microphone|Microphone|" + odd + "|n|r", "2026-12-26T23:00:00|Off|Microphone|Microphone|C:\\a.exe|n|r" })
+            Check("a damaged line is skipped", null, ChangeLog.FromLine(bad));
+        string file = Path.Combine(Path.GetTempPath(), "shushit-test-" + Guid.NewGuid().ToString("N"), "changes.txt");
+        var log = new ChangeLog(file);
+        log.Changes.Add(change(ChangeState.Off));
+        log.Save();
+        log.Changes.Add(change(ChangeState.Pending));
+        log.Save();
+        Check("the list is saved over the old one, leaving nothing behind", "2 1", new ChangeLog(file).Changes.Count + " " + Directory.GetFiles(Path.GetDirectoryName(file)).Length);
+        File.Delete(file);
+        Directory.Delete(Path.GetDirectoryName(file));
+        bool refused = false;
+        try { Switcher.Press(new[] { new AppSwitch { Id = @"C:\Apps\desktop.exe", Page = "Microphone" } }, false, false, null); } catch (ArgumentException) { refused = true; }
+        Check("a desktop app is never pressed", true, refused);
+    }
+
+    // Snipping Tool's microphone switch, the one the first experiments used
+    static readonly AppSwitch Target = new AppSwitch { Permission = Permission.Microphone, Page = "Microphone", Id = "Microsoft.ScreenSketch_8wekyb3d8bbwe", Name = "Snipping Tool" };
+
+    static string Stored()
+    {
+        return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\" + Target.Id, "Value", null) as string;
+    }
+
+    /// <summary>Looks at one switch without pressing it.</summary>
+    static int Look()
+    {
+        try { Console.WriteLine(Target.Name + ": " + Switcher.Look(Target) + " | stored: " + Stored() + " | seen for " + Math.Round(HiddenSettings.VisibleMs) + " ms"); return 0; }
+        catch (ScanException e) { Console.WriteLine("STOPPED  " + e.Message); return 2; }
+        catch (SettingsOpenException) { Console.WriteLine("STOPPED  Settings is open"); return 2; }
+    }
+
+    /// <summary>Changes a real permission: turns one switch off and back on. Always ends with it on.</summary>
+    static int Press()
+    {
+        if (Stored() != "Allow") { Console.WriteLine("STOPPED  this test starts with the switch on"); return 2; }
+        var one = new List<AppSwitch> { Target };
+        List<PermissionReport> before = SettingsReader.ReadAll(false, null);
+        try
+        {
+            Switcher.Press(one, false, false, null);
+            List<PermissionReport> off = SettingsReader.ReadAll(false, null);
+            Check("the switch is off", false, Access.IsOn(off, Target));
+            Check("Windows stored it", "Deny", Stored());
+            Check("nothing else changed", "", string.Join(", ", Access.Unasked(before, off, one).Select(s => s.Name + " " + s.Page)));
+        }
+        finally { for (int i = 0; i < 4 && Stored() != "Allow"; i++) Switcher.Press(one, true, true, null); }
+        List<PermissionReport> on = SettingsReader.ReadAll(false, null);
+        Check("the switch is back on", true, Access.IsOn(on, Target));
+        Check("Windows stored that too", "Allow", Stored());
+        Check("nothing else changed after undoing", "", string.Join(", ", Access.Unasked(before, on, one).Select(s => s.Name + " " + s.Page)));
+        Console.WriteLine(passed + " passed, " + failed + " failed. Stored now: " + Stored());
+        return failed;
     }
 
     static int Live()
