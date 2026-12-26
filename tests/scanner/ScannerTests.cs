@@ -574,6 +574,8 @@ static class ScannerTests
         startup.TurnOff();
         Check("and it can be turned off", false, startup.IsOn);
         Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(root);
+        Check("the program is found in a start-up command", @"C:\A b\app.exe C:\A b\app.exe C:\x\Slack.exe ", Starts.ProgramIn("\"C:\\A b\\app.exe\" --hidden") + " " + Starts.ProgramIn(@"C:\A b\app.exe /quiet") + " " + Starts.ProgramIn("\"C:\\x\\Update.exe\" --processStart \"Slack.exe\"") + " " + Starts.ProgramIn("rundll32 something"));
+        Check("Windows' own off switches are read", "False True False True False", Starts.IsOff(new byte[] { 2, 0 }) + " " + Starts.IsOff(new byte[] { 3, 0 }) + " " + Starts.IsOff(null) + " " + Starts.IsStoreAppOn(2) + " " + Starts.IsStoreAppOn(1));
         Check("only our extension is on the list browsers read", true, Link.Manifest(@"C:\A b\Shushit.exe").Contains("\"allowed_origins\":[\"" + Link.Origin + "\"]") && Link.Manifest(@"C:\A b\Shushit.exe").Contains(@"C:\\A b\\Shushit.exe"));
         string manifest = Path.Combine(Environment.CurrentDirectory, @"extension\manifest.json");
         if (File.Exists(manifest))

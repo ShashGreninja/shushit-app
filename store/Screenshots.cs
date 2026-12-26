@@ -75,6 +75,7 @@ namespace Shushit
             await Shoot(folder, "5-settings");
 
 #if !STORE
+            readStarts = () => result.Rows.Where(x => x.Name == "Wallpaper Changer" || x.Name == "Video Calls").Select(x => new StartingApp { Id = x.Id, Name = x.Name }).Concat(new[] { new StartingApp { Id = @"C:\Program Files\Cloud Drive\CloudDrive.exe", Name = "Cloud Drive" } }).ToList();
             // Two switches turned off yesterday, so the page shows how they are undone
             foreach (string name in new[] { "Music Player", "Photo Editor" })
             {

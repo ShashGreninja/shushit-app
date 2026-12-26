@@ -89,6 +89,10 @@ namespace Shushit
                 left.Children.Add(done);
             }
 
+            Border starts = StartsCard();
+            starts.Margin = new Thickness(0, 10, 0, 0);
+            left.Children.Add(starts);
+
             go = Action("", () => SwitchOff(all.Where(s => s.Ticked).ToList()), "SwitchOff");
             right.Children.Add(FixCard(all, go));
             refresh();
@@ -169,6 +173,22 @@ namespace Shushit
             var card = new Border { Style = (Style)window.FindResource("CardBox"), BorderThickness = new Thickness(0), Child = body };
             card.SetResourceReference(Border.BackgroundProperty, "Primary");
             return card;
+        }
+
+        /// <summary>What starts with Windows, the ones that used something first.</summary>
+        Border StartsCard()
+        {
+            var list = new StackPanel();
+            var apps = readStarts().Select(a => new { App = a, Row = result.Rows.FirstOrDefault(r => string.Equals(r.Id, a.Id, StringComparison.OrdinalIgnoreCase)) })
+                .Select(a => new { a.App, Used = a.Row == null ? new List<string>() : Permissions.Where(p => a.Row.Uses.ContainsKey(p) && a.Row.Uses[p].Happened).Select(Name).ToList() }).OrderByDescending(a => a.Used.Count).ToList();
+            foreach (var a in apps)
+            {
+                DockPanel line = IconAndName(Icon(a.App.Id, a.App.Name, 32), a.App.Name, a.Used.Count == 0 ? null : "Has used your " + Wording.List(a.Used) + ".");
+                line.MinHeight = 52;
+                list.Children.Add(line);
+            }
+            if (apps.Count == 0) list.Children.Add(Text("Nothing Shushit can see.", M, "Quiet"));
+            return Card("Starts with Windows", Action("Change in Windows", () => Open("ms-settings:startupapps"), "StartupApps"), list);
         }
 
         Border ChangesCard()
@@ -326,10 +346,12 @@ namespace Shushit
         string Folder { get { return Path.GetDirectoryName(Path.GetFullPath(settingsPath)); } }
 
         Func<List<SiteNotes>> readSites;
+        Func<List<StartingApp>> readStarts;
 
         void KeepLink()
         {
             readSites = () => SiteNotes.ReadAll(Folder, DateTime.Now);
+            readStarts = () => Starts.Read(ProgramInfo.NameOf);
             // The app may have been moved since
             if (Link.IsOn(Folder)) SetLink(true);
         }
