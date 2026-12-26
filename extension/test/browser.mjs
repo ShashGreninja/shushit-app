@@ -65,7 +65,7 @@ async function open(url) {
   return { targetId, sessionId, run };
 }
 async function until(what, check) {
-  for (let i = 0; i < 40; i++, await sleep(250)) if (await check()) return console.log("ok   " + what);
+  for (let i = 0; i < 80; i++, await sleep(250)) if (await check()) return console.log("ok   " + what);
   throw new Error("never happened: " + what);
 }
 

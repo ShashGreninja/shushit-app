@@ -404,7 +404,7 @@ The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and b
 ### Phase 2: Windows app v1
 Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissions, signed updates, clean uninstall.
 
-**Status, 2026-12-26:** built locally, each part on its own branch, each branch starting from the one before: `feature/switch-off`, `feature/first-run`, `feature/site-permissions`, `feature/site-names`, `feature/clear-on-leaving`, `feature/start-and-restore`. None of it is in the Store version, which stays on `feature/scanner`.
+**Status, 2026-12-26:** built locally, each part on its own branch, each branch starting from the one before: `feature/switch-off`, `feature/first-run`, `feature/site-permissions`, `feature/site-names`, `feature/clear-on-leaving`, `feature/start-and-restore`, `feature/cookie-check`, `feature/starts-with-windows`. None of it is in the Store version, which stays on `feature/scanner`.
 
 - **Two versions from one source.** `build.ps1` makes the full one, `build.ps1 -Store` the one that can't change anything.
 - **Access page:** what is on but not expected, ticked and ready to switch off, with the reason; the preset; every change so far, with undo. It is the first thing a new user sees after the first scan.
@@ -415,20 +415,21 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **When something comes back on:** looked at every 30 seconds while watching. It tells the user once and never switches it off by itself, because always-on enforcement belongs to the paid tier.
 - **Website permissions** went through the extension (route 1). Browser policies (route 2) were not needed.
 - **Uninstalling:** "Put it all back" in Settings undoes every switch, stops watching and starting with Windows, and removes the link with the browser.
+- **Starts with Windows:** the Access page lists what starts by itself, and which of those apps used something. It only reads. Changing it opens Windows' own page.
 - **Still missing:** signed updates and an installer. Both need a certificate, which only the founder can get.
 
 ### Phase 3: Extension
 Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, walls, wipe-on-close, connection to the app.
 
-**Status, 2026-12-26:** version 0.2.0 in `extension/`, tested only in Chrome.
+**Status, 2026-12-26:** version 0.2.0 in `extension/`, tested in Chrome and Edge.
 
-- **Refuses banners** on 14 consent tools, and tells sites not to sell or share data (Global Privacy Control).
+- **Refuses banners** on 15 consent tools and Ryanair's own banner, and tells sites not to sell or share data (Global Privacy Control).
 - **Blocks** the camera, microphone, location and notifications, on one site or all of them.
 - **Walls:** not recognised by themselves. The user accepts one, then turns on "Clear when I leave". This is the "ask first" the research notes recommend, and replaces accepting for them **[Proposed]**.
 - **Clear when I leave:** cookies and stored data go with the site's last tab, or at the next start if the whole browser was closed. Counted apart from refusals.
 - **Connected to the app:** the app names the site behind a browser, and counts refusals in the weekly summary. The browser starts the app for each message, and only our extension's address is let in. Nothing goes over the network.
 - **Every extra permission is asked for when it is first used,** not at install.
-- **Before release:** stores give the extension a new address, which has to be added in `src/Scanner/Sites.cs`. The privacy policy must cover website names. The Edge, Brave and Opera versions, and Firefox, are untested.
+- **Before release:** stores give the extension a new address, which has to be added in `src/Scanner/Sites.cs`. The privacy policy must cover website names. Brave, Opera and Firefox are untested. Banners need a look from inside the EU, because most sites show none in India.
 
 ### Phase 4: Paid tier
 Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
