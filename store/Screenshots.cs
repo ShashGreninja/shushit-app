@@ -89,6 +89,25 @@ namespace Shushit
             Redraw();
             await Shoot(folder, "8-access-strict");
             settings.Use(Preset.Balanced);
+
+            outcome = Access.FirstLook(result.Reports, Suggestions());
+            Log.Changes.Clear();
+            Redraw();
+            await Shoot(folder, "9-first-run");
+            outcome = null;
+
+            string file = Path.Combine(Path.GetTempPath(), "shushit-pictures-history.txt");
+            history = new LiveHistory(file);
+            Action<string, string, Permission, int> noticed = (name, id, p, hours) => { DateTime t = DateTime.Now.AddHours(-hours); history.Add(new LiveUse { Name = name, Id = id, Permission = p, Started = t, Ended = t.AddMinutes(4) }, DateTime.Now); };
+            noticed("Wallpaper Changer", @"C:\Program Files\Wallpaper Changer\WallpaperChanger.exe", Permission.Microphone, 26);
+            noticed("Zoom", @"C:\Program Files\Zoom\Zoom.exe", Permission.Camera, 7);
+            noticed("Zoom", @"C:\Program Files\Zoom\Zoom.exe", Permission.Microphone, 7);
+            settings.Watch = true;
+            GoTo(PageName.Settings);
+            await Shoot(folder, "10-watching");
+            settings.Watch = false;
+            File.Delete(file);
+            history = null;
 #endif
 
             settings.Theme = Theme.Light;

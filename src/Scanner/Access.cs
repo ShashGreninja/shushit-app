@@ -82,6 +82,25 @@ namespace Shushit
             return found.OrderByDescending(s => s.Ticked).ThenBy(s => s.App.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(s => s.Switch.Permission).ToList();
         }
 
+        /// <summary>The first thing anyone reads: the permission with the most access that isn't needed.</summary>
+        public static string FirstLook(IEnumerable<PermissionReport> reports, IEnumerable<Suggestion> suggestions)
+        {
+            var most = suggestions.Where(s => s.Ticked).GroupBy(s => s.Switch.Permission).OrderByDescending(g => g.Select(s => s.App).Distinct().Count()).FirstOrDefault();
+            if (most == null) return null;
+            int can = reports.Where(r => r.Permission == most.Key).SelectMany(r => r.Apps).Where(a => !a.IsDesktop && a.On == true).Select(a => a.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            int odd = most.Select(s => s.App).Distinct().Count();
+            string verb = most.Key == Permission.Screen ? "capture" : "use";
+            return Wording.Count(can, "Store app", "Store apps") + " can " + verb + " your " + most.Key.ToString().ToLowerInvariant() + ". "
+                + (odd == can ? can == 1 ? "It doesn't seem to need it." : "None of them seem to need it." : odd + (odd == 1 ? " doesn't" : " don't") + " seem to need it.");
+        }
+
+        /// <summary>What Windows has written down for a switch. Quick, but only a hint: a scan has the last word.</summary>
+        public static string Stored(AppSwitch s)
+        {
+            string name = s.Page == "Camera" ? "webcam" : s.Page;
+            return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\" + name + "\\" + s.Id, "Value", null) as string;
+        }
+
         /// <summary>Compares the record with what Windows shows now. Only what Windows confirms is kept as turned off.</summary>
         public static void Settle(List<Change> changes, IList<PermissionReport> reports, ICollection<AppSwitch> turnedOn)
         {

@@ -382,6 +382,9 @@ static class ScannerTests
         File.AppendAllText(file, "damaged line\r\n|||||\r\n");
         Check("history forgets after 30 days and skips damage", "Puzzle | 2 5", string.Join(",", history.Read().Select(u => u.Name + " " + (u.Ended.Value - u.Started).TotalMinutes)));
         Check("the week says what wasn't expected", "Apps used your microphone once this week. 1 use wasn't expected.", Alerts.Week(history.Read(), settings, now));
+        Check("the week counts what was switched off", "Apps used your microphone once this week. 1 use wasn't expected. You switched off 2 permissions.", Alerts.Week(history.Read(), settings, now, 2));
+        Check("even when nothing else happened", "You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1));
+        Check("the first result is shown once", "False True", new Settings().Introduced + " " + Settings.Parse(new Settings { Introduced = true }.ToText()).Introduced);
         Check("a quiet week says nothing", null, Alerts.Week(history.Read(), settings, now.AddDays(20)));
         history.Clear();
         Check("history can be cleared", 0, history.Read().Count);
@@ -466,6 +469,10 @@ static class ScannerTests
         Check("an app with a known reason isn't ticked", "False Might need it", likely.Ticked + " " + likely.Reason.Split(':')[0]);
         settings.AddRule(weather, "Weather", Category.Windows);
         Check("unless the user made a rule for it", true, Access.Suggest(reports, rows, settings, why).Single(s => s.App.Id == weather).Ticked);
+        settings.RemoveRule(weather);
+        settings.Use(Preset.Balanced);
+        Check("the first look is about the permission with the most to turn off", "3 Store apps can use your location. 2 don't seem to need it.", Access.FirstLook(reports, Access.Suggest(reports, rows, settings, why)));
+        Check("and says nothing when all is well", null, Access.FirstLook(reports, new List<Suggestion>()));
         reports[2].AppsAllowed = false;
         Check("nothing is offered for a permission that is off for everything", 0, Access.Suggest(reports, rows, settings, why).Count(s => s.Switch.Permission == Permission.Location));
 

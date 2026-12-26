@@ -19,6 +19,8 @@ namespace Shushit
         Forms.NotifyIcon tray;
         DispatcherTimer weekly;
         bool quitting, saidStillHere;
+        /// <summary>What clicking the last notice does, besides bringing the window back.</summary>
+        Action onNotice;
 
         /// <summary>Starts or stops watching to match the setting.</summary>
         void ApplyWatching()
@@ -35,7 +37,7 @@ namespace Shushit
             menu.Items.Add("Quit", null, delegate { quitting = true; window.Close(); });
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) Reveal(); };
-            tray.BalloonTipClicked += delegate { Reveal(); };
+            tray.BalloonTipClicked += delegate { Reveal(); if (onNotice != null) onNotice(); };
 
             monitor = new LiveMonitor();
             monitor.Changed += use => window.Dispatcher.BeginInvoke(new Action(() => Noticed(use)));
@@ -44,11 +46,17 @@ namespace Shushit
             weekly.Tick += delegate { SayWeek(); };
             weekly.Start();
             SayWeek();
+#if !STORE
+            WatchChanges();
+#endif
         }
 
         void StopWatching()
         {
             if (monitor == null) return;
+#if !STORE
+            changesTimer.Stop();
+#endif
             weekly.Stop();
             DateTime now = DateTime.Now;
             // What is still going on has to be written down now, or it would be lost
@@ -64,7 +72,7 @@ namespace Shushit
         {
             if (monitor == null) return;
             if (use.Ended != null) history.Add(use, DateTime.Now);
-            else if (alerts.ShouldTell(use, settings)) Say(Alerts.Title(use), Alerts.Body(use));
+            else if (alerts.ShouldTell(use, settings)) Say(Alerts.Title(use), Alerts.Body(use), () => GoTo(PageName.Settings));
             if (tray != null) tray.Text = Tip(monitor.Now);
         }
 
@@ -75,14 +83,23 @@ namespace Shushit
             return text.Length < 64 ? text : text.Substring(0, 60) + "...";
         }
 
-        void Say(string title, string body) { if (tray != null) tray.ShowBalloonTip(8000, title, body, Forms.ToolTipIcon.None); }
+        void Say(string title, string body, Action clicked = null)
+        {
+            if (tray == null) return;
+            onNotice = clicked;
+            tray.ShowBalloonTip(8000, title, body, Forms.ToolTipIcon.None);
+        }
 
         void SayWeek()
         {
             DateTime now = DateTime.Now;
             if (!settings.WeeklySummary || now - settings.LastSummary < TimeSpan.FromDays(7)) return;
+            int off = 0;
+#if !STORE
+            off = Log.Changes.Count(c => c.State == ChangeState.Off && c.When >= now.AddDays(-7));
+#endif
             // The first week has only just begun
-            string text = settings.LastSummary == DateTime.MinValue ? null : Alerts.Week(history.Read(), settings, now);
+            string text = settings.LastSummary == DateTime.MinValue ? null : Alerts.Week(history.Read(), settings, now, off);
             settings.LastSummary = now;
             Save();
             if (text != null) Say("Your week in ShushIt", text);
@@ -110,15 +127,25 @@ namespace Shushit
         Border WatchingCard()
         {
             var body = new StackPanel();
-            Option(body, "Watch the microphone and camera", "Tells you when an app you wouldn't expect starts using one. It can't see location or screen use.",
+            string tells = "Tells you when an app you wouldn't expect starts using one. It can't see location or screen use.";
+#if !STORE
+            tells += " Also says when something you switched off is back on.";
+#endif
+            Option(body, "Watch the microphone and camera", tells,
                 Switch("Watch", settings.Watch, on => { settings.Watch = on; ApplyWatching(); }));
             Option(body, "Weekly summary", null, Switch("WeeklySummary", settings.WeeklySummary, on => settings.WeeklySummary = on));
             List<LiveUse> lately = history.Read().OrderByDescending(u => u.Started).ToList();
             Button clear = Action("Clear", () => { history.Clear(); Show(); }, "ClearHistory");
             clear.IsEnabled = lately.Count > 0;
             Option(body, "History", lately.Count == 0 ? "Empty. It's kept on this PC for 30 days." : Wording.Count(lately.Count, "use", "uses") + " noticed. Kept on this PC for 30 days.", clear);
-            foreach (LiveUse use in lately.Take(4))
-                Fact(body, Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture), use.Name + ", " + Name(use.Permission) + (settings.Expects(use.ToApp(), use.Permission) ? "" : ". Not expected by your rules."), 144);
+            foreach (LiveUse use in lately.Where(u => !settings.Expects(u.ToApp(), u.Permission)).GroupBy(u => u.Permission + u.Id).Select(g => g.First()).Take(4))
+            {
+                LiveUse odd = use;
+                Option(body, use.Name + " used your " + Name(use.Permission), Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture) + ". Not expected by your rules.",
+                    Action("This is fine", () => { settings.AddRule(odd.Id, odd.Name, odd.ToApp().Category).Expected.Add(odd.Permission); Save(); Redraw(); }, "Fine" + use.Name + use.Permission));
+            }
+            foreach (LiveUse use in lately.Where(u => settings.Expects(u.ToApp(), u.Permission)).Take(4))
+                Fact(body, Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture), use.Name + ", " + Name(use.Permission), 144);
             return Card("Watching", null, body);
         }
     }

@@ -197,6 +197,45 @@ namespace Shushit
             return Card("Switched off by ShushIt", undo.Count == 0 ? null : Action("Undo all", () => TurnOn(undo), "UndoAll"), list);
         }
 
+        // ---------------------------------------------------------------- When it comes back
+
+        System.Windows.Threading.DispatcherTimer changesTimer;
+        readonly HashSet<string> told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Windows or an app can turn a switch back on. Says so once, and never changes it by itself.</summary>
+        void WatchChanges()
+        {
+            changesTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            changesTimer.Tick += delegate { LookForReturns(); };
+            changesTimer.Start();
+        }
+
+        void LookForReturns()
+        {
+            // In the middle of an undo, the switch is meant to come back
+            if (scanning) return;
+            foreach (Change c in Log.Changes.Where(x => x.State == ChangeState.Off))
+            {
+                if (Access.Stored(c.Switch) != "Allow") { told.Remove(Key(c.Switch)); continue; }
+                if (!told.Add(Key(c.Switch))) continue;
+                Say(c.Switch.Name + (c.Switch.Permission == Permission.Screen ? " can capture your " : " can use your ") + Name(c.Switch.Permission) + " again", "You switched it off on " + c.When.ToString("d MMM", CultureInfo.CurrentCulture) + ". Click to look at it.",
+                    () => { outcome = null; GoTo(PageName.Access); Scan(settings.CloseWindowsSettings); });
+                return;
+            }
+        }
+
+        /// <summary>After the very first scan, shows what can be switched off instead of the charts.</summary>
+        bool Introduce()
+        {
+            if (settings.Introduced || result == null || current == PageName.Rules || current == PageName.Settings) return false;
+            settings.Introduced = true;
+            Save();
+            outcome = Access.FirstLook(result.Reports, Suggestions());
+            if (outcome == null) return false;
+            GoTo(PageName.Access);
+            return true;
+        }
+
         // ---------------------------------------------------------------- Doing it
 
         /// <summary>Written down first, so that whatever happens next, undo knows about it.</summary>
@@ -231,7 +270,7 @@ namespace Shushit
                 close => Switcher.Press(switches, on, close, s => window.Dispatcher.BeginInvoke(new Action(() => { changingNow = s.Name + ", " + Name(s.Permission); UpdateSteps(); }))),
                 () =>
                 {
-                    Access.Settle(Log.Changes, result.Reports, on ? switches : new List<AppSwitch>());
+                    if (on) { Access.Settle(Log.Changes, result.Reports, switches); SaveLog(); }
                     ticks.Clear();
                     List<AppSwitch> worked = switches.Where(s => Access.IsOn(result.Reports, s) == on).ToList(), failed = switches.Except(worked).ToList();
                     List<AppSwitch> others = Access.Unasked(before, result.Reports, switches);
@@ -244,6 +283,7 @@ namespace Shushit
         /// <summary>Every scan also settles changes that were cut off before they could be checked.</summary>
         void AfterScan()
         {
+            outcome = null;
             Access.Settle(Log.Changes, result.Reports, new List<AppSwitch>());
             if (File.Exists(ChangeLog.PathFor(settingsPath))) SaveLog();
         }

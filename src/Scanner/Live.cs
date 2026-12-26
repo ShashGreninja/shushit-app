@@ -421,16 +421,17 @@ namespace Shushit
         public static string Body(LiveUse use) { return "Your rules don't expect that. ShushIt can't stop it, but Windows Settings can."; }
 
         /// <summary>One line for the week, or nothing when nothing happened.</summary>
-        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now)
+        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0)
         {
             List<LiveUse> week = history.Where(u => u.Started >= now.AddDays(-7) && u.Started <= now).ToList();
-            if (week.Count == 0) return null;
+            string off = switchedOff == 0 ? null : "You switched off " + Wording.Count(switchedOff, "permission", "permissions") + ".";
+            if (week.Count == 0) return off;
             int odd = week.Count(u => !settings.Expects(u.ToApp(), u.Permission));
             int mic = week.Count(u => u.Permission == Permission.Microphone), camera = week.Count(u => u.Permission == Permission.Camera);
             var parts = new List<string>();
             if (mic > 0) parts.Add("your microphone " + Times(mic));
             if (camera > 0) parts.Add("your camera " + Times(camera));
-            return "Apps used " + Wording.List(parts) + " this week. " + (odd == 0 ? "All of it was expected." : Wording.Count(odd, "use wasn't", "uses weren't") + " expected.");
+            return "Apps used " + Wording.List(parts) + " this week. " + (odd == 0 ? "All of it was expected." : Wording.Count(odd, "use wasn't", "uses weren't") + " expected.") + (off == null ? "" : " " + off);
         }
 
         static string Times(int n) { return n == 1 ? "once" : n == 2 ? "twice" : n + " times"; }

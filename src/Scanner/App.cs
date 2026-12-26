@@ -237,10 +237,10 @@ namespace Shushit
                     if (first != null) first(closeWindowsSettings);
                     return Read(closeWindowsSettings);
                 });
-                if (done != null) done();
 #if !STORE
                 AfterScan();
 #endif
+                if (done != null) done();
                 Reach(Finished);
                 await Task.Delay(260);
                 status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
@@ -254,6 +254,9 @@ namespace Shushit
             progress.Visibility = Visibility.Collapsed;
             scan.IsEnabled = true;
             scan.Content = "Scan again";
+#if !STORE
+            if (Introduce()) { window.Activate(); return; }
+#endif
             // Don't pull the page out from under someone who is changing rules or settings
             if (current == PageName.Rules || current == PageName.Settings) UpdateNav(); else Show();
             window.Activate();
