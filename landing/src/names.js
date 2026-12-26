@@ -1,4 +1,4 @@
-// Names on the lens barrel. Every one is in ShushIt's own list (src/Scanner/KnownApps.txt)
+// Names on the lens barrel. Every one is in Shushit's own list (src/Scanner/KnownApps.txt)
 export const MORE_NAMES = [
   "Chrome", "Discord", "Zoom", "Docker", "Steam", "OBS Studio", "Slack", "Firefox", "Teams", "WhatsApp",
   "Telegram", "Signal", "Notion", "Spotify", "Valorant", "Fortnite", "Minecraft", "Roblox", "Elden Ring", "Overwatch",

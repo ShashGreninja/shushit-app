@@ -39,9 +39,9 @@ export const ASKS = [
   ["When can I get it?", "Soon. It will be in the Microsoft Store. It's free, and it needs Windows 11."],
   ["Does it block apps?", "No. It shows you what happened and explains it. To change something, it opens the right page in Windows Settings."],
   ["Can it show every use?", "No. Windows keeps only the latest time each app used something, and it doesn't record every kind of screen capture."],
-  ["Why does it open Windows Settings?", "ShushIt uses Settings to check access. If Settings is already open, ShushIt closes it first. You can choose to be asked."],
+  ["Why does it open Windows Settings?", "Shushit uses Settings to check access. If Settings is already open, Shushit closes it first. You can choose to be asked."],
   ["Can I set my own rules?", "Yes. Choose a preset, then fine-tune it for individual apps."],
-  ["What do the first 1,000 people get?", "Lifetime free access to everything we add to ShushIt, including features that others will pay for. The scanner itself is free for everyone."],
+  ["What do the first 1,000 people get?", "Lifetime free access to everything we add to Shushit, including features that others will pay for. The scanner itself is free for everyone."],
 ];
 
 // Where the sign-up form sends addresses: https://app.kit.com/forms/<number>/subscriptions. While it's empty, the page says the list isn't open
