@@ -1,4 +1,4 @@
-# Shushit
+# ShushIt
 
 A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
 
