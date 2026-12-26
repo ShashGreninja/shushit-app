@@ -30,9 +30,9 @@ namespace Shushit
             if (!settings.Watch) { StopWatching(); return; }
 
             alerts = new Alerts();
-            tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "ShushIt is watching", Visible = true };
+            tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Shushit is watching", Visible = true };
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Open ShushIt", null, delegate { Reveal(); });
+            menu.Items.Add("Open Shushit", null, delegate { Reveal(); });
             menu.Items.Add("Stop watching", null, delegate { settings.Watch = false; Save(); ApplyWatching(); Reveal(); if (current == PageName.Settings) Show(); });
             menu.Items.Add("Quit", null, delegate { quitting = true; window.Close(); });
             tray.ContextMenuStrip = menu;
@@ -79,7 +79,7 @@ namespace Shushit
         // Windows allows 63 characters here
         static string Tip(List<LiveUse> now)
         {
-            string text = now.Count == 0 ? "ShushIt is watching" : "In use by " + Wording.List(now.Select(u => u.Name).Distinct().ToList());
+            string text = now.Count == 0 ? "Shushit is watching" : "In use by " + Wording.List(now.Select(u => u.Name).Distinct().ToList());
             return text.Length < 64 ? text : text.Substring(0, 60) + "...";
         }
 
@@ -102,7 +102,7 @@ namespace Shushit
             string text = settings.LastSummary == DateTime.MinValue ? null : Alerts.Week(history.Read(), settings, now, off);
             settings.LastSummary = now;
             Save();
-            if (text != null) Say("Your week in ShushIt", text);
+            if (text != null) Say("Your week in Shushit", text);
         }
 
         void Reveal()
@@ -120,7 +120,7 @@ namespace Shushit
             window.Hide();
             if (saidStillHere) return;
             saidStillHere = true;
-            Say("ShushIt is still watching", "To stop it, right-click its icon by the clock.");
+            Say("Shushit is still watching", "To stop it, right-click its icon by the clock.");
         }
 
         /// <summary>The Watching card on the Settings page.</summary>

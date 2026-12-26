@@ -14,8 +14,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ShushIt")]
-[assembly: AssemblyProduct("ShushIt")]
+[assembly: AssemblyTitle("Shushit")]
+[assembly: AssemblyProduct("Shushit")]
 [assembly: AssemblyVersion("1.0.1.0")]
 
 namespace Shushit
@@ -66,7 +66,7 @@ namespace Shushit
             bool separate = args.Length == 2 && args[0] == "--settings";
             if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
             string path = separate ? Path.GetFullPath(args[1]) : Settings.DefaultPath;
-            // While it watches, its window may be hidden. Opening ShushIt again brings that window back.
+            // While it watches, its window may be hidden. Opening Shushit again brings that window back.
             bool first;
             using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
             {

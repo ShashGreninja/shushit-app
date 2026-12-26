@@ -39,7 +39,7 @@ namespace Shushit
         Undone
     }
 
-    /// <summary>Something ShushIt turned off, kept so that it can be turned back on.</summary>
+    /// <summary>Something Shushit turned off, kept so that it can be turned back on.</summary>
     public sealed class Change
     {
         public AppSwitch Switch;
@@ -117,7 +117,7 @@ namespace Shushit
             }
         }
 
-        /// <summary>Things ShushIt turned off that something else has turned back on.</summary>
+        /// <summary>Things Shushit turned off that something else has turned back on.</summary>
         public static List<Change> CameBack(IEnumerable<Change> changes, IList<PermissionReport> reports)
         {
             return changes.Where(c => c.State == ChangeState.Off && IsOn(reports, c.Switch) == true).ToList();

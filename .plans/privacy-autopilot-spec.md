@@ -1,4 +1,4 @@
-# ShushIt: product spec
+# Shushit: product spec
 
 The name and logo were chosen on 2026-12-24. The name has not had a trademark check. Written 2026-12-24 from an interview with the founder.
 
@@ -394,7 +394,7 @@ The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and b
 
 | Order | What | Notes |
 |---|---|---|
-| 1 | A bigger list of known apps | ShushIt had no entry for Docker, which the first outside tester noticed. **Built** on `feature/more-apps` as version 1.0.1.0, with a kind for developer tools. Send it once 1.0.0.0 is live |
+| 1 | A bigger list of known apps | Shushit had no entry for Docker, which the first outside tester noticed. **Built** on `feature/more-apps` as version 1.0.1.0, with a kind for developer tools. Send it once 1.0.0.0 is live |
 | 2 | Our own website, then the full app | Start with a page and an email list. The app is Phase 2 |
 | 3 | A command-line version | Easiest once scanning is separated from the window, which the full app needs anyway. A scan would still open Settings, so it needs a signed-in desktop |
 | 4 | Live updates for each website, not just the browser | Needs the extension, because Windows only sees the browser. Build it with cookie rejection, Phase 3 |
@@ -443,7 +443,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 
 ## 12. Open questions
 
-1. Trademark check on the name ShushIt.
+1. Trademark check on the name Shushit.
 2. Launch countries. This affects which cookie banners matter and what the law requires.
 3. Should every preset ask at accept-or-pay walls, not only Strict? These sites set 42 times more tracking cookies, and wiping can't undo what was already sent.
 4. Price and payment structure.

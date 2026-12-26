@@ -418,7 +418,7 @@ namespace Shushit
 
         // Access has already begun by now, and the words must not suggest it was stopped
         public static string Title(LiveUse use) { return use.Name + " is using your " + use.Permission.ToString().ToLowerInvariant(); }
-        public static string Body(LiveUse use) { return "Your rules don't expect that. ShushIt can't stop it, but Windows Settings can."; }
+        public static string Body(LiveUse use) { return "Your rules don't expect that. Shushit can't stop it, but Windows Settings can."; }
 
         /// <summary>One line for the week, or nothing when nothing happened.</summary>
         public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0)

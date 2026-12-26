@@ -106,7 +106,7 @@ namespace Shushit
 
             int desktop = result.Rows.Count(r => r.IsDesktop && r.Uses.Values.Any(u => u.On == true));
             var limits = new StackPanel();
-            limits.Children.Add(Text((desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one. Windows gives them one shared switch. ShushIt can tell you when one starts using your mic or camera.", S, "Quiet"));
+            limits.Children.Add(Text((desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one. Windows gives them one shared switch. Shushit can tell you when one starts using your mic or camera.", S, "Quiet"));
             TextBlock rough = Text("Apps may still get your rough location after you switch it off.", S, "Quiet");
             rough.Margin = new Thickness(0, 8, 0, 0);
             limits.Children.Add(rough);
@@ -194,7 +194,7 @@ namespace Shushit
                 else Put(row, Middle(Text(c.State == ChangeState.Undone ? "Undone" : c.State == ChangeState.Pending ? "Not confirmed" : Access.IsOn(result.Reports, c.Switch) == null ? "App removed" : "Back on", S, "Quiet")), 2, 0);
                 list.Children.Add(row);
             }
-            return Card("Switched off by ShushIt", undo.Count == 0 ? null : Action("Undo all", () => TurnOn(undo), "UndoAll"), list);
+            return Card("Switched off by Shushit", undo.Count == 0 ? null : Action("Undo all", () => TurnOn(undo), "UndoAll"), list);
         }
 
         // ---------------------------------------------------------------- When it comes back

@@ -134,7 +134,7 @@ namespace Shushit
 
         public string ToText()
         {
-            var s = new StringBuilder("# ShushIt settings. Safe to delete: the app goes back to its defaults.\r\n");
+            var s = new StringBuilder("# Shushit settings. Safe to delete: the app goes back to its defaults.\r\n");
             s.AppendLine("version=2").AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("watch=" + Watch).AppendLine("weeklySummary=" + WeeklySummary);
             if (LastSummary != DateTime.MinValue) s.AppendLine("lastSummary=" + LastSummary.ToString("s"));
