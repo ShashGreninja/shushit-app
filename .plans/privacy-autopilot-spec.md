@@ -404,7 +404,7 @@ The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and b
 ### Phase 2: Windows app v1
 Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissions, signed updates, clean uninstall.
 
-**Status, 2026-12-26:** built locally, each part on its own branch, each branch starting from the one before: `feature/switch-off`, `feature/first-run`, `feature/site-permissions`, `feature/site-names`, `feature/clear-on-leaving`, `feature/start-and-restore`, `feature/cookie-check`, `feature/starts-with-windows`. None of it is in the Store version, which stays on `feature/scanner`.
+**Status, 2026-12-26:** built locally, each part on its own branch, each branch starting from the one before: `feature/switch-off`, `feature/first-run`, `feature/site-permissions`, `feature/site-names`, `feature/clear-on-leaving`, `feature/start-and-restore`, `feature/cookie-check`, `feature/starts-with-windows`, `feature/cli-more`, `feature/keep-it-off`. The last one holds everything. None of it is in the Store version, which stays on `feature/scanner`.
 
 - **Two versions from one source.** `build.ps1` makes the full one, `build.ps1 -Store` the one that can't change anything.
 - **Access page:** what is on but not expected, ticked and ready to switch off, with the reason; the preset; every change so far, with undo. It is the first thing a new user sees after the first scan.
@@ -412,10 +412,12 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **Tested on the real thing:** Snipping Tool's microphone, off and on again, with all 70 stored permissions the same afterwards. The same journey through the app's own buttons (`tests\journey.ps1`) is written but **has not run yet**: the PC was locked.
 - **A locked PC can't scan or switch.** Windows pauses Settings behind the lock screen. The app says so.
 - **"Not decided yet" counts as off** in Windows, so undo never gives an app more than it had.
-- **When something comes back on:** looked at every 30 seconds while watching. It tells the user once and never switches it off by itself, because always-on enforcement belongs to the paid tier.
+- **When something comes back on:** looked at every 30 seconds while watching. It tells the user once. It switches it off again only if "Keep things off" is on (Phase 4).
 - **Website permissions** went through the extension (route 1). Browser policies (route 2) were not needed.
 - **Uninstalling:** "Put it all back" in Settings undoes every switch, stops watching and starting with Windows, and removes the link with the browser.
 - **Starts with Windows:** the Access page lists what starts by itself, and which of those apps used something. It only reads. Changing it opens Windows' own page.
+- **What watching costs,** measured with `tests\watching-cost.ps1` on one PC: 63 ms of processor time in 46 seconds (0.14% of one core), 64 MB of memory, and no network connections. That is a short look, not the week of normal use section 10 asks for.
+- **Command line:** also `sites`, `starts` and `changes`.
 - **Still missing:** signed updates and an installer. Both need a certificate, which only the founder can get.
 
 ### Phase 3: Extension
@@ -433,6 +435,13 @@ Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, wal
 
 ### Phase 4: Paid tier
 Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
+
+**Status, 2026-12-27:** a first version of always-on enforcement, "Keep things off", is on `feature/keep-it-off`. It is off by default and not locked behind payment.
+
+- When a switch comes back on, the user is told first. Shushit switches it off again only after two minutes without input, and not while the PC is locked, something fills the screen, the microphone or camera is in use, or Windows Settings is open.
+- **Once for each switch [Proposed].** Windows doesn't say who turned it back on, and it may have been the user. If it comes back a second time, Shushit only mentions it.
+- "Keep on" always wins.
+- **Not yet tried on a real switch,** because the PC was locked. Only its rules are tested.
 
 ### Later
 Answer Windows' own prompts if Microsoft allows it. Linux comes before Android. Consider internet blocking.
