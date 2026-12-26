@@ -74,18 +74,27 @@ namespace Shushit
         static void Open(string[] args)
         {
             // "--settings <file>" keeps a separate set of choices, for testing
-            bool separate = args.Length == 2 && args[0] == "--settings";
+            bool separate = args.Length >= 2 && args[0] == "--settings", quiet = false;
             if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
             string path = separate ? Path.GetFullPath(args[1]) : Settings.DefaultPath;
+#if !STORE
+            // Started by Windows, only to watch
+            quiet = args.Contains(Startup.Quiet);
+            if (quiet && !Settings.Load(path).Watch) return;
+            if (!separate) new Startup().Keep(Assembly.GetExecutingAssembly().Location);
+#endif
             // While it watches, its window may be hidden. Opening Shushit again brings that window back.
             bool first;
             using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
             {
-                if (!first) { show.Set(); return; }
+                if (!first) { if (!quiet) show.Set(); return; }
                 var app = new Application();
                 var main = new MainWindow(path);
                 System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Reveal)); }, null, -1, false);
-                app.Run(main.window);
+                if (!quiet) { app.Run(main.window); return; }
+                app.MainWindow = main.window;
+                main.ApplyWatching();
+                app.Run();
             }
         }
 

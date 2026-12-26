@@ -34,7 +34,7 @@ namespace Shushit
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open Shushit", null, delegate { Reveal(); });
             menu.Items.Add("Stop watching", null, delegate { settings.Watch = false; Save(); ApplyWatching(); Reveal(); if (current == PageName.Settings) Show(); });
-            menu.Items.Add("Quit", null, delegate { quitting = true; window.Close(); });
+            menu.Items.Add("Quit", null, delegate { quitting = true; window.Close(); Application.Current.Shutdown(); });
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) Reveal(); };
             tray.BalloonTipClicked += delegate { Reveal(); if (onNotice != null) onNotice(); };
@@ -48,6 +48,16 @@ namespace Shushit
             SayWeek();
 #if !STORE
             WatchChanges();
+#endif
+        }
+
+        void SetWatch(bool on)
+        {
+            settings.Watch = on;
+            ApplyWatching();
+#if !STORE
+            // It would have nothing to do
+            if (!on && startup.IsOn) { startup.TurnOff(); Save(); Redraw(); }
 #endif
         }
 
@@ -135,7 +145,10 @@ namespace Shushit
             tells += " Also says when something you switched off is back on.";
 #endif
             Option(body, "Watch the microphone and camera", tells,
-                Switch("Watch", settings.Watch, on => { settings.Watch = on; ApplyWatching(); }));
+                Switch("Watch", settings.Watch, on => SetWatch(on)));
+#if !STORE
+            Option(body, "Start with Windows", startup.IsBlocked ? "Turned off in Task Manager, so it won't start." : "So watching goes on after a restart. Only its icon by the clock shows.", Switch("StartWithWindows", startup.IsOn && !startup.IsBlocked, SetStartup));
+#endif
             Option(body, "Weekly summary", null, Switch("WeeklySummary", settings.WeeklySummary, on => settings.WeeklySummary = on));
             List<LiveUse> lately = history.Read().OrderByDescending(u => u.Started).ToList();
 #if !STORE

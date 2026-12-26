@@ -251,7 +251,39 @@ namespace Shushit
             Change(chosen.Select(s => s.Switch).ToList(), false);
         }
 
-        void TurnOn(IEnumerable<Change> changes) { Change(changes.Select(c => c.Switch).ToList(), true); }
+        void TurnOn(IEnumerable<Change> changes, string then = "") { Change(changes.Select(c => c.Switch).ToList(), true, then); }
+
+        // ---------------------------------------------------------------- Starting and leaving
+
+        readonly Startup startup = new Startup();
+
+        void SetStartup(bool on)
+        {
+            if (!on) { startup.TurnOff(); return; }
+            startup.TurnOn(System.Reflection.Assembly.GetExecutingAssembly().Location);
+            if (!settings.Watch) { settings.Watch = true; ApplyWatching(); Save(); Redraw(); }
+        }
+
+        /// <summary>Leaves this PC as if Shushit had never changed anything.</summary>
+        void PutBack()
+        {
+            const string Done = "Everything is back as it was. You can uninstall Shushit now.";
+            if (!scan.IsEnabled) return;
+            startup.TurnOff();
+            if (Link.IsOn(Folder)) SetLink(false);
+            settings.Watch = false;
+            ApplyWatching();
+            Save();
+            if (Log.Changes.All(c => c.State == ChangeState.Undone)) { Redraw(); status.Text = Done; return; }
+            GoTo(PageName.Access);
+            // Only a scan knows what is still off
+            Scan(settings.CloseWindowsSettings, null, () =>
+            {
+                List<Change> undo = Access.CanUndo(Log.Changes, result.Reports);
+                outcome = Done;
+                if (undo.Count > 0) window.Dispatcher.BeginInvoke(new Action(() => TurnOn(undo, " " + Done)));
+            });
+        }
 
         bool SaveLog()
         {
@@ -262,7 +294,7 @@ namespace Shushit
         }
 
         /// <summary>Presses the switches, then scans again. Only the scan decides what is reported as done.</summary>
-        void Change(List<AppSwitch> switches, bool on)
+        void Change(List<AppSwitch> switches, bool on, string then = "")
         {
             List<PermissionReport> before = result.Reports;
             changing = on ? "Turning access back on" : "Switching off access";
@@ -276,7 +308,8 @@ namespace Shushit
                     List<AppSwitch> others = Access.Unasked(before, result.Reports, switches);
                     outcome = (worked.Count == 0 ? "Nothing changed." : (on ? "Turned " + Things(worked) + " back on." : "Switched off " + Things(worked) + "."))
                         + (failed.Count == 0 ? "" : " " + Things(failed) + " didn't change. Try again.")
-                        + (others.Count == 0 ? "" : " Also changed since the last scan: " + Wording.List(others.Select(s => s.Name + " (" + Name(s.Permission) + ")").ToArray()) + ".");
+                        + (others.Count == 0 ? "" : " Also changed since the last scan: " + Wording.List(others.Select(s => s.Name + " (" + Name(s.Permission) + ")").ToArray()) + ".")
+                        + (failed.Count == 0 ? then : "");
                 });
         }
 

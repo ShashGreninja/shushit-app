@@ -562,6 +562,18 @@ static class ScannerTests
         Check("a cut-off message is refused", null, Link.Read(new MemoryStream(new byte[] { 9, 0, 0, 0, 65 })));
         Check("and one that says it is huge", null, Link.Read(new MemoryStream(new byte[] { 255, 255, 255, 127, 65 })));
         Check("browsers are known by their program", "chrome edge ", SiteNotes.BrowserOf(@"C:\x\Chrome.exe") + " " + SiteNotes.BrowserOf(@"C:\x\msedge.exe") + " " + SiteNotes.BrowserOf(@"C:\x\zoom.exe"));
+        string root = @"Software\Shushit-test-" + Guid.NewGuid().ToString("N");
+        var startup = new Startup(root);
+        startup.TurnOff();
+        Check("it doesn't start with Windows by itself", "False False", startup.IsOn + " " + startup.IsBlocked);
+        startup.TurnOn(@"C:\A b\Shushit.exe");
+        startup.Keep(@"D:\Shushit.exe");
+        Check("and follows the app when it moves", "\"D:\\Shushit.exe\" --watch", startup.Current);
+        using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(root + @"\Explorer\StartupApproved\Run")) key.SetValue("Shushit", new byte[] { 3, 0, 0, 0 });
+        Check("Task Manager's off switch is noticed", true, startup.IsBlocked);
+        startup.TurnOff();
+        Check("and it can be turned off", false, startup.IsOn);
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(root);
         Check("only our extension is on the list browsers read", true, Link.Manifest(@"C:\A b\Shushit.exe").Contains("\"allowed_origins\":[\"" + Link.Origin + "\"]") && Link.Manifest(@"C:\A b\Shushit.exe").Contains(@"C:\\A b\\Shushit.exe"));
         string manifest = Path.Combine(Environment.CurrentDirectory, @"extension\manifest.json");
         if (File.Exists(manifest))

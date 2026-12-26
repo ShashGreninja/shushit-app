@@ -782,7 +782,10 @@ namespace Shushit
 
             var rules = new StackPanel();
             Option(rules, settings.Preset + " preset", PresetNotes[settings.Preset], Action("Change rules", () => GoTo(PageName.Rules), "ChangeRules"));
-            Option(rules, "Start over", "Resets everything and removes your apps.", ResetButtons());
+            Option(rules, "Start over", "Resets everything and removes your apps.", Sure("Reset", "Reset", "Yes, reset", ResetAll));
+#if !STORE
+            Option(rules, "Before you uninstall", "Turns back on what Shushit switched off, and stops everything it started.", Sure("PutBack", "Put it all back", "Yes, put it back", PutBack));
+#endif
             Put(board, Card("Rules", null, rules), 2, 0);
 
             var display = new StackPanel();
@@ -805,7 +808,12 @@ namespace Shushit
 #else
             Fact(privacy, "Changes", "Only the app switches you tell it to, in Windows Settings.");
 #endif
-            Fact(privacy, "Saves", "Your choices, in " + Settings.RealPath(settingsPath) + ". If you turn on watching, also its history, next to that file.");
+            string kept = "Your choices, in " + Settings.RealPath(settingsPath) + ". ";
+#if STORE
+            Fact(privacy, "Saves", kept + "If you turn on watching, also its history, next to that file.");
+#else
+            Fact(privacy, "Saves", kept + "Next to it: what you switched off, and if you turn them on, the watching history and website names.");
+#endif
             Put(board, Card("Privacy", null, privacy), 0, 6);
 
             var limits = new StackPanel();
@@ -817,17 +825,17 @@ namespace Shushit
         }
 
         /// <summary>One button that asks "are you sure?" where it stands.</summary>
-        FrameworkElement ResetButtons()
+        FrameworkElement Sure(string id, string text, string yes, Action action)
         {
             var both = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
             Button ask = null, cancel = null;
-            Button sure = Action("Yes, reset", ResetAll, "ResetSure");
+            Button sure = Action(yes, action, id + "Sure");
             sure.Style = (Style)window.FindResource("PrimaryButton");
-            cancel = Action("Cancel", () => { both.Visibility = Visibility.Collapsed; ask.Visibility = Visibility.Visible; ask.Focus(); }, "ResetCancel");
+            cancel = Action("Cancel", () => { both.Visibility = Visibility.Collapsed; ask.Visibility = Visibility.Visible; ask.Focus(); }, id + "Cancel");
             cancel.Margin = new Thickness(0, 0, 8, 0);
             both.Children.Add(cancel);
             both.Children.Add(sure);
-            ask = Action("Reset", () => { ask.Visibility = Visibility.Collapsed; both.Visibility = Visibility.Visible; cancel.Focus(); }, "ResetAll");
+            ask = Action(text, () => { ask.Visibility = Visibility.Collapsed; both.Visibility = Visibility.Visible; cancel.Focus(); }, id + "All");
             var place = new Grid();
             place.Children.Add(ask);
             place.Children.Add(both);
