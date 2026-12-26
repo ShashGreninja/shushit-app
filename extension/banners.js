@@ -14,6 +14,9 @@ const TOOLS = [
   { name: "HubSpot", banner: "#hs-eu-cookie-confirmation", reject: "#hs-eu-decline-button" },
   { name: "TrustArc", banner: "#truste-consent-track", reject: "#truste-consent-required" },
   { name: "Quantcast", banner: ".qc-cmp2-container", reject: ".qc-cmp2-summary-buttons button[aria-label*='DISAGREE'], .qc-cmp2-close-icon[aria-label*='without accepting']" },
+  // Sits in a frame of its own. 13 is its number for "reject all", and walls that only sell a subscription don't have one
+  { name: "Sourcepoint", banner: ".message-container, .message-overlay", reject: "button.sp_choice_type_13" },
+  { name: "Ryanair", banner: "#cookie-popup-with-overlay", reject: "[data-ref='cookie.no-thanks']" },
   { name: "Borlabs", banner: "#BorlabsCookieBox", reject: "a[data-cookie-refuse], .brlbs-btn-accept-only-essential" },
 ];
 
@@ -40,13 +43,16 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   for (let i = 0; i < 20; i++, await wait(500)) {
     const found = look();
     if (!found) continue;
+    // A frame that is taken away can't say so itself, but the background notices that it's gone
+    const frame = parents && parents.length ? chrome.runtime.connect({ name: "refusing" }) : null, stay = () => frame && frame.postMessage("still here");
     if (!found.press(found.tool.reject)) {
-      if (!found.press(found.tool.open)) return;
+      if (!found.press(found.tool.open)) return stay();
       await wait(900);
-      if (!found.press(found.tool.reject)) return;
+      if (!found.press(found.tool.reject)) return stay();
     }
     // Only counts when the banner really went away
     for (let k = 0; k < 6 && !found.gone(); k++) await wait(300);
+    stay();
     if (found.gone()) chrome.runtime.sendMessage({ type: "refused", tool: found.tool.name }).catch(() => {});
     return;
   }

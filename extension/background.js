@@ -9,10 +9,19 @@ const change = (edit) => (queue = queue.then(async () => {
   await chrome.storage.local.set(edit(saved));
 }).catch(console.error));
 
+const refuse = () => change(({ refused, refusals }) => ({ refused: refused + 1, refusals: [...refusals.filter((t) => t >= Date.now() - DAYS * 864e5), Date.now()].slice(-2000) }));
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "refusing" || !port.sender.tab || port.sender.tab.incognito) return;
+  let here = false;
+  port.onMessage.addListener(() => { here = true; });
+  port.onDisconnect.addListener(() => { if (!here) refuse(); });
+});
+
 chrome.runtime.onMessage.addListener((message, sender) => {
   // Nothing is remembered from private windows
   if (!sender.tab || sender.tab.incognito) return;
-  if (message.type === "refused") change(({ refused, refusals }) => ({ refused: refused + 1, refusals: [...refusals.filter((t) => t >= Date.now() - DAYS * 864e5), Date.now()].slice(-2000) }));
+  if (message.type === "refused") refuse();
   if (message.type !== "use" || !message.site) return;
   const { site, what, state } = message, tabId = sender.tab.id;
   change(({ uses }) => ({ uses: note(uses, { site, what, state, now: Date.now() }) }));

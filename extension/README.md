@@ -2,7 +2,7 @@
 
 Says no to optional cookies, and shows which sites used your camera, microphone, location or screen.
 
-- It presses a site's own reject button, on 14 consent tools it recognises. On anything else it does nothing.
+- It presses a site's own reject button, on 15 consent tools and one site's own banner it recognises. On anything else it does nothing.
 - A refusal is only counted once the banner has gone.
 - Its notes stay in the browser for 30 days. It sends nothing anywhere and remembers nothing from private windows.
 - It can block the camera, microphone, location or notifications, on one site or on all of them. It asks for that permission the first time you use it. The browser's own site settings do the blocking, and go back to what they were when you unblock.
@@ -14,7 +14,7 @@ Says no to optional cookies, and shows which sites used your camera, microphone,
 ## Not done yet
 
 - "Accept or pay" walls aren't recognised by themselves: you answer them.
-- The rules for the consent tools were tested on small copies of their banners, not on live sites.
+- Most of the consent tools were tested on small copies of their banners. On 40 real sites, visited from India on 26 December 2026, all five banners from tools it knew were refused, and nothing was pressed on the others. Most sites showed no banner there, so it needs a look from inside the EU: `node extension/test/live-sites.mjs`.
 - Screen sharing is noted the same way as the camera, but has no test.
 - Firefox.
 

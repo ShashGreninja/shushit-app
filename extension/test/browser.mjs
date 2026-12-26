@@ -18,6 +18,10 @@ const pages = {
   "/unknown": page(`<div id="cookie-popup">Cookies? <button id="yes">Accept all</button><button id="no">Reject all</button></div>`),
   "/noreject": page(`<div id="onetrust-banner-sdk"><button id="onetrust-accept-btn-handler">Accept</button></div>`),
   "/stubborn": page(`<div id="onetrust-banner-sdk"><button id="onetrust-reject-all-handler">Reject</button></div>`),
+  "/frame": page(`<iframe id="f" src="/inside" width="600" height="300"></iframe>`),
+  "/inside": `<!doctype html><body><div class="message-container">Cookies? <button class="message-button sp_choice_type_11" onclick="parent.pressed+='yes '">Yes</button><button class="message-button sp_choice_type_13" onclick="parent.pressed+='no ';parent.f.remove()">No</button></div>`,
+  "/wall": page(`<iframe id="f" src="/pay" width="600" height="300"></iframe>`),
+  "/pay": `<!doctype html><body><div class="message-overlay">Cookies or money? <button class="message-button sp_choice_type_11" onclick="parent.pressed+='yes '">Accept</button><button class="message-button sp_choice_type_9" onclick="parent.pressed+='pay '">Subscribe</button></div>`,
   "/plain": page("Nothing here"),
 };
 const part = process.argv[2] || "all", pictures = process.argv[3], wants = (name) => part === "all" || part === name;
@@ -80,13 +84,13 @@ try {
 
   if (wants("cookies")) {
   let count = 0;
-  for (const [where, pressed] of [["/onetrust", "onetrust-reject-all-handler"], ["/late", "CybotCookiebotDialogBodyButtonDecline"], ["/deeper", "onetrust-pc-btn-handler refuse"]]) {
+  for (const [where, pressed] of [["/onetrust", "onetrust-reject-all-handler"], ["/late", "CybotCookiebotDialogBodyButtonDecline"], ["/deeper", "onetrust-pc-btn-handler refuse"], ["/frame", "no"]]) {
     const tab = await open(origin + where);
     await until("refuses " + where, async () => (await tab.run("window.pressed || ''")).trim() === pressed && (await saved()).refused === count + 1);
     count++;
     await send("Target.closeTarget", { targetId: tab.targetId });
   }
-  for (const [where, pressed] of [["/unknown", ""], ["/noreject", ""], ["/stubborn", "onetrust-reject-all-handler"]]) {
+  for (const [where, pressed] of [["/unknown", ""], ["/noreject", ""], ["/wall", ""], ["/stubborn", "onetrust-reject-all-handler"]]) {
     const tab = await open(origin + where);
     await sleep(4000);
     assert.equal((await tab.run("window.pressed || ''")).trim(), pressed);
