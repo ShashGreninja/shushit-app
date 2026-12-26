@@ -421,17 +421,20 @@ namespace Shushit
         public static string Body(LiveUse use) { return "Your rules don't expect that. Shushit can't stop it, but Windows Settings can."; }
 
         /// <summary>One line for the week, or nothing when nothing happened.</summary>
-        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0)
+        public static string Week(IEnumerable<LiveUse> history, Settings settings, DateTime now, int switchedOff = 0, int refused = 0)
         {
             List<LiveUse> week = history.Where(u => u.Started >= now.AddDays(-7) && u.Started <= now).ToList();
-            string off = switchedOff == 0 ? null : "You switched off " + Wording.Count(switchedOff, "permission", "permissions") + ".";
-            if (week.Count == 0) return off;
+            var also = new List<string>();
+            if (refused > 0) also.Add(Wording.Count(refused, "cookie banner was", "cookie banners were") + " refused.");
+            if (switchedOff > 0) also.Add("You switched off " + Wording.Count(switchedOff, "permission", "permissions") + ".");
+            string rest = also.Count == 0 ? null : string.Join(" ", also);
+            if (week.Count == 0) return rest;
             int odd = week.Count(u => !settings.Expects(u.ToApp(), u.Permission));
             int mic = week.Count(u => u.Permission == Permission.Microphone), camera = week.Count(u => u.Permission == Permission.Camera);
             var parts = new List<string>();
             if (mic > 0) parts.Add("your microphone " + Times(mic));
             if (camera > 0) parts.Add("your camera " + Times(camera));
-            return "Apps used " + Wording.List(parts) + " this week. " + (odd == 0 ? "All of it was expected." : Wording.Count(odd, "use wasn't", "uses weren't") + " expected.") + (off == null ? "" : " " + off);
+            return "Apps used " + Wording.List(parts) + " this week. " + (odd == 0 ? "All of it was expected." : Wording.Count(odd, "use wasn't", "uses weren't") + " expected.") + (rest == null ? "" : " " + rest);
         }
 
         static string Times(int n) { return n == 1 ? "once" : n == 2 ? "twice" : n + " times"; }

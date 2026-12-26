@@ -1,4 +1,5 @@
 import { latest, when } from "./log.js";
+import { DEFAULTS, newCopy, send } from "./link.js";
 import { NOTHING, THINGS, apply, choose, next } from "./access.js";
 
 const $ = (id) => document.getElementById(id);
@@ -8,7 +9,8 @@ const [tab] = about ? [{ url: about }] : await chrome.tabs.query({ active: true,
 const site = tab && /^https?:/.test(tab.url || "") ? new URL(tab.url).hostname : null;
 
 async function show() {
-  const { uses, refused, paused, choices } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [], choices: NOTHING });
+  const { uses, refused, paused, choices, linked } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [], choices: NOTHING, linked: false });
+  $("link").textContent = linked ? "Disconnect from the app" : "Connect to the app";
   $("refused").textContent = refused ? `${refused} cookie banner${refused === 1 ? "" : "s"} refused` : "No cookie banners refused yet";
   const all = latest(uses), here = all.filter((u) => u.site === site), others = all.filter((u) => u.site !== site).slice(0, 6);
   const fill = (list, items, words) => list.replaceChildren(...items.map((u) => {
@@ -77,6 +79,17 @@ $("pause").addEventListener("click", async () => {
   chrome.tabs.reload(tab.id);
   show();
 });
-$("clear").addEventListener("click", async () => { await chrome.storage.local.set({ uses: [], refused: 0 }); show(); });
+$("clear").addEventListener("click", async () => { await chrome.storage.local.set({ uses: [], refused: 0, refusals: [] }); show(); });
+$("link").addEventListener("click", async () => {
+  const words = (text) => { $("link-note").textContent = text; $("link-note").hidden = !text; };
+  const { linked } = await chrome.storage.local.get({ linked: false });
+  if (linked) { await chrome.storage.local.set({ linked: false }); return words("The app keeps what it has for up to 30 days, or until you turn off website names there."); }
+  if (!(await chrome.permissions.request({ permissions: ["nativeMessaging"] }))) return words("Shushit needs that permission to reach the app.");
+  const saved = await chrome.storage.local.get(DEFAULTS);
+  saved.copy ||= newCopy();
+  if (!(await send(saved))) return words("Couldn't reach the app. Turn on website names in its Settings first.");
+  await chrome.storage.local.set({ copy: saved.copy, linked: true });
+  words("Connected. The app now shows which site it was.");
+});
 chrome.storage.onChanged.addListener(show);
 show();

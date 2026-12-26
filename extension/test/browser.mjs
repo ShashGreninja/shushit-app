@@ -167,6 +167,28 @@ try {
     fs.writeFileSync(path.join(pictures, "popup-site.png"), Buffer.from(shot.data, "base64"));
   }
   }
+  // Needs the app: extension/test/with-app.ps1 sets it up, and gives the folder its notes go to
+  if (part === "app") {
+    const notes = () => fs.readdirSync(process.argv[3]).filter((f) => /^sites-chrome-[0-9a-f]{8}\.txt$/.test(f)).map((f) => fs.readFileSync(path.join(process.argv[3], f), "utf8")).join("");
+    const tab = await open(origin + "/plain");
+    await sleep(300);
+    await popup.run("document.getElementById('link').click()");
+    await until("connects to the app", async () => (await popup.run("document.getElementById('link').textContent")) === "Disconnect from the app");
+    await tab.run("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.s=s;return 1})");
+    await until("the app hears which site has the camera", () => /\|\|Camera\|localhost/.test(notes()));
+    await tab.run("s.getTracks()[0].stop()");
+    await until("and that it stopped", () => /T[\d:]+\|\d.*\|Camera\|localhost/.test(notes()));
+    const refusing = await open(origin + "/onetrust");
+    await until("and the cookie banner", () => notes().includes("|refused"));
+    await send("Target.closeTarget", { targetId: refusing.targetId });
+    await popup.run("document.getElementById('link').click()");
+    await until("and can be disconnected", async () => (await popup.run("document.getElementById('link').textContent")) === "Connect to the app");
+    const before = notes();
+    await tab.run("navigator.mediaDevices.getUserMedia({video:true}).then(()=>1)");
+    await sleep(2500);
+    assert.equal(notes(), before);
+    console.log("ok   then the app hears nothing more");
+  }
   console.log("all passed");
 } catch (error) {
   console.error("FAILED", error);

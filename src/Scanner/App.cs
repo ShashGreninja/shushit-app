@@ -60,7 +60,18 @@ namespace Shushit
         int step;
 
         [STAThread]
-        static void Main(string[] args)
+        static int Main(string[] args)
+        {
+#if !STORE
+            if (Link.IsCall(args))
+                using (Stream input = Console.OpenStandardInput(), output = Console.OpenStandardOutput())
+                    return Link.Serve(args, input, output, Path.GetDirectoryName(args[0] == "--settings" ? Path.GetFullPath(args[1]) : Settings.DefaultPath));
+#endif
+            Open(args);
+            return 0;
+        }
+
+        static void Open(string[] args)
         {
             // "--settings <file>" keeps a separate set of choices, for testing
             bool separate = args.Length == 2 && args[0] == "--settings";
@@ -106,6 +117,9 @@ namespace Shushit
             SystemEvents.UserPreferenceChanged += themeChanged;
             window.Closed += delegate { SystemEvents.UserPreferenceChanged -= themeChanged; HiddenSettings.Abandon(); StopWatching(); };
             window.Closing += Closing;
+            #if !STORE
+            KeepLink();
+#endif
             window.ContentRendered += delegate { ApplyWatching(); if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
             status.Text = "Not scanned yet";
             scan.Content = "Scan this PC";

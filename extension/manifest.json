@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnWVKdvbZuMSsQTKy4LcsUEGRFzhETNY+hNHbZyMEfixNgKBfSoj/imMaQezNNIsd1bU0/Z/isDIQiVW3GtSfttacqdtCMOtXxp+a6sVuEzG/bRtGpHL3rwGoxPoQtLsh7HlXEzxUEOkF3QpqXMVoJ/8wPKmPkIlcDzb9DfKlc2yO5lNyBJHGPp/3Ya7efUh0IWnnvh4e3munEZpDK3yIiPW3mvmJ9tzXkI5HyxigZ6FpA+/3fiz8SVFsIsQyo+HY32os6V+iWD1aidOXVIHc1A5Ubjjj/9aZSlR41hjsd8EBN0zQcrOrPPqdaN74eJmudwYZKiKNy7KKksq2Z0jiMwIDAQAB",
   "name": "Shushit",
   "version": "0.2.0",
   "description": "Says no to optional cookies, shows which sites use your camera, microphone, location and screen, and blocks the ones you choose.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "activeTab", "declarativeNetRequestWithHostAccess"],
-  "optional_permissions": ["contentSettings"],
+  "optional_permissions": ["contentSettings", "nativeMessaging"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "declarative_net_request": { "rule_resources": [{ "id": "gpc", "enabled": true, "path": "gpc.json" }] },
   "background": { "service_worker": "background.js", "type": "module" },

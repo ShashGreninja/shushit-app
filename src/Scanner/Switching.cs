@@ -288,6 +288,36 @@ namespace Shushit
             if (File.Exists(ChangeLog.PathFor(settingsPath))) SaveLog();
         }
 
+        // ---------------------------------------------------------------- Websites
+
+        string Folder { get { return Path.GetDirectoryName(Path.GetFullPath(settingsPath)); } }
+
+        Func<List<SiteNotes>> readSites;
+
+        void KeepLink()
+        {
+            readSites = () => SiteNotes.ReadAll(Folder, DateTime.Now);
+            // The app may have been moved since
+            if (Link.IsOn(Folder)) SetLink(true);
+        }
+
+        void SetLink(bool on)
+        {
+            try { if (on) Link.TurnOn(Folder, System.Reflection.Assembly.GetExecutingAssembly().Location); else Link.TurnOff(Folder); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>The websites behind a browser, when its extension has told us.</summary>
+        void AddSites(Panel body, AppRow app)
+        {
+            string browser = SiteNotes.BrowserOf(app.Id);
+            if (browser == null) return;
+            List<SiteUse> sites = SiteNotes.Latest(readSites(), browser);
+            if (sites.Count == 0) return;
+            Detail(body, "Which websites", string.Join("\n", sites.Take(6).Select(u => u.Site + ", " + Name(u.Permission) + ", " + (u.Ended == null ? "now" : Wording.When(new Use { Last = u.Started }, DateTime.Now, CultureInfo.CurrentCulture)))));
+        }
+
         /// <summary>The buttons for one Store app, in its details.</summary>
         void AddSwitches(Panel buttons, AppRow app)
         {

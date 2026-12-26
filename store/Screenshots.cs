@@ -103,6 +103,22 @@ namespace Shushit
             noticed("Zoom", @"C:\Program Files\Zoom\Zoom.exe", Permission.Camera, 7);
             noticed("Zoom", @"C:\Program Files\Zoom\Zoom.exe", Permission.Microphone, 7);
             settings.Watch = true;
+            AppRow browser = result.Rows.FirstOrDefault(x => x.Category == Category.Browser);
+            if (browser != null)
+            {
+                browser.Id = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
+                var seen = new SiteNotes { Browser = "chrome", Id = "00000000" };
+                DateTime today = DateTime.Now;
+                seen.Uses.Add(new SiteUse { Site = "meet.example.com", Permission = Permission.Camera, Started = today.AddMinutes(-20) });
+                seen.Uses.Add(new SiteUse { Site = "meet.example.com", Permission = Permission.Microphone, Started = today.AddMinutes(-20) });
+                seen.Uses.Add(new SiteUse { Site = "maps.example.com", Permission = Permission.Location, Started = today.AddDays(-1), Ended = today.AddDays(-1) });
+                readSites = () => new List<SiteNotes> { seen };
+                GoTo(PageName.Apps);
+                details.Child = Explain(browser, new ProgramDetails { What = "A web browser.", MadeBy = "Google LLC", Where = browser.Id, Query = "" }, AppTable.Cutoff(period, DateTime.Now));
+                Animate(details, FrameworkElement.WidthProperty, 0, DetailsWidth, 1);
+                await Shoot(folder, "11-websites");
+                CloseDetails();
+            }
             GoTo(PageName.Settings);
             await Shoot(folder, "10-watching");
             settings.Watch = false;

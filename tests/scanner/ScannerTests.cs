@@ -108,6 +108,7 @@ static class ScannerTests
         if (args.Contains("--live")) return Live();
         if (args.Contains("--look")) return Look();
         if (args.Contains("--press")) return Press();
+        if (args.Length == 4 && args[0] == "--link") { if (args[1] == "on") Link.TurnOn(args[2], args[3]); else Link.TurnOff(args[2]); Console.WriteLine("link: " + Link.IsOn(args[2])); return 0; }
 
         // A normal page
         var page = Page(Permission.Microphone, true, true, true);
@@ -346,6 +347,7 @@ static class ScannerTests
         ChartNumbers();
         CommandLine();
         TurningOff();
+        Websites();
         Watching();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed == 0 ? 0 : 1;
@@ -383,6 +385,7 @@ static class ScannerTests
         Check("history forgets after 30 days and skips damage", "Puzzle | 2 5", string.Join(",", history.Read().Select(u => u.Name + " " + (u.Ended.Value - u.Started).TotalMinutes)));
         Check("the week says what wasn't expected", "Apps used your microphone once this week. 1 use wasn't expected.", Alerts.Week(history.Read(), settings, now));
         Check("the week counts what was switched off", "Apps used your microphone once this week. 1 use wasn't expected. You switched off 2 permissions.", Alerts.Week(history.Read(), settings, now, 2));
+        Check("and the cookie banners", "3 cookie banners were refused. You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1, 3));
         Check("even when nothing else happened", "You switched off 1 permission.", Alerts.Week(new List<LiveUse>(), settings, now, 1));
         Check("the first result is shown once", "False True", new Settings().Introduced + " " + Settings.Parse(new Settings { Introduced = true }.ToText()).Introduced);
         Check("a quiet week says nothing", null, Alerts.Week(history.Read(), settings, now.AddDays(20)));
@@ -517,6 +520,54 @@ static class ScannerTests
         bool refused = false;
         try { Switcher.Press(new[] { new AppSwitch { Id = @"C:\Apps\desktop.exe", Page = "Microphone" } }, false, false, null); } catch (ArgumentException) { refused = true; }
         Check("a desktop app is never pressed", true, refused);
+    }
+
+    static void Websites()
+    {
+        DateTime now = DateTime.Now;
+        Func<DateTime, string> ms = t => ((long)(t.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds).ToString();
+        DateTime hour = now.AddHours(-1), day = now.AddDays(-1);
+        string good = "{\"browser\":\"chrome\",\"copy\":\"0a1b2c3d\",\"uses\":[{\"site\":\"meet.test\",\"what\":\"camera\",\"started\":" + ms(day) + ",\"ended\":" + ms(day.AddMinutes(9)) + "},{\"site\":\"meet.test\",\"what\":\"camera\",\"started\":" + ms(hour)
+            + "},{\"site\":\"maps.test\",\"what\":\"location\",\"started\":" + ms(day) + ",\"ended\":" + ms(day) + "},{\"site\":\"a|b\\nc\",\"what\":\"camera\",\"started\":" + ms(hour) + "},{\"site\":\"old.test\",\"what\":\"camera\",\"started\":" + ms(now.AddDays(-40))
+            + "},{\"site\":\"x.test\",\"what\":\"3\",\"started\":" + ms(hour) + "},{\"site\":\"y.test\",\"what\":\"camera\",\"started\":\"soon\"},7],\"refusals\":[" + ms(hour) + "," + ms(day) + ",1]}";
+        SiteNotes notes = SiteNotes.FromMessage(good, now);
+        Check("odd or old notes from the browser are left out", "3 2", notes.Uses.Count + " " + notes.Refused.Count);
+        foreach (string bad in new[] { "", "7", "[]", "{", "{}", good.Replace("chrome", "..\\\\x"), good.Replace("0a1b2c3d", "../../ab") })
+            Check("a message that makes no sense is refused", null, SiteNotes.FromMessage(bad, now));
+
+        string folder = Path.Combine(Path.GetTempPath(), "shushit-test-" + Guid.NewGuid().ToString("N"));
+        Func<string, string> call = message =>
+        {
+            var input = new MemoryStream();
+            Link.Write(input, message);
+            input.Position = 0;
+            var output = new MemoryStream();
+            int code = Link.Serve(new[] { Link.Origin, "--parent-window=0" }, input, output, folder);
+            output.Position = 0;
+            return code + " " + Link.Read(output);
+        };
+        Check("the extension is told its notes arrived", "0 {\"ok\":true}", call(good));
+        Check("and when they made no sense", "1 {\"ok\":false}", call("{}"));
+        call(good.Replace("0a1b2c3d", "ffffffff").Replace("meet.test", "work.test"));
+        call(good);
+        List<SiteNotes> all = SiteNotes.ReadAll(folder, now);
+        Check("each copy of the extension has one file, saved over", 2, Directory.GetFiles(folder).Length);
+        Check("the latest use of each site comes first", "meet.test Camera now, work.test Camera now, maps.test Location over", string.Join(", ", SiteNotes.Latest(all, "chrome").OrderByDescending(u => u.Started).ThenBy(u => u.Site).Select(u => u.Site + " " + u.Permission + (u.Ended == null ? " now" : " over"))));
+        Check("another browser has its own", 0, SiteNotes.Latest(all, "edge").Count);
+        SiteNotes.Forget(folder);
+        Check("turning it off forgets the websites", 0, Directory.GetFiles(folder).Length);
+        Directory.Delete(folder);
+        Check("another extension is not let in", 1, Link.Serve(new[] { "chrome-extension://abcdefghijklmnopabcdefghijklmnop/" }, new MemoryStream(), new MemoryStream(), folder));
+        Check("a cut-off message is refused", null, Link.Read(new MemoryStream(new byte[] { 9, 0, 0, 0, 65 })));
+        Check("and one that says it is huge", null, Link.Read(new MemoryStream(new byte[] { 255, 255, 255, 127, 65 })));
+        Check("browsers are known by their program", "chrome edge ", SiteNotes.BrowserOf(@"C:\x\Chrome.exe") + " " + SiteNotes.BrowserOf(@"C:\x\msedge.exe") + " " + SiteNotes.BrowserOf(@"C:\x\zoom.exe"));
+        Check("only our extension is on the list browsers read", true, Link.Manifest(@"C:\A b\Shushit.exe").Contains("\"allowed_origins\":[\"" + Link.Origin + "\"]") && Link.Manifest(@"C:\A b\Shushit.exe").Contains(@"C:\\A b\\Shushit.exe"));
+        string manifest = Path.Combine(Environment.CurrentDirectory, @"extension\manifest.json");
+        if (File.Exists(manifest))
+        {
+            var read = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(File.ReadAllText(manifest));
+            Check("the app expects the extension's real address", Link.ExtensionId, Link.IdOf((string)read["key"]));
+        }
     }
 
     // Snipping Tool's microphone switch, the one the first experiments used

@@ -507,6 +507,9 @@ namespace Shushit
             if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
             Detail(body, "Made by", d.MadeBy);
             if (app.IsDesktop) Detail(body, "Where it is", d.Where);
+#if !STORE
+            AddSites(body, app);
+#endif
 
             var main = new WrapPanel { Margin = new Thickness(0, 4, 0, -8) };
             if (odd.Length > 0)
