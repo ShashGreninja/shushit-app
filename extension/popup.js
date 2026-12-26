@@ -1,11 +1,14 @@
 import { latest, when } from "./log.js";
+import { NOTHING, THINGS, apply, choose, next } from "./access.js";
 
 const $ = (id) => document.getElementById(id);
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+// Its tests open it as an ordinary tab, and name the page it should be about
+const about = new URLSearchParams(location.search).get("about");
+const [tab] = about ? [{ url: about }] : await chrome.tabs.query({ active: true, currentWindow: true });
 const site = tab && /^https?:/.test(tab.url || "") ? new URL(tab.url).hostname : null;
 
 async function show() {
-  const { uses, refused, paused } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [] });
+  const { uses, refused, paused, choices } = await chrome.storage.local.get({ uses: [], refused: 0, paused: [], choices: NOTHING });
   $("refused").textContent = refused ? `${refused} cookie banner${refused === 1 ? "" : "s"} refused` : "No cookie banners refused yet";
   const all = latest(uses), here = all.filter((u) => u.site === site), others = all.filter((u) => u.site !== site).slice(0, 6);
   const fill = (list, items, words) => list.replaceChildren(...items.map((u) => {
@@ -13,15 +16,61 @@ async function show() {
     a.textContent = words(u); b.textContent = when(u, Date.now()); row.append(a, b); row.classList.toggle("now", !u.ended);
     return row;
   }));
-  fill($("here"), here, (u) => u.what[0].toUpperCase() + u.what.slice(1));
+  $("here").replaceChildren(...(site ? [...THINGS, "screen"] : []).filter((what) => what !== "screen" || here.some((u) => u.what === what)).map((what) => row(what, here.find((u) => u.what === what))));
+  $("every").replaceChildren(...THINGS.map((what) => everywhere(what, choices)));
+  for (const what of site ? THINGS : []) setting(what).then((now) => label($("here-" + what), site, what, now, choices));
   fill($("others"), others, (u) => `${u.site}, ${u.what}`);
   $("here-title").hidden = !site;
-  $("here-title").textContent = here.length ? site : `${site} hasn't used your camera, microphone, location or screen.`;
+  $("here-title").textContent = site;
   $("others-title").hidden = !others.length;
   $("pause").hidden = !site;
   $("pause").textContent = paused.includes(site) ? "Refuse cookies here again" : "Pause on this site";
   $("clear").disabled = !all.length;
 }
+const name = (what) => what[0].toUpperCase() + what.slice(1);
+const allowed = () => chrome.permissions.contains({ permissions: ["contentSettings"] });
+
+/** What the browser does when this site asks. Unknown until people let the extension look. */
+async function setting(what) { return (await allowed()) ? (await chrome.contentSettings[what].get({ primaryUrl: tab.url })).setting : "ask"; }
+
+function row(what, use) {
+  const item = document.createElement("li"), words = document.createElement("div"), small = document.createElement("small");
+  words.append(name(what), small);
+  small.textContent = use ? when(use, Date.now()) : what === "notifications" ? "" : "Not used";
+  item.classList.toggle("now", !!use && !use.ended);
+  item.append(words);
+  if (what === "screen") return item;
+  const button = document.createElement("button");
+  button.id = "here-" + what;
+  label(button, site, what, "ask", NOTHING);
+  item.append(button);
+  return item;
+}
+function label(button, where, what, now, choices) {
+  if (!button) return;
+  const blocked = now === "block";
+  button.textContent = blocked ? "Blocked" : "Block";
+  button.setAttribute("aria-pressed", blocked);
+  button.setAttribute("aria-label", `Block ${what} ${where ? "on " + where : "on every site"}`);
+  button.onclick = () => save(choose(choices, where, what, where ? next(choices, where, what, now) : blocked ? null : "block"), blocked);
+}
+function everywhere(what, choices) {
+  const item = document.createElement("li"), button = document.createElement("button");
+  item.append(name(what), button);
+  button.id = "every-" + what;
+  label(button, null, what, choices.everywhere[what] || "ask", choices);
+  return item;
+}
+function say(text) { $("note").textContent = text; $("note").hidden = !text; }
+
+async function save(choices, was) {
+  // Chrome only shows its question straight after a click, so it has to come first
+  if (!(await chrome.permissions.request({ permissions: ["contentSettings"] }))) return say("Shushit needs that permission to block things for you.");
+  try { await apply(choices); } catch (error) { return say("The browser didn't accept that: " + error.message); }
+  await chrome.storage.local.set({ choices });
+  say(was ? "" : "Blocked from the next time a site asks. This overrides what you allowed in the browser before.");
+}
+
 $("pause").addEventListener("click", async () => {
   const { paused } = await chrome.storage.local.get({ paused: [] });
   await chrome.storage.local.set({ paused: paused.includes(site) ? paused.filter((s) => s !== site) : [...paused, site] });

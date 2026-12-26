@@ -1,5 +1,5 @@
 // Loads the extension into a separate, hidden browser with a made-up camera and microphone.
-//   node extension/test/browser.mjs [folder for a picture of the popup]
+//   node extension/test/browser.mjs [cookies | uses | sites | all, which is the first two] [folder for pictures of the popup]
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -20,14 +20,17 @@ const pages = {
   "/stubborn": page(`<div id="onetrust-banner-sdk"><button id="onetrust-reject-all-handler">Reject</button></div>`),
   "/plain": page("Nothing here"),
 };
-const server = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end(pages[q.url] || ""); }).listen(0, "127.0.0.1");
+const part = process.argv[2] || "all", pictures = process.argv[3], wants = (name) => part === "all" || part === name;
+let signal;
+const server = http.createServer((q, r) => { if (q.url === "/plain") signal = q.headers["sec-gpc"]; r.setHeader("content-type", "text/html"); r.end(pages[q.url] || ""); }).listen(0, "127.0.0.1");
 await new Promise((done) => server.on("listening", done));
 const origin = `http://localhost:${server.address().port}`;
 
 const exe = [process.env.BROWSER, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => p && fs.existsSync(p));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "shushit-ext-"));
+const copy = path.join(profile, "extension-copy");
 const browser = spawn(exe, ["--headless=new", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", `--user-data-dir=${profile}`, "--no-first-run",
-  "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  "--use-fake-device-for-media-stream", ...(part === "sites" ? [] : ["--use-fake-ui-for-media-stream"]), "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 
 let id = 0, rest = "";
 const waiting = new Map();
@@ -53,6 +56,8 @@ async function open(url) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
+  // Side by side with other tests, a page can take a while to start
+  for (let i = 0; i < 40 && !(await run(`location.href !== "about:blank" && document.readyState === "complete"`).catch(() => false)); i++) await sleep(100);
   return { targetId, sessionId, run };
 }
 async function until(what, check) {
@@ -62,11 +67,18 @@ async function until(what, check) {
 
 try {
   console.log((await send("Browser.getVersion")).product);
-  const { id: extension } = await send("Extensions.loadUnpacked", { path: here });
+  // A copy that already has the permission people are asked for, because nobody is here to answer
+  fs.cpSync(here, copy, { recursive: true });
+  const manifest = JSON.parse(fs.readFileSync(path.join(copy, "manifest.json"), "utf8"));
+  manifest.permissions.push(...manifest.optional_permissions);
+  delete manifest.optional_permissions;
+  fs.writeFileSync(path.join(copy, "manifest.json"), JSON.stringify(manifest));
+  const { id: extension } = await send("Extensions.loadUnpacked", { path: copy });
   const popup = await open(`chrome-extension://${extension}/popup.html`);
   await sleep(500);
   const saved = () => popup.run("chrome.storage.local.get({uses:[],refused:0})");
 
+  if (wants("cookies")) {
   let count = 0;
   for (const [where, pressed] of [["/onetrust", "onetrust-reject-all-handler"], ["/late", "CybotCookiebotDialogBodyButtonDecline"], ["/deeper", "onetrust-pc-btn-handler refuse"]]) {
     const tab = await open(origin + where);
@@ -83,6 +95,9 @@ try {
     await send("Target.closeTarget", { targetId: tab.targetId });
   }
 
+  }
+
+  if (wants("uses")) {
   const tab = await open(origin + "/plain");
   await sleep(600);
   await tab.run("navigator.mediaDevices.getUserMedia({audio:true,video:true}).then(s=>{window.s=s;return s.getTracks().length})");
@@ -94,18 +109,64 @@ try {
   await send("Emulation.setGeolocationOverride", { latitude: 1, longitude: 1, accuracy: 1 }, tab.sessionId);
   assert.equal(await tab.run("new Promise((y,n)=>navigator.geolocation.getCurrentPosition(p=>y(p.coords.latitude),e=>n(new Error(e.message))))"), 1);
   await until("notices the location, and the page still gets it", async () => (await state()).includes("location over"));
+  assert.equal(signal, "1");
+  assert.equal(await tab.run("navigator.globalPrivacyControl"), true);
+  console.log("ok   sites are told not to sell or share");
   assert.equal(await tab.run("navigator.mediaDevices.getUserMedia({}).catch(e=>e.name)"), "TypeError");
   console.log("ok   errors reach the page unchanged");
 
-  if (process.argv[2]) {
-    await send("Emulation.setDeviceMetricsOverride", { width: 340, height: 420, deviceScaleFactor: 2, mobile: false }, popup.sessionId);
+  if (pictures) {
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 420, deviceScaleFactor: 2, mobile: false }, popup.sessionId);
     const { data } = await send("Page.captureScreenshot", {}, popup.sessionId);
-    fs.writeFileSync(path.join(process.argv[2], "popup.png"), Buffer.from(data, "base64"));
+    fs.writeFileSync(path.join(pictures, "popup.png"), Buffer.from(data, "base64"));
   }
   await send("Page.navigate", { url: origin + "/onetrust" }, tab.sessionId);
   await until("leaving the page ends the microphone", async () => !(await state()).includes(" on"));
   await popup.run("document.getElementById('clear').click()");
   await until("history can be cleared", async () => (await saved()).uses.length === 0);
+  }
+
+  // On its own, because the flag that answers yes to every camera request also overrides site settings
+  if (part === "sites") {
+  // The popup, opened as a tab, takes the page address it should be about from its own address
+  const about = await open(`chrome-extension://${extension}/popup.html?about=${encodeURIComponent(origin + "/plain")}`);
+  await sleep(600);
+  const label = (id) => about.run(`document.getElementById("${id}").textContent`);
+  const press = (id) => about.run(`document.getElementById("${id}").click()`);
+  const page = await open(origin + "/plain");
+  const camera = () => page.run("navigator.permissions.query({name:'camera'}).then(p=>p.state)");
+  const others = () => page.run("Promise.all(['microphone','geolocation','notifications'].map(name=>navigator.permissions.query({name}).then(p=>p.state))).then(s=>s.join())");
+  await sleep(300);
+  const before = await camera(), rest = await others();
+  assert.notEqual(before, "denied");
+  // As if this site had been allowed before, a real request works until it is blocked
+  const film = () => page.run("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{s.getTracks().forEach(t=>t.stop());return 'works'},e=>e.name)");
+  await about.run(`chrome.contentSettings.camera.set({primaryPattern:"http://localhost:*/*",setting:"allow"})`);
+  assert.equal(await film(), "works");
+  await about.run("chrome.contentSettings.camera.clear({})");
+  await press("here-camera");
+  await until("a site can be blocked", async () => (await label("here-camera")) === "Blocked" && (await camera()) === "denied" && (await film()) === "NotAllowedError");
+  await press("here-camera");
+  await until("and unblocked", async () => (await label("here-camera")) === "Block" && (await camera()) === before);
+  await press("every-camera");
+  await until("every site can be blocked", async () => (await label("every-camera")) === "Blocked" && (await label("here-camera")) === "Blocked" && (await camera()) === "denied");
+  await press("here-camera");
+  await until("and one let through", async () => (await label("here-camera")) === "Block" && (await camera()) === "prompt");
+  await press("here-camera");
+  await sleep(500);
+  await press("every-camera");
+  await until("then nothing is left behind", async () => (await camera()) === before && (await about.run("chrome.storage.local.get('choices').then(s=>JSON.stringify(s.choices))")) === '{"everywhere":{},"sites":{}}');
+
+  assert.equal(await others(), rest);
+  console.log("ok   other permissions were left alone");
+  if (pictures) {
+    await press("every-notifications");
+    await sleep(500);
+    await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 760, deviceScaleFactor: 2, mobile: false }, about.sessionId);
+    const shot = await send("Page.captureScreenshot", {}, about.sessionId);
+    fs.writeFileSync(path.join(pictures, "popup-site.png"), Buffer.from(shot.data, "base64"));
+  }
+  }
   console.log("all passed");
 } catch (error) {
   console.error("FAILED", error);

@@ -1,15 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Shushit",
-  "version": "0.1.0",
-  "description": "Says no to optional cookies, and shows which sites use your camera, microphone, location and screen.",
+  "version": "0.2.0",
+  "description": "Says no to optional cookies, shows which sites use your camera, microphone, location and screen, and blocks the ones you choose.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "declarativeNetRequestWithHostAccess"],
+  "optional_permissions": ["contentSettings"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "declarative_net_request": { "rule_resources": [{ "id": "gpc", "enabled": true, "path": "gpc.json" }] },
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_popup": "popup.html", "default_title": "Shushit" },
   "icons": { "128": "icon.png" },
   "content_scripts": [
-    { "matches": ["http://*/*", "https://*/*"], "js": ["notice.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["gpc.js", "notice.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
     { "matches": ["http://*/*", "https://*/*"], "js": ["relay.js"], "run_at": "document_start", "all_frames": true },
     { "matches": ["http://*/*", "https://*/*"], "js": ["banners.js"], "run_at": "document_idle", "all_frames": true }
   ]

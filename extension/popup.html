@@ -5,7 +5,7 @@
 <style>
   @font-face { font-family: Outfit; src: url("Outfit-Regular.ttf"); }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 340px; padding: 20px; background: #000; color: #F7F7F8; font: 15px/1.4 Outfit, "Segoe UI", sans-serif; }
+  body { width: 360px; padding: 20px; background: #000; color: #F7F7F8; font: 15px/1.4 Outfit, "Segoe UI", sans-serif; }
   h1 { font-size: 22px; font-weight: 400; letter-spacing: -.02em; }
   h2 { margin: 20px 0 8px; font-size: 15px; font-weight: 400; color: #A3A3AB; }
   ul { padding: 0; list-style: none; border-radius: 16px; background: #121214; }
@@ -13,12 +13,19 @@
   li span:first-child { overflow-wrap: anywhere; }
   li span:last-child { flex: none; color: #A3A3AB; }
   .now span:last-child { color: #FF6B3D; }
+  #here li, #every li { align-items: center; padding-right: 8px; }
+  #here div { min-width: 0; } #here small { display: block; font-size: 13px; color: #A3A3AB; } #here .now small { color: #FF6B3D; }
+  li button { min-height: 32px; min-width: 88px; margin: 0; padding: 0 14px; font-size: 14px; }
+  li button[aria-pressed="true"] { background: #F7F7F8; color: #0C0C0E; }
+  p { margin-top: 8px; font-size: 13px; color: #A3A3AB; }
   button { min-height: 40px; margin: 20px 8px 0 0; padding: 0 18px; border: 0; border-radius: 99px; background: #1C1C1F; color: inherit; font: inherit; cursor: pointer; }
   button:hover { background: #29292D; } button:focus-visible { outline: 3px solid #9180FF; outline-offset: 2px; }
 </style>
 <h1 id="refused"></h1>
 <h2 id="here-title" hidden></h2><ul id="here"></ul>
-<h2 id="others-title" hidden>Other sites</h2><ul id="others"></ul>
+<p id="note" role="status" hidden></p>
+<h2>Every site</h2><ul id="every"></ul>
+<h2 id="others-title" hidden>Used lately by other sites</h2><ul id="others"></ul>
 <button id="pause" hidden></button><button id="clear">Clear history</button>
 <script type="module" src="popup.js"></script>
 </html>

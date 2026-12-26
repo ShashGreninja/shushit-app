@@ -5,7 +5,9 @@ Says no to optional cookies, and shows which sites used your camera, microphone,
 - It presses a site's own reject button, on 14 consent tools it recognises. On anything else it does nothing.
 - A refusal is only counted once the banner has gone.
 - Its notes stay in the browser for 30 days. It sends nothing anywhere and remembers nothing from private windows.
-- It can't block anything. The browser's own site settings do that.
+- It can block the camera, microphone, location or notifications, on one site or on all of them. It asks for that permission the first time you use it. The browser's own site settings do the blocking, and go back to what they were when you unblock.
+- A block on every site also covers sites you had allowed in the browser. Let one through by opening it and pressing "Blocked".
+- It tells sites not to sell or share your data, with the Global Privacy Control signal.
 
 ## Not done yet
 
@@ -20,7 +22,8 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 
 ## Test it
 
-    node --test extension/test/log.test.mjs
-    node extension/test/browser.mjs
+    node --test extension/test/log.test.mjs extension/test/access.test.mjs
+    node extension/test/browser.mjs all
+    node extension/test/browser.mjs sites
 
-The second one opens a separate, hidden browser with a made-up camera.
+The last two open a separate, hidden browser with a made-up camera.
