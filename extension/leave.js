@@ -1,8 +1,11 @@
 // Clears what a site stored in the browser once its last tab is gone, for the sites people choose.
 
+// Places where every name in front belongs to somebody else
+const SHARED = /(^|\.)(github\.io|gitlab\.io|pages\.dev|workers\.dev|netlify\.app|vercel\.app|web\.app|firebaseapp\.com|herokuapp\.com|onrender\.com|fly\.dev|azurewebsites\.net|cloudfront\.net|amazonaws\.com|appspot\.com|run\.app|blogspot\.com|wordpress\.com|tumblr\.com|weebly\.com|wixsite\.com|myshopify\.com|notion\.site|glitch\.me|replit\.app|surge\.sh|neocities\.org|itch\.io|substack\.com|ngrok\.io|ngrok-free\.app)$/;
+
 /** The part of an address that shares cookies. Browsers use a long list for this; the short country endings cover the common cases. */
 export function family(host) {
-  if (/^[\d.]+$|^\[/.test(host)) return host;
+  if (/^[\d.]+$|^\[/.test(host) || SHARED.test(host)) return host;
   const parts = host.split("."), short = parts.length > 2 && parts.at(-1).length === 2 && /^(co|com|org|net|gov|gob|edu|ac|or|ne|go)$/.test(parts.at(-2));
   return parts.slice(short ? -3 : -2).join(".");
 }

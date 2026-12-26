@@ -128,6 +128,12 @@ namespace Shushit
             return changes.Where(c => c.State == ChangeState.Off && IsOn(reports, c.Switch) == false).ToList();
         }
 
+        /// <summary>Things that were turned off, on a page this scan couldn't read. Nobody knows how those are now.</summary>
+        public static List<Change> Unseen(IEnumerable<Change> changes, IList<PermissionReport> reports)
+        {
+            return changes.Where(c => c.State != ChangeState.Undone && !reports.Any(r => r.Page == c.Switch.Page)).ToList();
+        }
+
         /// <summary>Switches that changed although nobody asked. Seen once in testing, so it is always checked.</summary>
         public static List<AppSwitch> Unasked(IEnumerable<PermissionReport> before, IList<PermissionReport> after, ICollection<AppSwitch> asked)
         {

@@ -300,8 +300,10 @@ namespace Shushit
             Scan(settings.CloseWindowsSettings, null, () =>
             {
                 List<Change> undo = Access.CanUndo(Log.Changes, result.Reports);
-                outcome = Done;
-                if (undo.Count > 0) window.Dispatcher.BeginInvoke(new Action(() => TurnOn(undo, " " + Done)));
+                List<Change> unseen = Access.Unseen(Log.Changes, result.Reports);
+                string end = unseen.Count == 0 ? Done : "Windows didn't show " + Things(unseen.Select(c => c.Switch)) + " Shushit turned off. Try again before you uninstall.";
+                outcome = end;
+                if (undo.Count > 0) window.Dispatcher.BeginInvoke(new Action(() => TurnOn(undo, " " + end)));
             });
         }
 

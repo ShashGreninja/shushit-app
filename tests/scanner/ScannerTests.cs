@@ -443,6 +443,7 @@ static class ScannerTests
         Check("a list can be JSON", "[\r\n  { \"app\": \"A \\\"b\\\"\", \"id\": \"C:\\\\a.exe\" }\r\n]", CliText.StartList(new[] { new StartingApp { Name = "A \"b\"", Id = @"C:\a.exe" } }, true));
         var undone = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "x", Name = "Undone app" }, When = now, State = ChangeState.Undone };
         var still = new Change { Switch = new AppSwitch { Permission = Permission.Camera, Page = "Camera", Id = "y", Name = "Still off" }, When = now, State = ChangeState.Off };
+        Check("a page that wasn't read is never called restored", "1 0", Access.Unseen(new[] { undone, still }, new List<PermissionReport>()).Count + " " + Access.Unseen(new[] { undone, still }, new List<PermissionReport> { new PermissionReport { Page = "Camera" } }).Count);
         string changed = CliText.Changes(new[] { undone, still }, false, now, India);
         Check("only what is still off is listed", "True False", changed.Contains("Still off") + " " + changed.Contains("Undone app"));
         Check("the rules show the preset", true, CliText.Rules(settings).StartsWith("Preset: Balanced"));

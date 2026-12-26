@@ -24,3 +24,11 @@ test("only that site is cleared, at every address it used", async () => {
   assert.equal(asked.what.history, undefined);
   assert.equal(asked.what.passwords, undefined);
 });
+
+test("people who share a host are not one site", () => {
+  assert.equal(family("alice.github.io"), "alice.github.io");
+  assert.equal(family("shop.example.co.uk"), "example.co.uk");
+  assert.equal(family("notgithub.io"), "notgithub.io");
+  const { gone } = left(["alice.github.io"], { "alice.github.io": ["https://alice.github.io"] }, ["https://bob.github.io/"]);
+  assert.deepEqual(gone, { "alice.github.io": ["https://alice.github.io"] });
+});
