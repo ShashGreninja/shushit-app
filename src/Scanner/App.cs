@@ -14,8 +14,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Shushit")]
-[assembly: AssemblyProduct("Shushit")]
+[assembly: AssemblyTitle("ShushIt")]
+[assembly: AssemblyProduct("ShushIt")]
 [assembly: AssemblyVersion("1.0.1.0")]
 
 namespace Shushit
@@ -60,7 +60,7 @@ namespace Shushit
             bool separate = args.Length == 2 && args[0] == "--settings";
             if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
             string path = separate ? Path.GetFullPath(args[1]) : Settings.DefaultPath;
-            // While it watches, its window may be hidden. Opening Shushit again brings that window back.
+            // While it watches, its window may be hidden. Opening ShushIt again brings that window back.
             bool first;
             using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
             {
@@ -287,7 +287,6 @@ namespace Shushit
             Color("VioletDim", dark ? "#4A3F85" : "#B9AAFA");
             Color("VioletFaint", dark ? "#322B58" : "#DAD2FC");
             Color("Lime", dark ? "#A6E847" : "#93D632");
-            Color("LogoDot", dark ? "#A6E847" : "#5C9E12");
             Color("Hot", dark ? "#FF6B3D" : "#FF7A50");
             Color("HotText", dark ? "#FF8A64" : "#B83A12");
             Color("OnBright", "#14120F");

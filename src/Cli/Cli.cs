@@ -6,8 +6,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-[assembly: AssemblyTitle("Shushit for the command line")]
-[assembly: AssemblyProduct("Shushit")]
+[assembly: AssemblyTitle("ShushIt for the command line")]
+[assembly: AssemblyProduct("ShushIt")]
 [assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Shushit
@@ -199,7 +199,7 @@ namespace Shushit
     /// </summary>
     public static class Cli
     {
-        const string Help = @"Shushit shows which apps used your microphone, camera, location and screen.
+        const string Help = @"ShushIt shows which apps used your microphone, camera, location and screen.
 It reads what Windows recorded and changes no permissions. Nothing leaves this PC.
 
   shushit                 scan, and show what's worth a look
@@ -217,7 +217,7 @@ It reads what Windows recorded and changes no permissions. Nothing leaves this P
   --close-settings        close Windows Settings if it's open
 
 A scan reads the pages of Windows Settings, kept off the screen, for a few seconds.
-It can't run while Settings is open. It uses the same rules as the Shushit app.
+It can't run while Settings is open. It uses the same rules as the ShushIt app.
 
 Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
 
@@ -239,7 +239,7 @@ Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
         {
             string path = o.SettingsPath ?? Settings.DefaultPath;
             if (o.Command == "help") { Console.WriteLine(Help); return 0; }
-            if (o.Command == "version") { Console.WriteLine("Shushit " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3)); return 0; }
+            if (o.Command == "version") { Console.WriteLine("ShushIt " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3)); return 0; }
             if (o.Command == "know") return Know(o.Subject);
             Settings settings = Settings.Load(path);
             if (o.Command == "rules") return Rules(settings, o.Subject, path);
@@ -300,7 +300,7 @@ Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
         {
             if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return Fail("That isn't the name of an app.");
             KnownApp app = KnownApps.Find(@"C:\" + name) ?? KnownApps.Find(@"C:\" + name + ".exe");
-            if (app == null) return Fail("Shushit doesn't know " + name + ". Try the name of its file, such as Zoom.exe.");
+            if (app == null) return Fail("ShushIt doesn't know " + name + ". Try the name of its file, such as Zoom.exe.");
             Console.WriteLine(app.What + "\r\nKind: " + app.Category);
             foreach (var r in app.Reasons) Console.WriteLine(r.Key + ": " + r.Value);
             return 0;

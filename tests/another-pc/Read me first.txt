@@ -1,6 +1,6 @@
 SHUSHIT TEST - about 10 minutes
 
-Thanks for helping! Shushit shows which apps used your microphone, camera,
+Thanks for helping! ShushIt shows which apps used your microphone, camera,
 location and screen, and when. It only looks: it doesn't change permissions,
 and it sends nothing. You need Windows 11.
 
@@ -25,19 +25,19 @@ If you see an error, write down exactly what it says.
 
 CHECK 2: IS IT RIGHT?
 
-1. In Shushit, open "Apps", then choose "All time" and "Microphone".
+1. In ShushIt, open "Apps", then choose "All time" and "Microphone".
 2. Now open Windows Settings > Privacy & security > Microphone.
-3. Pick the 3 apps used most recently there. Are they in Shushit, with the same
-   times? Rest the mouse on a time in Shushit to see the exact date.
+3. Pick the 3 apps used most recently there. Are they in ShushIt, with the same
+   times? Rest the mouse on a time in ShushIt to see the exact date.
 4. Do the same for Camera and Location.
 
-Shushit may list some extra, older apps. That's fine. An app that is in Windows
-Settings but missing from Shushit is a problem.
+ShushIt may list some extra, older apps. That's fine. An app that is in Windows
+Settings but missing from ShushIt is a problem.
 
 
 CHECK 3: IS WINDOWS SETTINGS STILL NORMAL?
 
-1. Close Windows Settings and press "Scan again" in Shushit.
+1. Close Windows Settings and press "Scan again" in ShushIt.
 2. When it's done, Windows Settings should not be left open.
 3. Open Windows Settings yourself. It should appear on screen and let you click
    around as usual.
@@ -57,5 +57,5 @@ Please don't send screenshots of the results. They show which apps you use.
 
 REMOVE IT
 
-Close Shushit and delete the folder and the zip. To remove its small settings
+Close ShushIt and delete the folder and the zip. To remove its small settings
 file too, press Windows + R, type %APPDATA% and delete the folder "Shushit".
