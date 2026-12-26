@@ -1,0 +1,57 @@
+# Presses the app's own buttons: switches Snipping Tool's microphone off, then "Put it all back". Changes nothing else.
+#   .\tests\journey.ps1 .\bin\Shushit.exe     takes about two minutes, and the PC has to stay unlocked
+param($exe)
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$A = [Windows.Automation.AutomationElement]; $S = [Windows.Automation.TreeScope]::Descendants
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
+$mine = "$k\microphone\Microsoft.ScreenSketch_8wekyb3d8bbwe"
+function Get-Mine { (Get-ItemProperty $mine).Value }
+function Get-All { foreach ($c in Get-ChildItem $k) { foreach ($a in Get-ChildItem $c.PSPath) { $v = (Get-ItemProperty $a.PSPath -Name Value -ErrorAction Ignore).Value; if ($v) { "$($c.PSChildName)/$($a.PSChildName)=$v" } } } }
+if ((Get-Mine) -ne 'Allow') { "starts as $(Get-Mine), so nothing was tried"; exit }
+$before = Get-All
+$d = Join-Path $env:TEMP "shushit-journey-$([guid]::NewGuid().ToString('N'))"; $null = New-Item -ItemType Directory $d
+"version=2`r`nintroduced=True`r`nscanOnOpen=True" | Set-Content "$d\settings.txt" -Encoding Ascii
+$p = Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -PassThru
+$script:win = $null
+function Find-Id($id, $seconds = 5) {
+    $until = (Get-Date).AddSeconds($seconds)
+    do {
+        if (-not $script:win) { $script:win = $A::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition $A::ProcessIdProperty, $p.Id)) }
+        if ($script:win) { $e = $script:win.FindFirst($S, (New-Object Windows.Automation.PropertyCondition $A::AutomationIdProperty, $id)); if ($e -and $e.Current.IsEnabled) { return $e } }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $until)
+    throw "never saw $id"
+}
+function Push($id, $seconds = 5) {
+    $e = Find-Id $id $seconds; $q = $null
+    foreach ($t in [Windows.Automation.InvokePattern], [Windows.Automation.SelectionItemPattern], [Windows.Automation.TogglePattern]) {
+        if ($e.TryGetCurrentPattern($t::Pattern, [ref]$q)) { if ($q.Invoke) { $q.Invoke() } elseif ($q.Select) { $q.Select() } else { $q.Toggle() }; return }
+    }
+    throw "can't press $id"
+}
+try {
+    # The Scan button is only enabled again once a scan is over
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $null = Find-Id 'MicrophoneCount' 40; "scanned after $([int]$clock.Elapsed.TotalSeconds) s"
+    Push 'NavApps'; Start-Sleep 1
+    Push 'AppSnipping Tool'; Start-Sleep 1
+    Push 'SwitchOffMicrophone'
+    $until = (Get-Date).AddSeconds(45); while ((Get-Mine) -eq 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
+    "after Switch off: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
+    $said = Find-Id 'AccessSummary' 40; "the app says: $($said.Current.Name)"
+    Push 'NavSettings'; Start-Sleep 1
+    Push 'PutBackAll'; Push 'PutBackSure'
+    $until = (Get-Date).AddSeconds(60); while ((Get-Mine) -ne 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
+    "after Put it all back: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
+    Start-Sleep 14
+    $said = Find-Id 'AccessSummary' 30; "the app says: $($said.Current.Name)"
+}
+catch { "STOPPED: $_" }
+finally {
+    if ((Get-Mine) -ne 'Allow') { "NOT RESTORED YET, trying Undo all"; try { Push 'NavAccess'; Push 'UndoAll' 30; Start-Sleep 25 } catch { "undo: $_" } }
+    "Snipping Tool's microphone: $(Get-Mine)"
+    $diff = Compare-Object $before (Get-All); if ($diff) { $diff | ForEach-Object { "CHANGED $($_.SideIndicator) $($_.InputObject)" } } else { 'every stored permission is as it was' }
+    Get-Content "$d\changes.txt" -ErrorAction SilentlyContinue
+    if (-not $p.HasExited) { $null = $p.CloseMainWindow(); if (-not $p.WaitForExit(5000)) { Stop-Process -Id $p.Id } }
+    Remove-Item $d -Recurse
+}

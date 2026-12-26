@@ -36,6 +36,10 @@ That makes `bin/store/Shushit-test.msix`, a test package for your own PC. Add `-
 
 `site/` is the [privacy policy page](https://shashgreninja.github.io/shushit-site/privacy/). It is published from its own public repo, `shushit-site`, so a change here has to be copied there too.
 
+## The browser extension
+
+`extension/` holds Shushit for Chrome and Edge. Its README says what it does and how to try it.
+
 ## The two versions
 
 `.\build.ps1` builds the full version. `.\build.ps1 -Store` builds the one for the Microsoft Store, without any of the switching code: `Access.cs` and `Switching.cs` are left out.
