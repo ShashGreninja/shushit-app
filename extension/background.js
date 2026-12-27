@@ -1,5 +1,5 @@
 import { note, closeSite, DAYS } from "./log.js";
-import { DEFAULTS, send } from "./link.js";
+import { DEFAULTS, send, troubled } from "./link.js";
 import { left, wipe } from "./leave.js";
 
 // One change at a time, so two tabs can't overwrite each other's notes
@@ -48,7 +48,11 @@ async function share() {
   do {
     again = false;
     const saved = await chrome.storage.local.get(DEFAULTS);
-    if (saved.linked && chrome.runtime.sendNativeMessage) await send(saved);
+    if (!saved.linked) continue;
+    // Without the permission there is no function to call
+    const problem = chrome.runtime.sendNativeMessage ? await send(saved) : { why: "stopped", detail: "The browser took away the permission to reach the app." };
+    if (problem) console.warn("Shushit couldn't reach its app:", problem.detail);
+    if (problem || saved.trouble) await chrome.storage.local.set({ trouble: troubled(saved.trouble, Date.now(), problem) });
   } while (again);
   sending = false;
 }

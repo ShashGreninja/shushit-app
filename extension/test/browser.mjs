@@ -202,7 +202,7 @@ try {
 
   // Needs the app: extension/test/with-app.ps1 sets it up, and gives the folder its notes go to
   if (part === "app") {
-    const notes = () => fs.readdirSync(process.argv[3]).filter((f) => /^sites-chrome-[0-9a-f]{8}\.txt$/.test(f)).map((f) => fs.readFileSync(path.join(process.argv[3], f), "utf8")).join("");
+    const notes = () => fs.readdirSync(process.argv[3]).filter((f) => /^sites-(chrome|edge)-[0-9a-f]{8}\.txt$/.test(f)).map((f) => fs.readFileSync(path.join(process.argv[3], f), "utf8")).join("");
     const tab = await open(origin + "/plain");
     await sleep(300);
     await popup.run("document.getElementById('link').click()");
@@ -214,6 +214,19 @@ try {
     const refusing = await open(origin + "/onetrust");
     await until("and the cookie banner", () => notes().includes("|refused"));
     await send("Target.closeTarget", { targetId: refusing.targetId });
+
+    // Without this file the browser can't find the app, which is what happens when it isn't registered properly
+    const found = path.join(process.argv[3], "browser.json"), button = () => popup.run("document.getElementById('link').textContent"), says = () => popup.run("document.getElementById('link-note').textContent");
+    fs.renameSync(found, found + ".away");
+    await tab.run("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.s=s;return 1})");
+    await until("says so when the app can't be found any more", async () => (await button()) === "Reconnect to the app" && /missed what happened since .*can't find the app/.test(await says()));
+    await popup.run("document.getElementById('link').click()");
+    await sleep(700);
+    assert.match(await says(), /turn Website names off and on again/);
+    fs.renameSync(found + ".away", found);
+    await popup.run("document.getElementById('link').click()");
+    await until("and connects again once it's back", async () => (await button()) === "Disconnect from the app");
+    await tab.run("s.getTracks()[0].stop()");
     await popup.run("document.getElementById('link').click()");
     await until("and can be disconnected", async () => (await popup.run("document.getElementById('link').textContent")) === "Connect to the app");
     const before = notes();
