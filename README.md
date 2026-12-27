@@ -1,11 +1,14 @@
 # Shushit
 
-A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension will reject cookie banners.
+A Windows app that turns off permissions your apps don't need, and tells you when something unexpected uses your mic, camera or location. A small browser extension refuses cookie banners and shows which websites used them.
 
 The first piece is a free scanner. It shows which apps have used your mic, camera and location or captured your screen, and when. It only reads and never changes anything. The full version can also switch off a Store app's access from its Access page, and turn it back on. Nothing leaves your PC unless you press "Search the web" on an app, which sends its file name and maker to DuckDuckGo.
 
 - `.plans/privacy-autopilot-spec.md` is the product spec.
 - `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
+- `src/Cli/` is the command-line version.
+- `apps/reasons.csv` says where the reasons for known apps come from.
+- `pitches/` has three ideas for pitching it.
 - `logo/` holds the logo. The app draws it from the same shapes, in `MainWindow.xaml`.
 - `src/Scanner/fonts/` holds Outfit, the font the scanner uses. It is free to ship under the licence next to it.
 - `tests/scanner/` has its tests. The rest of `tests/` is experiments, with the output of each run next to its script.
