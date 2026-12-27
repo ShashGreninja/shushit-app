@@ -425,6 +425,9 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **Starts with Windows:** the Access page lists what starts by itself, and which of those apps used something. It only reads. Changing it opens Windows' own page.
 - **What watching costs,** measured with `tests\watching-cost.ps1` on one PC: 63 ms of processor time in 46 seconds (0.14% of one core), 64 MB of memory, and no network connections. That is a short look, not the week of normal use section 10 asks for.
 - **Command line:** also `sites`, `starts` and `changes`.
+- **Websites page,** built 2026-12-27 because the founder missed the sites inside Chrome's details: one row per site, the same table and filters as Apps, and it follows along while open. `tests\websites.ps1` tries it in the real app with made-up sites.
+- **Problem log,** in `problems.txt` next to the settings: failed scans and switches, files that couldn't be read or saved, messages from the browser that were refused, and crashes. It stays on the PC for 30 days, and leaves out website names and the person's own folder name. The extension also tells apart "can't find the app", "not let in", "stopped" and "said no".
+- **Not caught:** when another app starts Shushit, Windows may keep its registry entries private, and the browser can't find it. Shushit can't tell. The extension does say that the app can't be found. Quitting Shushit and opening it from File Explorer should fix it **[Unverified]**.
 - **Still missing:** signed updates and an installer. Both need a certificate, which only the founder can get.
 
 ### Phase 3: Extension
