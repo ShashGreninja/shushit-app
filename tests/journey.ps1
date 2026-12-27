@@ -67,7 +67,13 @@ try {
 }
 catch { "STOPPED: $_" }
 finally {
-    if ((Get-Mine) -ne 'Allow') { "NOT RESTORED YET, trying Undo all"; try { Push 'NavAccess'; Push 'UndoAll' 30; Start-Sleep 25 } catch { "undo: $_" } }
+    if ((Get-Mine) -ne 'Allow') { "NOT RESTORED YET, trying Undo all"; try {
+        if ($p.HasExited) {
+            "the app had stopped by itself, exit code $($p.ExitCode)"
+            "version=2`r`nintroduced=True`r`nscanOnOpen=True" | Set-Content "$d\settings.txt" -Encoding Ascii
+            $script:win = $null; $p = Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -PassThru; Start-Sleep 2; $null = Find-Id 'Scan' 40
+        }
+        Push 'NavAccess'; Push 'UndoAll' 30; Start-Sleep 25 } catch { "undo: $_" } }
     "Snipping Tool's microphone: $(Get-Mine)"
     $diff = Compare-Object $before (Get-All); if ($diff) { $diff | ForEach-Object { "CHANGED $($_.SideIndicator) $($_.InputObject)" } } else { 'every stored permission is as it was' }
     Get-Content "$d\changes.txt" -ErrorAction SilentlyContinue

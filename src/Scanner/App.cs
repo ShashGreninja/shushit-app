@@ -93,6 +93,8 @@ namespace Shushit
                 System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Reveal)); }, null, -1, false);
                 if (!quiet) { app.Run(main.window); return; }
                 app.MainWindow = main.window;
+                // It can scan before its window is ever shown, and pages can't be drawn without their colours
+                main.ApplyTheme();
                 main.ApplyWatching();
                 app.Run();
             }
