@@ -160,6 +160,12 @@ Scripts and results are in `tests/`.
 
 Once that reaches everyone, "not per program" in the table above stops being true. The full app might then switch desktop programs off the way it does Store apps **[Unverified]**. Test it on an Experimental build before designing version 1.
 
+**Checked again 2026-12-27:**
+- [Windows Report](https://windowsreport.com/?p=1514022) says it has reached a Beta build. There is still no general release date. The founder's PC, build 26300.10251, stores no choice for single desktop programs yet.
+- Microsoft says existing programs keep the access they had, and newly installed ones ask. So a PC full of old programs stays open until someone goes through the list, which is what Shushit is for.
+- Test builds reportedly drop the shared "Let desktop apps access" switch. Shushit reads that switch, and skips switches on desktop programs. **Both need changing before this reaches everyone,** and need a real page from such a build to test against.
+- Until then there are two other ways. A driver of our own, which "Not in v1" rules out, or turning the shared switch off for every desktop program at once. Muting one program's microphone doesn't work: [Windows ties it to the whole microphone](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nn-audioclient-isimpleaudiovolume).
+
 ## 4. User experience
 
 ### 4.1 First run
