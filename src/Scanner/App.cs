@@ -278,6 +278,13 @@ namespace Shushit
             scan.IsEnabled = true;
             scan.Content = "Scan again";
 #if !STORE
+            if (afterwards != null)
+            {
+                Action go = afterwards;
+                afterwards = null;
+                go();
+                return;
+            }
             // Nobody asked for this scan, so it stays in the background
             bool alone = unattended;
             unattended = false;

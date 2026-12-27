@@ -1,6 +1,7 @@
 # Presses the app's own buttons: switches Snipping Tool's microphone off, then "Put it all back". Changes nothing else.
 #   .\tests\journey.ps1 .\bin\Shushit.exe     takes about two minutes, and the PC has to stay unlocked
-param($exe)
+#   .\tests\journey.ps1 .\bin\Shushit.exe -KeepOff     tries "Keep things off" instead: nobody may touch the PC for about four minutes
+param($exe, [switch]$KeepOff)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [Windows.Automation.AutomationElement]; $S = [Windows.Automation.TreeScope]::Descendants
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
@@ -11,7 +12,12 @@ if ((Get-Mine) -ne 'Allow') { "starts as $(Get-Mine), so nothing was tried"; exi
 $before = Get-All
 $d = Join-Path $env:TEMP "shushit-journey-$([guid]::NewGuid().ToString('N'))"; $null = New-Item -ItemType Directory $d
 "version=2`r`nintroduced=True`r`nscanOnOpen=True" | Set-Content "$d\settings.txt" -Encoding Ascii
-$p = Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -PassThru
+if ($KeepOff) {
+    # As if it had been switched off yesterday, and something turned it back on
+    "version=2`r`nintroduced=True`r`nscanOnOpen=False`r`nwatch=True`r`nkeepOff=True" | Set-Content "$d\settings.txt" -Encoding Ascii
+    "$((Get-Date).AddDays(-1).ToString('s'))|Off|Microphone|Microphone|Microsoft.ScreenSketch_8wekyb3d8bbwe|Snipping Tool|Test." | Set-Content "$d\changes.txt" -Encoding Ascii
+}
+$p = Start-Process $exe -ArgumentList (@('--settings', "`"$d\settings.txt`"") + $(if ($KeepOff) { '--watch' })) -PassThru
 $script:win = $null
 function Find-Id($id, $seconds = 5) {
     $until = (Get-Date).AddSeconds($seconds)
@@ -32,18 +38,31 @@ function Push($id, $seconds = 5) {
 try {
     # The Scan button is only enabled again once a scan is over
     $clock = [Diagnostics.Stopwatch]::StartNew()
+    if ($KeepOff) {
+        $until = (Get-Date).AddSeconds(330); while ((Get-Mine) -eq 'Allow' -and (Get-Date) -lt $until) { Start-Sleep 1 }
+        "Keep things off: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
+        if ((Get-Mine) -eq 'Allow') { throw 'it never switched off. Was somebody using the PC?' }
+        Start-Sleep 25; "remembered: $((Get-Content "$d\changes.txt") -match 'again$' -ne $null)"
+        # Opening Shushit again brings its window up
+        Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -Wait
+        $null = Find-Id 'Scan' 40
+    }
+    else {
     $null = Find-Id 'MicrophoneCount' 40; "scanned after $([int]$clock.Elapsed.TotalSeconds) s"
     Push 'NavApps'; Start-Sleep 1
     Push 'AppSnipping Tool'; Start-Sleep 1
     Push 'SwitchOffMicrophone'
     $until = (Get-Date).AddSeconds(45); while ((Get-Mine) -eq 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
     "after Switch off: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
-    $said = Find-Id 'AccessSummary' 40; "the app says: $($said.Current.Name)"
+    # The button is only enabled again once the app has checked its work
+    $null = Find-Id 'Scan' 40; Push 'NavAccess'; Start-Sleep 1
+    $said = Find-Id 'AccessSummary' 10; "the app says: $($said.Current.Name)"
+    }
     Push 'NavSettings'; Start-Sleep 1
     Push 'PutBackAll'; Push 'PutBackSure'
     $until = (Get-Date).AddSeconds(60); while ((Get-Mine) -ne 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
     "after Put it all back: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
-    Start-Sleep 14
+    $null = Find-Id 'Scan' 40; Start-Sleep 1
     $said = Find-Id 'AccessSummary' 30; "the app says: $($said.Current.Name)"
 }
 catch { "STOPPED: $_" }
@@ -52,6 +71,6 @@ finally {
     "Snipping Tool's microphone: $(Get-Mine)"
     $diff = Compare-Object $before (Get-All); if ($diff) { $diff | ForEach-Object { "CHANGED $($_.SideIndicator) $($_.InputObject)" } } else { 'every stored permission is as it was' }
     Get-Content "$d\changes.txt" -ErrorAction SilentlyContinue
-    if (-not $p.HasExited) { $null = $p.CloseMainWindow(); if (-not $p.WaitForExit(5000)) { Stop-Process -Id $p.Id } }
+    if (-not $p.HasExited) { $null = $p.CloseMainWindow(); if (-not $p.WaitForExit(3000)) { Stop-Process -Id $p.Id } }
     Remove-Item $d -Recurse
 }

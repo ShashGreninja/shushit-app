@@ -222,6 +222,9 @@ namespace Shushit
         System.Windows.Threading.DispatcherTimer changesTimer;
         readonly HashSet<string> told = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>What to do once the scan is completely over. Until then, nothing else can be started.</summary>
+        Action afterwards;
+
         /// <summary>True while Shushit is switching something off again by itself.</summary>
         bool unattended;
 
@@ -330,8 +333,7 @@ namespace Shushit
                 List<Change> undo = Access.CanUndo(Log.Changes, result.Reports);
                 List<Change> unseen = Access.Unseen(Log.Changes, result.Reports);
                 string end = unseen.Count == 0 ? Done : "Windows didn't show " + Things(unseen.Select(c => c.Switch)) + " Shushit turned off. Try again before you uninstall.";
-                outcome = end;
-                if (undo.Count > 0) window.Dispatcher.BeginInvoke(new Action(() => TurnOn(undo, " " + end)));
+                if (undo.Count == 0) outcome = end; else afterwards = () => TurnOn(undo, " " + end);
             });
         }
 
