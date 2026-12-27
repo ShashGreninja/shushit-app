@@ -410,6 +410,7 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **Access page:** what is on but not expected, ticked and ready to switch off, with the reason; the preset; every change so far, with undo. It is the first thing a new user sees after the first scan.
 - **How a switch is pressed:** in Windows Settings, held off-screen. The change is written down before it is made, and only a fresh scan decides whether it worked.
 - **Tested on the real thing:** Snipping Tool's microphone, off and on again, with all 70 stored permissions the same afterwards. The same journey through the app's own buttons (`tests\journey.ps1`) passed on 2026-12-27: switch off, then "Put it all back". Its first run found that "Put it all back" said it was done without doing it, which is fixed.
+- **Several at once:** four switches for two apps, on three Settings pages, went off in 6 seconds and came back in 6 with "Undo all" (`tests\several.ps1`, 2026-12-27). All 70 stored permissions were the same afterwards. One run on one PC; longer lists are untested.
 - **A locked PC can't scan or switch.** Windows pauses Settings behind the lock screen. The app says so.
 - **"Not decided yet" counts as off** in Windows, so undo never gives an app more than it had.
 - **When something comes back on:** looked at every 30 seconds while watching. It tells the user once. It switches it off again only if "Keep things off" is on (Phase 4).
@@ -441,7 +442,7 @@ Always-on enforcement and custom rules first. Then the pricing test. Build famil
 - When a switch comes back on, the user is told first. Shushit switches it off again only after two minutes without input, and not while the PC is locked, something fills the screen, the microphone or camera is in use, or Windows Settings is open.
 - **Once for each switch [Proposed].** Windows doesn't say who turned it back on, and it may have been the user. If it comes back a second time, Shushit only mentions it.
 - "Keep on" always wins.
-- **Tried on one real switch, 2026-12-27** (`tests\journey.ps1 -KeepOff`): off again after about a minute, remembered, and put back afterwards with every stored permission the same. The first try found a crash when Shushit scans before its window was ever shown, which is fixed. Not tried: several switches at once, or someone coming back halfway.
+- **Tried on one real switch, 2026-12-27** (`tests\journey.ps1 -KeepOff`): off again after about a minute, remembered, and put back afterwards with every stored permission the same. The first try found a crash when Shushit scans before its window was ever shown, which is fixed. Not tried: several coming back at once, or someone returning halfway.
 
 ### Later
 Answer Windows' own prompts if Microsoft allows it. Linux comes before Android. Consider internet blocking.
