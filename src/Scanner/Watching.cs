@@ -153,7 +153,7 @@ namespace Shushit
             Option(body, "Weekly summary", null, Switch("WeeklySummary", settings.WeeklySummary, on => settings.WeeklySummary = on));
             List<LiveUse> lately = history.Read().OrderByDescending(u => u.Started).ToList();
 #if !STORE
-            Option(body, "Website names", "Shows which site used something, not just the browser. Needs the Shushit extension.", Switch("SiteNames", Link.IsOn(Folder), SetLink));
+            Option(body, "Website names", LinkNote(), Switch("SiteNames", Link.IsOn(Folder), on => { SetLink(on); Redraw(); }));
 #endif
             Button clear = Action("Clear", () => { history.Clear(); Show(); }, "ClearHistory");
             clear.IsEnabled = lately.Count > 0;

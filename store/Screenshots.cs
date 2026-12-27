@@ -108,17 +108,37 @@ namespace Shushit
             if (browser != null)
             {
                 browser.Id = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
-                var seen = new SiteNotes { Browser = "chrome", Id = "00000000" };
+                GoTo(PageName.Websites);
+                await Shoot(folder, "14-websites-setup");
                 DateTime today = DateTime.Now;
+                var seen = new SiteNotes { Browser = "chrome", Id = "00000000", Heard = today.AddMinutes(-20) };
+                var other = new SiteNotes { Browser = "edge", Id = "00000001", Heard = today.AddDays(-2) };
+                Action<SiteNotes, string, Permission, double, int> visit = (n, site, p, hours, minutes) => n.Uses.Add(new SiteUse { Site = site, Permission = p, Started = today.AddHours(-hours), Ended = today.AddHours(-hours).AddMinutes(minutes) });
+                visit(seen, "meet.example.com", Permission.Camera, 27, 48);
+                visit(seen, "meet.example.com", Permission.Microphone, 27, 48);
+                visit(seen, "meet.example.com", Permission.Screen, 26.6, 12);
+                visit(seen, "weather.example.org", Permission.Location, 3, 0);
+                visit(seen, "tickets.example.net", Permission.Location, 74, 0);
+                visit(other, "maps.example.com", Permission.Location, 50, 0);
+                visit(other, "a-very-long-website-name-that-has-to-be-cut-off.example.com", Permission.Microphone, 98, 3);
+                isRunning = b => true;
                 seen.Uses.Add(new SiteUse { Site = "meet.example.com", Permission = Permission.Camera, Started = today.AddMinutes(-20) });
                 seen.Uses.Add(new SiteUse { Site = "meet.example.com", Permission = Permission.Microphone, Started = today.AddMinutes(-20) });
                 seen.Uses.Add(new SiteUse { Site = "maps.example.com", Permission = Permission.Location, Started = today.AddDays(-1), Ended = today.AddDays(-1) });
-                readSites = () => new List<SiteNotes> { seen };
+                readSites = () => new List<SiteNotes> { seen, other };
                 GoTo(PageName.Apps);
                 details.Child = Explain(browser, new ProgramDetails { What = "A web browser.", MadeBy = "Google LLC", Where = browser.Id, Query = "" }, AppTable.Cutoff(period, DateTime.Now));
                 Animate(details, FrameworkElement.WidthProperty, 0, DetailsWidth, 1);
                 await Shoot(folder, "11-websites");
                 CloseDetails();
+                GoTo(PageName.Websites);
+                await Shoot(folder, "15-websites");
+                nav[PageName.Websites].Focus();
+                SiteRow meeting = Sites(readSites()).First(s => s.Name == "meet.example.com");
+                openApp = "site " + meeting.Name;
+                Redraw();
+                OpenSite(meeting);
+                await Shoot(folder, "16-website-details");
             }
             GoTo(PageName.Settings);
             await Shoot(folder, "10-watching");
@@ -136,6 +156,10 @@ namespace Shushit
             await Shoot(folder, "12-light-access");
             GoTo(PageName.Settings);
             await Shoot(folder, "13-light-settings");
+            GoTo(PageName.Websites);
+            await Shoot(folder, "17-light-websites");
+            window.Width = 1100;
+            await Shoot(folder, "18-narrowest");
 #endif
         }
 

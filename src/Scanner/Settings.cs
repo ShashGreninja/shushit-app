@@ -222,8 +222,8 @@ namespace Shushit
         public static Settings Load(string path)
         {
             try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : new Settings(); }
-            catch (IOException) { return new Settings(); }
-            catch (UnauthorizedAccessException) { return new Settings(); }
+            catch (IOException e) { Problems.Note("Reading settings", e); return new Settings(); }
+            catch (UnauthorizedAccessException e) { Problems.Note("Reading settings", e); return new Settings(); }
         }
 
         public void Save(string path)

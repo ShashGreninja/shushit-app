@@ -108,6 +108,7 @@ static class ScannerTests
         if (args.Contains("--live")) return Live();
         if (args.Contains("--look")) return Look();
         if (args.Contains("--press")) return Press();
+        if (args.Length == 4 && args[0] == "--link" && args[1] == "file") { File.WriteAllText(Path.Combine(args[2], "browser.json"), Link.Manifest(args[3])); return 0; }
         if (args.Length == 4 && args[0] == "--link") { if (args[1] == "on") Link.TurnOn(args[2], args[3]); else Link.TurnOff(args[2]); Console.WriteLine("link: " + Link.IsOn(args[2])); return 0; }
 
         // A normal page
@@ -569,18 +570,39 @@ static class ScannerTests
             return code + " " + Link.Read(output);
         };
         Check("the extension is told its notes arrived", "0 {\"ok\":true}", call(good));
-        Check("and when they made no sense", "1 {\"ok\":false}", call("{}"));
+        Check("and when they made no sense", "1 {\"ok\":false,\"why\":\"message\"}", call("{}"));
+        Check("and the log says so, without the message", "It made no sense. Length: 2.", Problems.Read().Single().What);
+        call("{}");
+        Check("the same thing again isn't written twice", 1, Problems.Read().Count);
+        File.Delete(Problems.Path);
         call(good.Replace("0a1b2c3d", "ffffffff").Replace("meet.test", "work.test"));
         call(good);
         List<SiteNotes> all = SiteNotes.ReadAll(folder, now);
         Check("each copy of the extension has one file, saved over", 2, Directory.GetFiles(folder).Length);
-        Check("the latest use of each site comes first", "meet.test Camera now, work.test Camera now, maps.test Location over", string.Join(", ", SiteNotes.Latest(all, "chrome").OrderByDescending(u => u.Started).ThenBy(u => u.Site).Select(u => u.Site + " " + u.Permission + (u.Ended == null ? " now" : " over"))));
+        Func<SiteRow, string> about = s => s.Name + " " + string.Join("+", s.Browsers) + " " + string.Join("+", s.Latest.Select(u => u.Key + (u.Value.Ended == null ? " now" : " over"))) + " " + s.Uses.Count;
+        Check("sites in use come first, then the newest", "meet.test Chrome Camera now 2, work.test Chrome Camera now 2, maps.test Chrome Location over 2", string.Join(", ", SiteRow.Build(all, b => true).Select(about)));
+        Check("nothing is still in use in a browser that is closed", false, SiteRow.Build(all, b => false).Any(s => s.IsNow));
+        Check("the app knows when it last heard from a browser", true, all.All(n => (DateTime.Now - n.Heard).Duration() < TimeSpan.FromMinutes(1)));
+        var edge = new SiteNotes { Browser = "edge", Id = "0a1b2c3d" };
+        edge.Uses.Add(new SiteUse { Site = "www.maps.test", Permission = Permission.Camera, Started = hour, Ended = hour });
+        SiteRow both = SiteRow.Build(all.Concat(new[] { edge }), b => true).Single(s => s.Name == "maps.test");
+        Check("one site in two browsers is one row", "maps.test Chrome+Edge Camera over+Location over 3", about(both));
+        Check("a site is found by what it used, and when", "True False True", both.UsedSince(Permission.Camera, now.AddHours(-2)) + " " + both.UsedSince(Permission.Location, now.AddHours(-2)) + " " + both.UsedSince(null, now.AddHours(-2)));
         Check("refused and cleared are counted apart", "4 2", all.Sum(n => n.Refused.Count) + " " + all.Sum(n => n.Cleared.Count));
-        Check("another browser has its own", 0, SiteNotes.Latest(all, "edge").Count);
+        using (File.Open(Directory.GetFiles(folder)[0], FileMode.Open, FileAccess.Read, FileShare.None)) Check("a file that can't be read is noted, not hidden", "1 Reading website names", SiteNotes.ReadAll(folder, now).Count + " " + Problems.Read().Single().Where);
+        File.Delete(Problems.Path);
         SiteNotes.Forget(folder);
         Check("turning it off forgets the websites", 0, Directory.GetFiles(folder).Length);
         Directory.Delete(folder);
         Check("another extension is not let in", 1, Link.Serve(new[] { "chrome-extension://abcdefghijklmnopabcdefghijklmnop/" }, new MemoryStream(), new MemoryStream(), folder));
+        Check("and the log says which", true, Problems.Read().Single().What.Contains("abcdefghijklmnop"));
+        Directory.Delete(folder, true);
+        Problems.KeepIn(null);
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), log = Problems.Add("", "Saving", "No access to " + home + "\\x.txt\r\n   at Somewhere", now);
+        Check("the log leaves out the name of your folder", "No access to %USERPROFILE%\\x.txt / at Somewhere", log.Split(new[] { " | " }, StringSplitOptions.None)[3].Trim());
+        Check("it forgets after 30 days", 1, Problems.Add(log, "Saving", "Other", now.AddDays(31)).Split('\n').Length - 1);
+        for (int i = 0; i < 230; i++) log = Problems.Add(log, "Saving", "Number " + i, now);
+        Check("and never grows without end", Problems.Most, log.Split('\n').Length - 1);
         Check("a cut-off message is refused", null, Link.Read(new MemoryStream(new byte[] { 9, 0, 0, 0, 65 })));
         Check("and one that says it is huge", null, Link.Read(new MemoryStream(new byte[] { 255, 255, 255, 127, 65 })));
         Check("browsers are known by their program", "chrome edge ", SiteNotes.BrowserOf(@"C:\x\Chrome.exe") + " " + SiteNotes.BrowserOf(@"C:\x\msedge.exe") + " " + SiteNotes.BrowserOf(@"C:\x\zoom.exe"));

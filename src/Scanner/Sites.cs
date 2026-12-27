@@ -31,6 +31,9 @@ namespace Shushit
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         public string Browser, Id;
+        /// <summary>When the extension last got in touch.</summary>
+        public DateTime Heard;
+        public string BrowserName { get { return char.ToUpperInvariant(Browser[0]) + Browser.Substring(1); } }
         public readonly List<SiteUse> Uses = new List<SiteUse>();
         /// <summary>When a cookie banner was refused, and when a site was cleared after leaving it. Never the same thing.</summary>
         public readonly List<DateTime> Refused = new List<DateTime>(), Cleared = new List<DateTime>();
@@ -112,10 +115,10 @@ namespace Shushit
             {
                 string[] part = Path.GetFileNameWithoutExtension(file).Split('-');
                 if (part.Length != 3 || !Browsers.Contains(part[1])) continue;
-                var notes = new SiteNotes { Browser = part[1], Id = part[2] };
+                var notes = new SiteNotes { Browser = part[1], Id = part[2], Heard = File.GetLastWriteTime(file) };
                 try { foreach (string line in File.ReadAllLines(file)) notes.Take(line, now); }
-                catch (IOException) { continue; }
-                catch (UnauthorizedAccessException) { continue; }
+                catch (IOException e) { Problems.Note("Reading website names", e); continue; }
+                catch (UnauthorizedAccessException e) { Problems.Note("Reading website names", e); continue; }
                 all.Add(notes);
             }
             return all;
@@ -136,13 +139,15 @@ namespace Shushit
 
         static string[] Files(string folder) { return Directory.Exists(folder) ? Directory.GetFiles(folder, "sites-*.txt") : new string[0]; }
 
+        public static DateTime LastChange(string folder) { return Files(folder).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty().Max(); }
+
         public static void Forget(string folder)
         {
             foreach (string file in Files(folder))
             {
                 try { File.Delete(file); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException e) { Problems.Note("Forgetting website names", e); }
+                catch (UnauthorizedAccessException e) { Problems.Note("Forgetting website names", e); }
             }
         }
 
@@ -158,11 +163,34 @@ namespace Shushit
                 default: return null;
             }
         }
+    }
 
-        /// <summary>The latest use of each thing by each site in one browser, newest first.</summary>
-        public static List<SiteUse> Latest(IEnumerable<SiteNotes> all, string browser)
+    /// <summary>One website, with everything it used in any browser.</summary>
+    public sealed class SiteRow
+    {
+        public string Name;
+        public List<string> Browsers;
+        /// <summary>Newest first.</summary>
+        public List<SiteUse> Uses;
+        public Dictionary<Permission, SiteUse> Latest;
+
+        public bool IsNow { get { return Uses.Any(u => u.Ended == null); } }
+        public DateTime Newest { get { return Uses[0].Started; } }
+        public bool UsedSince(Permission? only, DateTime cutoff) { return Uses.Any(u => (only == null || u.Permission == only) && (u.Ended == null || u.Started >= cutoff)); }
+
+        /// <summary>Newest first. A browser that was cut off can't say that a site stopped, so nothing is still going on in one that isn't running.</summary>
+        public static List<SiteRow> Build(IEnumerable<SiteNotes> all, Func<string, bool> isRunning)
         {
-            return all.Where(n => n.Browser == browser).SelectMany(n => n.Uses).GroupBy(u => u.Site + " " + u.Permission).Select(g => g.OrderByDescending(u => u.Started).First()).OrderByDescending(u => u.Started).ToList();
+            Dictionary<string, bool> running = all.Select(n => n.Browser).Distinct().ToDictionary(b => b, isRunning);
+            return all.SelectMany(n => n.Uses.Select(u => new { n.BrowserName, Use = u.Ended == null && !running[n.Browser] ? new SiteUse { Site = u.Site, Permission = u.Permission, Started = u.Started, Ended = u.Started } : u }))
+                .GroupBy(u => u.Use.Site.StartsWith("www.", StringComparison.Ordinal) ? u.Use.Site.Substring(4) : u.Use.Site)
+                .Select(g =>
+                {
+                    List<SiteUse> uses = g.Select(u => u.Use).OrderByDescending(u => u.Started).ToList();
+                    return new SiteRow { Name = g.Key, Browsers = g.Select(u => u.BrowserName).Distinct().OrderBy(b => b).ToList(), Uses = uses,
+                        Latest = uses.GroupBy(u => u.Permission).ToDictionary(p => p.Key, p => p.FirstOrDefault(u => u.Ended == null) ?? p.First()) };
+                })
+                .OrderByDescending(r => r.IsNow).ThenByDescending(r => r.Newest).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
         }
     }
 
@@ -186,15 +214,25 @@ namespace Shushit
 
         public static int Serve(string[] args, Stream input, Stream output, string folder)
         {
-            if (!args.Contains(Origin)) return 1;
-            string json = Read(input);
+            const string where = "Message from the browser";
+            Problems.KeepIn(folder);
+            if (!args.Contains(Origin)) { Problems.Note(where, "It came from an extension the app doesn't know: " + args.FirstOrDefault(a => a.StartsWith("chrome-extension://", StringComparison.Ordinal))); return 1; }
+            string json = Read(input), why = null;
             SiteNotes notes = json == null ? null : SiteNotes.FromMessage(json, DateTime.Now);
-            bool saved = false;
-            try { if (notes != null) { notes.Save(folder); saved = true; } }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            Write(output, saved ? "{\"ok\":true}" : "{\"ok\":false}");
-            return saved ? 0 : 1;
+            if (notes == null)
+            {
+                // Never the message itself, because it holds the names of websites
+                why = "message";
+                Problems.Note(where, json == null ? "It was cut off or too long." : "It made no sense. Length: " + json.Length + ".");
+            }
+            else
+            {
+                try { notes.Save(folder); }
+                catch (IOException e) { why = "save"; Problems.Note(where, e); }
+                catch (UnauthorizedAccessException e) { why = "save"; Problems.Note(where, e); }
+            }
+            Write(output, why == null ? "{\"ok\":true}" : "{\"ok\":false,\"why\":\"" + why + "\"}");
+            return why == null ? 0 : 1;
         }
 
         // Browsers put the length in front, in four bytes
@@ -243,6 +281,16 @@ namespace Shushit
             Directory.CreateDirectory(folder);
             File.WriteAllText(FileIn(folder), Manifest(program), new UTF8Encoding(false));
             foreach (string place in Places) using (RegistryKey key = Registry.CurrentUser.CreateSubKey(place + Name)) key.SetValue(null, FileIn(folder));
+        }
+
+        /// <summary>Why browsers may not find the app, although it was just let in. Nothing when all is well.</summary>
+        public static string Trouble(string folder, string program)
+        {
+            if (!File.Exists(FileIn(folder)) || File.ReadAllText(FileIn(folder)) != Manifest(program)) return "The connection file isn't there, so browsers can't find Shushit.";
+            foreach (string place in Places)
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(place + Name))
+                    if (key == null || !string.Equals(key.GetValue(null) as string, FileIn(folder), StringComparison.OrdinalIgnoreCase)) return "Windows didn't keep the entry " + (place.Contains("Edge") ? "Edge" : "Chrome") + " needs to find Shushit.";
+            return null;
         }
 
         /// <summary>Shuts it out again, and forgets what it said.</summary>

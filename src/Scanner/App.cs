@@ -27,8 +27,19 @@ namespace Shushit
         #if STORE
         enum PageName { Overview, Apps, Rules, Settings }
 #else
-        enum PageName { Overview, Apps, Access, Rules, Settings }
+        enum PageName { Overview, Apps, Websites, Access, Rules, Settings }
 #endif
+        /// <summary>True on a page that doesn't need a scan. It isn't replaced while one runs, or after it.</summary>
+        bool Alone
+        {
+            get
+            {
+#if !STORE
+                if (current == PageName.Websites) return true;
+#endif
+                return current == PageName.Rules || current == PageName.Settings;
+            }
+        }
         /// <summary>What a scan is part of, when it follows a change, and which switch it has got to.</summary>
         string changing, changingNow;
 
@@ -77,6 +88,8 @@ namespace Shushit
             bool separate = args.Length >= 2 && args[0] == "--settings", quiet = false;
             if (!separate) Settings.CarryOver(Settings.OldPath, Settings.DefaultPath);
             string path = separate ? Path.GetFullPath(args[1]) : Settings.DefaultPath;
+            Problems.KeepIn(Path.GetDirectoryName(path));
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Problems.Crash("The app stopped", e.ExceptionObject as Exception);
 #if !STORE
             // Started by Windows, only to watch
             quiet = args.Contains(Startup.Quiet);
@@ -165,13 +178,14 @@ namespace Shushit
             overview = null;
             openRow = null;
             scroller.ScrollToTop();
-            bool results = current != PageName.Rules && current != PageName.Settings;
+            bool results = !Alone;
             // Pages with results show their own, larger bar during a scan
             progress.Visibility = scanning && !results ? Visibility.Visible : Visibility.Collapsed;
             status.Visibility = scanning && results ? Visibility.Collapsed : Visibility.Visible;
             UpdateNav();
             if (current == PageName.Overview) ShowOverview();
 #if !STORE
+            else if (current == PageName.Websites) ShowWebsites();
             else if (current == PageName.Access) ShowAccess();
 #endif
             else if (current == PageName.Rules) ShowRules();
@@ -237,8 +251,8 @@ namespace Shushit
         void Save()
         {
             try { settings.Save(settingsPath); }
-            catch (IOException e) { status.Text = "Your settings couldn't be saved: " + e.Message; }
-            catch (UnauthorizedAccessException e) { status.Text = "Your settings couldn't be saved: " + e.Message; }
+            catch (IOException e) { Problems.Note("Saving settings", e); status.Text = "Your settings couldn't be saved: " + e.Message; }
+            catch (UnauthorizedAccessException e) { Problems.Note("Saving settings", e); status.Text = "Your settings couldn't be saved: " + e.Message; }
         }
 
         /// <summary>"first" runs before the scan, away from the window. "done" runs only if the scan finished.</summary>
@@ -253,7 +267,7 @@ namespace Shushit
             progress.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
             progress.Value = 0;
             Reach(0);
-            if (current == PageName.Rules || current == PageName.Settings) progress.Visibility = Visibility.Visible;
+            if (Alone) progress.Visibility = Visibility.Visible;
             else { CloseDetails(); Show(); }
             try
             {
@@ -271,8 +285,8 @@ namespace Shushit
                 status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
             }
             catch (SettingsOpenException) { windowsSettingsOpen = true; failure = "The scanner needs to open it fresh."; }
-            catch (ScanException e) { failure = e.Message; }
-            catch (Exception e) { failure = "Something unexpected went wrong: " + e.Message; }
+            catch (ScanException e) { Problems.Note("Scanning", e.Message); failure = e.Message; }
+            catch (Exception e) { Problems.Crash("Scanning", e); failure = "Something unexpected went wrong: " + e.Message; }
             if (failure != null) { result = null; status.Text = "The last scan didn't finish."; }
             scanning = false;
             changing = changingNow = null;
@@ -293,7 +307,7 @@ namespace Shushit
             if (!alone && Introduce()) { window.Activate(); return; }
 #endif
             // Don't pull the page out from under someone who is changing rules or settings
-            if (current == PageName.Rules || current == PageName.Settings) UpdateNav(); else Show();
+            if (Alone) UpdateNav(); else Show();
 #if !STORE
             if (alone) return;
 #endif

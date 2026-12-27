@@ -186,7 +186,7 @@ namespace Shushit
         public static string Sites(IEnumerable<SiteNotes> notes, Permission? only, bool json, DateTime now, CultureInfo culture)
         {
             List<SiteNotes> all = notes.ToList();
-            var cells = all.Select(n => n.Browser).Distinct().SelectMany(b => SiteNotes.Latest(all, b).Where(u => only == null || u.Permission == only).Select(u => new { Browser = b, Use = u })).OrderByDescending(x => x.Use.Started)
+            var cells = all.SelectMany(n => n.Uses.Where(u => only == null || u.Permission == only).Select(u => new { n.Browser, Use = u })).GroupBy(x => x.Browser + " " + x.Use.Site + " " + x.Use.Permission).Select(g => g.OrderByDescending(x => x.Use.Started).First()).OrderByDescending(x => x.Use.Started)
                 .Select(x => new[] { x.Use.Site, json ? x.Use.Permission.ToString().ToLowerInvariant() : x.Use.Permission.ToString(), json ? x.Use.Started.ToString("s") : x.Use.Ended == null ? "now" : Wording.When(new Use { Last = x.Use.Started }, now, culture), json ? x.Browser : culture.TextInfo.ToTitleCase(x.Browser) }).ToList();
             return Rows(new[] { "Website", "Used", "Last used", "Browser" }, cells, json, all.Count == 0 ? "No website names yet. Turn them on in the app, under Settings, and add the Shushit extension." : "No website used anything in the last " + SiteNotes.Days + " days.");
         }

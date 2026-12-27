@@ -366,8 +366,8 @@ namespace Shushit
             lock (one)
             {
                 try { return File.Exists(path) ? File.ReadAllLines(path).Select(FromLine).Where(u => u != null).ToList() : new List<LiveUse>(); }
-                catch (IOException) { return new List<LiveUse>(); }
-                catch (UnauthorizedAccessException) { return new List<LiveUse>(); }
+                catch (IOException e) { Problems.Note("Reading the watching history", e); return new List<LiveUse>(); }
+                catch (UnauthorizedAccessException e) { Problems.Note("Reading the watching history", e); return new List<LiveUse>(); }
             }
         }
 
@@ -383,8 +383,8 @@ namespace Shushit
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     File.WriteAllLines(path, kept.Select(ToLine));
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException e) { Problems.Note("Saving the watching history", e); }
+                catch (UnauthorizedAccessException e) { Problems.Note("Saving the watching history", e); }
             }
         }
 
@@ -393,8 +393,8 @@ namespace Shushit
             lock (one)
             {
                 try { File.Delete(path); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException e) { Problems.Note("Clearing the watching history", e); }
+                catch (UnauthorizedAccessException e) { Problems.Note("Clearing the watching history", e); }
             }
         }
     }

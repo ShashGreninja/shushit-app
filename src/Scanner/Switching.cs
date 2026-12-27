@@ -278,7 +278,7 @@ namespace Shushit
         /// <summary>After the very first scan, shows what can be switched off instead of the charts.</summary>
         bool Introduce()
         {
-            if (settings.Introduced || result == null || current == PageName.Rules || current == PageName.Settings) return false;
+            if (settings.Introduced || result == null || Alone) return false;
             settings.Introduced = true;
             Save();
             outcome = Access.FirstLook(result.Reports, Suggestions());
@@ -340,8 +340,8 @@ namespace Shushit
         bool SaveLog()
         {
             try { Log.Save(); return true; }
-            catch (IOException e) { status.Text = "Nothing was changed, because the undo list couldn't be saved: " + e.Message; }
-            catch (UnauthorizedAccessException e) { status.Text = "Nothing was changed, because the undo list couldn't be saved: " + e.Message; }
+            catch (IOException e) { Problems.Note("Saving the undo list", e); status.Text = "Nothing was changed, because the undo list couldn't be saved: " + e.Message; }
+            catch (UnauthorizedAccessException e) { Problems.Note("Saving the undo list", e); status.Text = "Nothing was changed, because the undo list couldn't be saved: " + e.Message; }
             return false;
         }
 
@@ -358,6 +358,7 @@ namespace Shushit
                     if (on) { Access.Settle(Log.Changes, result.Reports, switches); SaveLog(); }
                     ticks.Clear();
                     List<AppSwitch> worked = switches.Where(s => Access.IsOn(result.Reports, s) == on).ToList(), failed = switches.Except(worked).ToList();
+                    if (failed.Count > 0) Problems.Note(on ? "Turning access back on" : "Switching off access", failed.Count + " of " + switches.Count + " didn't change, on: " + string.Join(", ", failed.Select(s => s.Page).Distinct()));
                     List<AppSwitch> others = Access.Unasked(before, result.Reports, switches);
                     outcome = (worked.Count == 0 ? "Nothing changed." : (on ? "Turned " + Things(worked) + " back on." : "Switched off " + Things(worked) + "."))
                         + (failed.Count == 0 ? "" : " " + Things(failed) + " didn't change. Try again.")
@@ -375,11 +376,8 @@ namespace Shushit
             if (File.Exists(ChangeLog.PathFor(settingsPath))) SaveLog();
         }
 
-        // ---------------------------------------------------------------- Websites
+        // ---------------------------------------------------------------- Starting
 
-        string Folder { get { return Path.GetDirectoryName(Path.GetFullPath(settingsPath)); } }
-
-        Func<List<SiteNotes>> readSites;
         Func<List<StartingApp>> readStarts;
 
         void KeepLink()
@@ -388,23 +386,6 @@ namespace Shushit
             readStarts = () => Starts.Read(ProgramInfo.NameOf);
             // The app may have been moved since
             if (Link.IsOn(Folder)) SetLink(true);
-        }
-
-        void SetLink(bool on)
-        {
-            try { if (on) Link.TurnOn(Folder, System.Reflection.Assembly.GetExecutingAssembly().Location); else Link.TurnOff(Folder); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-
-        /// <summary>The websites behind a browser, when its extension has told us.</summary>
-        void AddSites(Panel body, AppRow app)
-        {
-            string browser = SiteNotes.BrowserOf(app.Id);
-            if (browser == null) return;
-            List<SiteUse> sites = SiteNotes.Latest(readSites(), browser);
-            if (sites.Count == 0) return;
-            Detail(body, "Which websites", string.Join("\n", sites.Take(6).Select(u => u.Site + ", " + Name(u.Permission) + ", " + (u.Ended == null ? "now" : Wording.When(new Use { Last = u.Started }, DateTime.Now, CultureInfo.CurrentCulture)))));
         }
 
         /// <summary>The buttons for one Store app, in its details.</summary>

@@ -58,6 +58,7 @@ namespace Shushit
             appsBadge = Text(null, S, "OnBright");
             NavItem(list, PageName.Apps, "\uE71D", Pill(appsBadge, "Hot", 7));
 #if !STORE
+            NavItem(list, PageName.Websites, "\uE774", null);
             NavItem(list, PageName.Access, "\uE72E", null);
 #endif
             NavItem(list, PageName.Rules, "\uE9D5", null);
@@ -112,10 +113,10 @@ namespace Shushit
             AutomationProperties.SetName(nav[PageName.Apps], flagged > 0 ? "Apps, " + flagged + " worth a look" : "Apps");
         }
 
-        void Header(string title, bool byPeriod)
+        void Header(string title, bool byPeriod, bool withoutScan = false)
         {
             pageTitle.Text = title;
-            byPeriod = byPeriod && !scanning && result != null;
+            byPeriod = byPeriod && (withoutScan || !scanning && result != null);
             periods.Visibility = byPeriod ? Visibility.Visible : Visibility.Collapsed;
             if (byPeriod) periods.Child = Choices("Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; CloseDetails(); Show(); });
         }
@@ -428,17 +429,23 @@ namespace Shushit
             bool flagged = Permissions.Any(p => settings.IsWorthALook(app, p, cutoff));
             Put(row, Middle(IconAndName(Icon(app, 32), app.Name, app.Owner == "Windows" ? "Part of Windows" : app.Owner)), 0, 0);
             for (int i = 0; i < Permissions.Length; i++) Put(row, UseCell(app, Permissions[i], cutoff, now), i + 1, 0);
-            var line = new ToggleButton { Style = (Style)window.FindResource("Row"), Content = row, IsChecked = app.Id == openApp };
-            AutomationProperties.SetName(line, app.Name + (flagged ? ", worth a look" : "") + ". Details");
-            Id(line, "App" + app.Name);
-            if (app.Id == openApp) openRow = line;
+            return Line(app.Id, "App" + app.Name, app.Name + (flagged ? ", worth a look" : "") + ". Details", row, () => OpenDetails(app));
+        }
+
+        /// <summary>A row of a table that opens its details at the side. "key" is what tells it apart from every other row.</summary>
+        ToggleButton Line(string key, string id, string name, Grid row, Action open)
+        {
+            var line = new ToggleButton { Style = (Style)window.FindResource("Row"), Content = row, IsChecked = key == openApp };
+            AutomationProperties.SetName(line, name);
+            Id(line, id);
+            if (key == openApp) openRow = line;
             line.Checked += delegate
             {
                 ToggleButton before = openRow;
                 openRow = line;
-                openApp = app.Id;
+                openApp = key;
                 if (before != null) before.IsChecked = false;
-                OpenDetails(app);
+                open();
             };
             line.Unchecked += delegate { if (openRow == line) CloseDetails(); };
             return line;
@@ -470,7 +477,11 @@ namespace Shushit
         {
             ProgramDetails d = await Task.Run(() => ProgramInfo.Describe(app));
             if (openApp != app.Id) return;
-            UIElement panel = Explain(app, d, AppTable.Cutoff(period, DateTime.Now));
+            ShowDetails(Explain(app, d, AppTable.Cutoff(period, DateTime.Now)));
+        }
+
+        void ShowDetails(UIElement panel)
+        {
             details.Child = panel;
             Animate(panel, UIElement.OpacityProperty, 0, 1, 200);
             if (details.ActualWidth < DetailsWidth) Animate(details, FrameworkElement.WidthProperty, details.ActualWidth, DetailsWidth, 220);
@@ -488,15 +499,11 @@ namespace Shushit
         FrameworkElement Explain(AppRow app, ProgramDetails d, DateTime cutoff)
         {
             AppRule own = settings.RuleFor(app.Id);
-            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
-            Side(top, IconButton("\uE711", "Close details", CloseDetails, "CloseDetails"), Dock.Right);
-            Side(top, Icon(app, 36), Dock.Left);
-            TextBlock name = Middle(Text(app.Name, L, "Ink"));
-            name.Margin = new Thickness(12, 0, 8, 0);
-            top.Children.Add(name);
-
             var body = new StackPanel();
-            body.Children.Add(top);
+            body.Children.Add(DetailsTop(Icon(app, 36), app.Name));
+#if !STORE
+            AddSites(body, app);
+#endif
             Permission[] used = Permissions.Where(p => app.Uses.ContainsKey(p) && app.Uses[p].Happened).ToArray();
             Permission[] odd = used.Where(p => settings.IsWorthALook(app, p, cutoff)).ToArray();
             if (d.What != null) Detail(body, "What it is", d.What);
@@ -507,9 +514,6 @@ namespace Shushit
             if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
             Detail(body, "Made by", d.MadeBy);
             if (app.IsDesktop) Detail(body, "Where it is", d.Where);
-#if !STORE
-            AddSites(body, app);
-#endif
 
             var main = new WrapPanel { Margin = new Thickness(0, 4, 0, -8) };
             if (odd.Length > 0)
@@ -530,6 +534,22 @@ namespace Shushit
                 main.Children.Add(Small("Windows " + Doing(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
             }
             body.Children.Add(main);
+            return DetailsCard(body);
+        }
+
+        DockPanel DetailsTop(FrameworkElement icon, string title)
+        {
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+            Side(top, IconButton("\uE711", "Close details", CloseDetails, "CloseDetails"), Dock.Right);
+            Side(top, icon, Dock.Left);
+            TextBlock name = Middle(Text(title, L, "Ink"));
+            name.Margin = new Thickness(12, 0, 8, 0);
+            top.Children.Add(name);
+            return top;
+        }
+
+        Border DetailsCard(FrameworkElement body)
+        {
             Border panel = Card(null, null, new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
             // One less than the space, so rounding never cuts off its right edge
             panel.Width = DetailsWidth - 11;
@@ -557,7 +577,7 @@ namespace Shushit
                 List<string> clues = await Task.Run(() => Clues.For(app));
                 target.Text = limit + (clues.Count == 0 ? "No clues in its logs either." : string.Join(" ", clues));
             }
-            catch (Exception e) { target.Text = limit + "Looking for clues didn't work: " + e.Message; }
+            catch (Exception e) { Problems.Crash("Looking for clues", e); target.Text = limit + "Looking for clues didn't work: " + e.Message; }
         }
 
         /// <summary>The rule behind the flag, in a few words.</summary>
@@ -778,6 +798,10 @@ namespace Shushit
             var when = new StackPanel();
             Option(when, "Scan when the app opens", null, Switch("ScanOnOpen", settings.ScanOnOpen, on => settings.ScanOnOpen = on));
             Option(when, "Close Windows Settings before a scan", "Turn off to be asked first.", Switch("CloseWindowsSettings", settings.CloseWindowsSettings, on => settings.CloseWindowsSettings = on));
+            List<Problem> problems = Problems.Read();
+            Button open = Action("Open", () => Open(Problems.Path), "OpenProblems");
+            open.IsEnabled = problems.Count > 0;
+            Option(when, "Problem log", problems.Count == 0 ? "Empty. If something goes wrong, the reason is kept here." : Wording.Count(problems.Count, "problem", "problems") + ". Last: " + Wording.When(new Use { Last = problems.Last().When }, DateTime.Now, CultureInfo.CurrentCulture) + ". Never sent.", open);
             Put(board, Card("Scanning", null, when), 0, 0);
 
             var rules = new StackPanel();
@@ -810,9 +834,9 @@ namespace Shushit
 #endif
             string kept = "Your choices, in " + Settings.RealPath(settingsPath) + ". ";
 #if STORE
-            Fact(privacy, "Saves", kept + "If you turn on watching, also its history, next to that file.");
+            Fact(privacy, "Saves", kept + "Next to it: what went wrong, and if you turn on watching, its history.");
 #else
-            Fact(privacy, "Saves", kept + "Next to it: what you switched off, and if you turn them on, the watching history and website names.");
+            Fact(privacy, "Saves", kept + "Next to it: what you switched off, what went wrong, and if you turn them on, the watching history and website names.");
 #endif
             Put(board, Card("Privacy", null, privacy), 0, 6);
 
