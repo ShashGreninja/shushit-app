@@ -1,6 +1,6 @@
-# Privacy autopilot for Windows: product spec
+# Shushit: product spec
 
-Working title only; no name has been chosen. Written 2026-12-24 from an interview with the founder.
+The name and logo were chosen on 2026-12-24. The name has not had a trademark check. Written 2026-12-24 from an interview with the founder.
 
 **How to read this:** items marked **[Decided]** came from the interview. Items marked **[Proposed]** are defaults filled in while writing, and can be changed freely. Items marked **[Unverified]** must be tested before anything depends on them.
 
@@ -13,6 +13,10 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 **Headline [Decided]:** "Never think about it again."
 
 **Why it could win:** each half already exists. Brave and free extensions handle cookie banners, and O&O ShutUp10 handles Windows permissions. The bet is that one simple product covering both, for people who will not switch browsers or study settings, is worth having. The research for this spec was not exhaustive, so treat the gap as a hypothesis.
+
+**Against antivirus apps:** they are ahead on blocking. [Kaspersky](https://support.kaspersky.com/us/kaspersky-for-windows/82474) and [Bitdefender](https://www.bitdefender.com/consumer/support/answer/2028/) can stop an app reaching the webcam as it happens, and [ESET](https://www.eset.com/us/home/protection-plans/learn-more-about-privacy-protection/) alerts on the webcam and microphone. So never sell this as "tells you who used your camera". They ask whether a program is trusted. We ask whether a trusted program needs what it takes, which is where most everyday data collection happens. We also show the history, cover location and screen, and will answer cookie banners. This comes from their public pages, not from testing them.
+
+**Research:** papers we can build on, and where they disagree with this plan, are in [research-papers.md](research-papers.md).
 
 ## 2. Decisions
 
@@ -32,12 +36,13 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 | Reporting | Weekly summary; immediate alerts only for suspicious activity |
 | Data | Activity never leaves the device |
 | Family sync | Rules only, end-to-end encrypted |
-| Free tier | For everybody |
-| Paid tier | Always-on enforcement, family, detailed history and custom rules |
+| Free tier | The whole app on your own computer, whatever system it runs (2026-12-28) |
+| Paid tier | Family mode only (2026-12-28) |
 | Price | Decided after testing |
 | Source code | Everything open source |
 | If Microsoft adds app prompts | Become the autopilot that answers them |
 | Validation | Release a free scanner first |
+| Launch | Scanner on the Microsoft Store; full app from our own website, as an unsigned beta first, then signed free through SignPath if it accepts us |
 | Builder | One person, full-time |
 
 ### Not in v1
@@ -60,6 +65,17 @@ These limits shape the product and its marketing.
 | Location | 11 of 13 | 0 of 12 | 12 of 12 |
 
 The records are in `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore`. This is one PC on one build.
+
+**Those usage records are out of date.** Found 2026-12-24 while building the scanner: on this PC, Windows stopped updating them on 18 October 2026. The history moved to a database that only the system account can read. [One developer reports](https://github.com/ClementG91/winsight/pull/203) the same on builds 26200 and 26300 after an October update; no Microsoft source was found.
+
+| Need | Where to get it |
+|---|---|
+| Past use, for the scanner | The Settings pages. They show every app's ID, switch and last use, without administrator rights |
+| Live mic use, for alerts | Windows audio sessions **[Unverified here]** |
+| Live camera use, for alerts | The Media Foundation sensor activity monitor **[Unverified here]** |
+| Live location use, for alerts | **No source found yet** |
+
+On this build, the Settings page also says every app can get an *approximate* location, and that the switches only control the precise one. Never tell users that "off" hides their location completely.
 
 **Changing a permission, tested 2026-12-24.** Target: Snipping Tool's microphone access, without administrator rights. After each change, Windows itself was asked whether the app had access.
 
@@ -124,7 +140,8 @@ Design consequences:
 - Always close the hidden window, including after a failure. A leftover one made the next normal opening of Settings appear off-screen.
 - For "Fix all", which the user starts, show Settings or a clear "working" screen. Hiding is unnecessary there.
 - **Unexplained side effect:** during the tests, Xbox Game Bar's stored camera entry went from "Prompt" to blank, although no test targeted it. The tests had opened the Camera page, but the cause was not established. Compare every app's permissions before and after each change, not only the one being changed.
-- Never move or reuse a Settings window the user is actively using. Wait, or restore it exactly.
+- Never move or reuse a Settings window the user has open, including a minimised one. For a scan the user started, close it the way its X button does, then open a fresh one. The user can choose to be asked first. Always-on enforcement still waits, because nobody asked for that change at that moment.
+- Put the hidden window back in its original place before closing it. Otherwise Windows remembers the wrong position; this was found and fixed in the scanner.
 - Hidden windows that operate Settings may look suspicious to security software. Disclose this behaviour plainly in the app and source.
 - Not yet tested: other apps, camera and location, other PCs and Windows versions, and changing many apps in a row.
 
@@ -139,7 +156,16 @@ Scripts and results are in `tests/`.
 
 **Marketing rule:** never claim the app "blocks" desktop programs. Say it "watches" them and "alerts you".
 
-**Changing ground:** Microsoft [announced](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/) phone-style permission prompts in February 2026. Per-app camera and microphone prompts for desktop programs are [reported](https://mallory.ai/stories/01a01834-8eed-7786-93e6-47781ac20005) in an experimental build. No release date was found.
+**Changing ground:** Microsoft [announced](https://winbuzzer.com/2026/02/10/microsoft-brings-ios-style-permissions-to-windows-11-xcxwbn/) phone-style permission prompts in February 2026. Per-app camera and microphone prompts for desktop programs are [confirmed by Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/giving-you-more-control-over-camera-microphone-and-location/4559374) on 23 September 2026, along with location. They are in the Experimental Insider channel, with a prompt the first time a newly installed app asks. There is no general release date, and nothing about letting other apps manage them.
+
+Once that reaches everyone, "not per program" in the table above stops being true. The full app might then switch desktop programs off the way it does Store apps **[Unverified]**. Test it on an Experimental build before designing version 1.
+
+**Checked again 2026-12-27:**
+- [Windows Report](https://windowsreport.com/?p=1514022) says it has reached a Beta build. There is still no general release date. The founder's PC, build 26300.10251, stores no choice for single desktop programs yet.
+- Microsoft says existing programs keep the access they had, and newly installed ones ask. So a PC full of old programs stays open until someone goes through the list, which is what Shushit is for.
+- Test builds reportedly drop the shared "Let desktop apps access" switch. Shushit reads that switch, and skips switches on desktop programs. **Both need changing before this reaches everyone,** and need a real page from such a build to test against.
+- **Update, later the same day:** Microsoft now says "over the next couple of months", and an admin policy that denies single signed apps may work sooner. See [desktop-app-control-research.md](desktop-app-control-research.md).
+- Until then there are two other ways. A driver of our own, which "Not in v1" rules out, or turning the shared switch off for every desktop program at once. Muting one program's microphone doesn't work: [Windows ties it to the whole microphone](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nn-audioclient-isimpleaudiovolume).
 
 ## 4. User experience
 
@@ -173,6 +199,8 @@ The Strict row for accept-or-pay walls departs from the general decision, becaus
 - Offers **Allow this time**, **Always allow** and **Keep blocked**. With no answer, it stays blocked.
 - One prompt per app and permission per session.
 - Detecting a blocked attempt by a Store app is **[Unverified]**. If it cannot be done, the tray menu offers "Something not working?" with recent blocks and one-click undo.
+
+When a switched-off permission comes back on, always-on enforcement waits for a pause in use. Until then, show "This app got microphone access back" with a **Fix now** button, which makes the change straight away.
 
 ### 4.4 Alerts for desktop programs
 Example: "Notepad Helper started using your microphone. We don't expect that from this kind of app."
@@ -232,8 +260,8 @@ Each app gets a category from a signed list shipped with the product. A match us
 
 ```
 Windows app (tray + dashboard)
- |- Scanner       reads permission records
- |- Watcher       notices camera, mic and location use
+ |- Scanner       reads the Settings pages
+ |- Watcher       notices live camera and mic use (location: no source yet)
  |- Rules engine  decides and records why
  |- Enforcer      applies and undoes changes
  |- Local store   settings, history, undo log
@@ -249,7 +277,7 @@ Windows app (tray + dashboard)
 - App: C# and .NET, for direct access to Windows features.
 - Extension: TypeScript, one codebase with small per-browser differences.
 - Connection: the browsers' native messaging feature, restricted to the product's own extension ID.
-- Cookie rules: start from [DuckDuckGo's autoconsent](https://www.github.com/duckduckgo/autoconsent), which also supports Consent-O-Matic rules. **Check both licences at source**; upstream's was not confirmed.
+- Cookie rules: start from [DuckDuckGo's autoconsent](https://www.github.com/duckduckgo/autoconsent), licensed MPL-2.0. Its page doesn't mention Consent-O-Matic rules, so don't count on those.
 - Store: local SQLite database, readable only by the user's Windows account.
 
 **Website permissions, two routes:**
@@ -286,28 +314,49 @@ History is kept for 30 days on the free tier **[Proposed]**. Users can delete it
 ## 8. Business
 
 ### Free and paid
+**Decided 2026-12-28.** This replaces the earlier plan, which also charged for always-on enforcement, custom rules and full history.
+
 | Free | Paid |
 |---|---|
-| Scan and one-click fix | Always-on enforcement: restores your choices when Windows or an app changes them |
-| Presets | Custom rules |
-| Cookie rejection | Family: several PCs, shared rules |
-| Camera, mic and location alerts | Full history and timeline |
-| Weekly summary | |
+| Everything on your own computer: scan, switching off, Shush mode, "Keep things off", rules, alerts, history, websites and the extension | Family mode: looking after several people's computers, with shared rules |
 
-Safety alerts and undo stay free.
-
-O&O ShutUp10 Premium already [charges for continuous enforcement](https://www.oo-software.com/en/shutup10/editions), which suggests some demand.
-
+- **Charge for the service, not the code.** Family mode needs a server that somebody has to run.
+- **Never charge by operating system.** Linux and Mac versions follow the same split.
+- **Never move something from free to paid.** Say from the first release that family mode will be a paid extra.
 ### Main tension: everything open source, but paid features
-Anyone could build a copy with the local paid features unlocked. So:
-- The most defensible paid feature is **family sync**, because it includes a running service.
-- Also charge for convenience: signed installers, automatic updates and support.
+Anyone could build a copy with paid features unlocked, so nothing that runs only on the user's own PC is paid.
+- **Family mode's code inside the app is open too.** SignPath signs nothing with closed parts in it. People pay for the service behind it.
+- **Never sell the same code under a second, commercial licence.** SignPath rules that out.
 - Protect the name and logo as trademarks, so copies cannot pose as the original.
-- Prefer a licence that requires modified versions to stay open, such as GPL for the app and AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
+- The app is under GPL 3, which requires modified versions to stay open **[Chosen 2026-12-28, can still change until the source is published]**. AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
 - Accept that some technical users will never pay. They bring trust and contributions.
 
+### Launch
+**The scanner goes on the Microsoft Store.** [Signing is free there and people see no security warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). `store/package.ps1` builds the package. Installed on the test PC on 2026-12-24, it found exactly what the normal build found, carried over the old settings and changed no permission.
+- **On a second PC,** a friend's, the scan finished, the times matched Windows Settings, and Settings worked normally afterwards. They learned that Docker had used their location. Their Windows version is not confirmed yet.
+- **It could be rejected.** [Rule 10.2.8](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) wants "supported methods" and consent for changing Windows settings or the "settings UI". The scanner changes no permission, but it closes Settings, opens it off-screen and blocks input to it. If it is refused, the same scanner goes on the website.
+- **The account must be the founder's.** Microsoft checks an ID and a selfie. Registration is free for individuals in most countries; India was not confirmed.
+- **The privacy policy** is at https://shashgreninja.github.io/shushit-site/privacy/, since the rules always ask desktop apps for one. Update it before the app handles information any differently.
+- **The Store page** is written in `store/listing/`. The scanner goes live by itself as soon as it passes review.
+- **Versions** can't start with 0 and must end with 0, so the first release is 1.0.0.0.
+- **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
+
+**The full app comes from our own website,** as an installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. The founder doesn't want to pay for a certificate now **[Decided 2026-12-28]**. The order:
+1. **An installer,** with an uninstaller that ends Shush mode first and removes everything Shushit added **[Built 2026-12-28]**. One file, no administrator, about 700 KB. Tried on the founder's PC only. The command line and the browser extension aren't in it yet.
+2. **An unsigned beta** for 10 to 20 people we know. Windows warns them, and they have to choose "Run anyway". PCs with Smart App Control on may refuse it.
+3. **Fix what they find,** then publish the source and release to everyone.
+4. **Apply to [SignPath](https://signpath.org/terms).** It is free, but everything must be open source, already released and known to some people. It can refuse, end it without notice, or cancel the certificate for past releases too. Windows would name SignPath Foundation as the publisher. Its terms say nothing about paid services, so **ask before relying on it**.
+5. **Buy our own certificate** once family mode earns money, about $150 to $300 a year. The warning may come back for a while after the change **[Inferred]**.
+
+Checked again on 2026-12-28:
+- **A Store package can't hold the full app as it is.** [What it writes for the current user stays private to the package](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization), so browsers wouldn't find the link to the extension and Windows wouldn't start Shushit after a restart in Shush mode **[Inferred, not tried]**. A special permission lifts that, and it has to be justified to Microsoft.
+- **An ordinary installer can be listed in the Store too,** but [it has to be signed, installed silently and hosted by us](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), and the same Store rules apply.
+- **Signing from India:** Microsoft's $9.99 a month service [takes individuals only from the USA and Canada](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart). That leaves an ordinary certificate, or SignPath.
+- **No certificate removes the download warning straight away.** [Even the expensive kind stopped doing that in 2024](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). It goes once enough people have installed it, so always sign with the same name.
+- **"Open in Shush mode" on right-click [Built 2026-12-28].** The installer adds it for programs and shortcuts, under "Show more options" on Windows 11. The short menu needs [a separate signed component](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer). It would use the same code as "Until an app closes".
+
 ### Pricing test
-Once the free app has steady users, offer different prices and structures (yearly, one-time, family) and compare **actual purchases**, not survey answers.
+Nobody has shown yet that they would pay. **Before building family mode,** ask the mailing list whether they would use it and what for. Then offer different prices (yearly or one-time) as a pre-order, and compare **actual purchases**, not survey answers.
 
 ### Legal checks before launch
 - Whether accepting consent walls for users creates problems for the user or the company. Setup must make this behaviour clear.
@@ -321,7 +370,7 @@ Each phase must earn the next one.
 ### Phase 0: Technical tests
 Answer these with throwaway code, on normal home PCs running both the current public Windows release and a preview build:
 1. Can the app reliably change a Store app's permission, and does Windows keep the change? **Partly answered:** yes through the Settings page, no through the registry (section 3). **The proposed pass mark, 99 of 100 hidden changes confirmed by Windows, was met on one PC with 100 of 100,** using idle-time changes and retries. Still to test: a locked PC, a user returning mid-change, many different apps in a row, surviving a reboot, and the current public Windows release.
-2. Can it notice camera, mic and location use within about two seconds?
+2. Can it notice camera, mic and location use within about two seconds? The old registry records can no longer answer this; use the live sources in section 3.
 3. Can it detect that a Store app was blocked?
 4. Do Chrome, Edge, Brave, Opera and Firefox obey policies on a home PC, and what does the user see?
 5. How many cookie banners do the existing open rules handle, across 100 popular sites in the target countries?
@@ -329,23 +378,94 @@ Answer these with throwaway code, on normal home PCs running both the current pu
 **If the rest of test 1 fails,** the app becomes a guide that opens the right Settings page, and "never think about it again" is no longer true for app permissions. Reconsider the product before continuing.
 
 ### Phase 1: Free scanner
-A read-only tool showing which apps can use, and recently used, the camera, mic and location. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
+A read-only tool showing which apps can use, and recently used, the camera, mic, location and screen. It asks for no administrator rights and changes nothing. It later becomes the first-run screen.
+
+**Status:** seventh version built on 2026-12-24 in `src/Scanner`.
+
+- **Pages:** Overview, Apps, Rules and Settings. Overview is a dark dashboard of cards and charts; Apps is one table, filtered by permission, with a panel at the side for one app's details. Dark is the default, and light is a setting.
+- **One set of sizes:** four text sizes (12, 14, 20 and 34), one font (Outfit), and the same card corners, padding and gaps on every page. They live in `Pieces.cs` and `MainWindow.xaml`, so new pages should be built from those parts.
+- **Charts:** they count each app's latest use, because that is all Windows keeps. They show when apps were last active, not how often. Never label them as totals.
+- **Wording:** one short sentence per fact. Say why an app is flagged, not how the rules work.
+- **During a scan:** a progress bar and the step it is on. No promised time, since that depends on the PC.
+- **Rules:** the three presets decide which kinds of app are expected to use what. Anything else is pointed out as "worth a look". The rules look only at the kind of app and the permission, never at behaviour, and the presets are our own judgement rather than data. Every rule can be changed. Any app can also get its own rules, which win over its kind and survive a change of preset; "This is fine" makes one. The "?" names the rule behind each flag. Rules never block anything in the scanner, and the page says so.
+- **Who asked, for shared helpers like COM Surrogate:** shown only for programs marked `Helper` in `KnownApps.txt`. Windows doesn't record it, and the parent process is always a Windows service. The "?" shows what else Windows logged within three seconds, as a clue rather than proof. On the test PC, Windows Backup finished in the same second as COM Surrogate's location use. The full app could do better by watching live, when the helper's command line names the component it is running.
+
+- **Screen capture:** read from two Settings pages, one for capturing without asking and one for capturing without the coloured border Windows draws as a warning. On the test PC only the second had any uses. Older ways of capturing leave no record, so the app says the list can have gaps. Where Windows has no such page, it says "Not available" and never shows zero.
+- **What to add next:** website permissions, then apps that start with Windows. Leave out contacts, calendar, email and files: desktop programs can usually reach them without asking and nothing is logged, so any number would be false comfort. Only add a permission the scanner can report truthfully.
+- **Typing during a scan:** the hidden Settings window holds the keyboard for about 8 seconds and opens with a real switch focused, so a stray key could have changed a permission. The scan now turns off all input to that window: 44 test key presses moved nothing. Those keys are lost, so the loader warns about it. Handing the keyboard back instead made Settings stop loading. Closing the scanner mid-scan puts Settings back, and the next scan repairs it after a crash.
+- **One list:** a row per app, with its latest microphone, camera, location and screen use.
+- **Periods:** 7 days (the default), 30 days, 1 year and all time. Windows only gives each app's *latest* use, so one scan covers every period and switching is instant. Older uses come from the out-of-date registry records in section 3; on the test PC they reach back to July 2026.
+- **"?" on each app:** says what it is, who made it and why it might need the permission. It works offline from the file's own details and `KnownApps.txt`.
+- **Web search:** a button opens the browser with only the file name and maker, never the folder, which can contain the user's name.
+- **No AI lookup yet:** a key shipped inside an open-source app is public, and OpenRouter's free limit is shared by the whole account (50 requests a day, or 1,000 after buying credits). It would need a small server of ours, and would send app names off the device, so it must be opt-in.
+
+Before release it still needs testing on other PCs, the current public Windows release and a non-English Windows, plus a signed build, a trademark check on the name, and a way to send feedback.
 
 Because there are no analytics, measure with downloads, voluntary feedback, an optional email list and 10 to 15 user conversations.
 
 **Continue if [Proposed]:** at least 1,000 downloads in the first month, at least 100 people join the list for the full version, and most people interviewed are surprised by something it found. **Set the final numbers before launch,** so the result cannot be explained away.
 
+### After the scanner launches
+The founder's list, 2026-12-24 **[Decided]**. The order is **[Proposed]**, and building the full app still waits for the scanner's results.
+
+| Order | What | Notes |
+|---|---|---|
+| 1 | A bigger list of known apps | Shushit had no entry for Docker, which the first outside tester noticed. **Built** on `feature/more-apps` as version 1.0.1.0, with a kind for developer tools. Send it once 1.0.0.0 is live |
+| 2 | Our own website, then the full app | Start with a page and an email list. The app is Phase 2 |
+| 3 | A command-line version | Easiest once scanning is separated from the window, which the full app needs anyway. A scan would still open Settings, so it needs a signed-in desktop |
+| 4 | Live updates for each website, not just the browser | Needs the extension, because Windows only sees the browser. Build it with cookie rejection, Phase 3 |
+| 5 | Family mode | Rules only, encrypted. Needs a server, so it stays last in Phase 4 |
+| 6 | Other systems, Linux first | Close to a new product: the window and the scan are both Windows-only. What Linux records about app use is **[Unverified]** |
+
 ### Phase 2: Windows app v1
 Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissions, signed updates, clean uninstall.
+
+**Status, 2026-12-26:** built locally, each part on its own branch, each branch starting from the one before: `feature/switch-off`, `feature/first-run`, `feature/site-permissions`, `feature/site-names`, `feature/clear-on-leaving`, `feature/start-and-restore`, `feature/cookie-check`, `feature/starts-with-windows`, `feature/cli-more`, `feature/keep-it-off`. The last one holds everything. None of it is in the Store version, which stays on `feature/scanner`.
+
+- **Two versions from one source.** `build.ps1` makes the full one, `build.ps1 -Store` the one that can't change anything.
+- **Access page:** what is on but not expected, ticked and ready to switch off, with the reason; the preset; every change so far, with undo. It is the first thing a new user sees after the first scan.
+- **How a switch is pressed:** in Windows Settings, held off-screen. The change is written down before it is made, and only a fresh scan decides whether it worked.
+- **Tested on the real thing:** Snipping Tool's microphone, off and on again, with all 70 stored permissions the same afterwards. The same journey through the app's own buttons (`tests\journey.ps1`) passed on 2026-12-27: switch off, then "Put it all back". Its first run found that "Put it all back" said it was done without doing it, which is fixed.
+- **Several at once:** four switches for two apps, on three Settings pages, went off in 6 seconds and came back in 6 with "Undo all" (`tests\several.ps1`, 2026-12-27). All 70 stored permissions were the same afterwards. One run on one PC; longer lists are untested.
+- **A locked PC can't scan or switch.** Windows pauses Settings behind the lock screen. The app says so.
+- **"Not decided yet" counts as off** in Windows, so undo never gives an app more than it had.
+- **When something comes back on:** looked at every 30 seconds while watching. It tells the user once. It switches it off again only if "Keep things off" is on (Phase 4).
+- **Website permissions** went through the extension (route 1). Browser policies (route 2) were not needed.
+- **Uninstalling:** "Put it all back" in Settings undoes every switch, stops watching and starting with Windows, and removes the link with the browser.
+- **Starts with Windows:** the Access page lists what starts by itself, and which of those apps used something. It only reads. Changing it opens Windows' own page.
+- **What watching costs,** measured with `tests\watching-cost.ps1` on one PC: 63 ms of processor time in 46 seconds (0.14% of one core), 64 MB of memory, and no network connections. That is a short look, not the week of normal use section 10 asks for.
+- **Command line:** also `sites`, `starts` and `changes`.
+- **Websites page,** built 2026-12-27 because the founder missed the sites inside Chrome's details: one row per site, the same table and filters as Apps, and it follows along while open. `tests\websites.ps1` tries it in the real app with made-up sites.
+- **Problem log,** in `problems.txt` next to the settings: failed scans and switches, files that couldn't be read or saved, messages from the browser that were refused, and crashes. It stays on the PC for 30 days, and leaves out website names and the person's own folder name. The extension also tells apart "can't find the app", "not let in", "stopped" and "said no".
+- **Not caught:** when another app starts Shushit, Windows may keep its registry entries private, and the browser can't find it. Shushit can't tell. The extension does say that the app can't be found. Quitting Shushit and opening it from File Explorer should fix it **[Unverified]**.
+- **Where to get it:** the releases page of the public site repo, which "Check for updates" opens. The first beta went up on 2026-12-28.
+- **The browser extension** comes with the installer from 1.1.1, but people have to add it to their browser by hand. [Chrome](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions) only takes an extension from an installer when it's in the Chrome Web Store, and still asks. [Edge Add-ons](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/create-dev-account) costs nothing to publish in; the Chrome Web Store has a [one-time fee](https://developer.chrome.com/docs/webstore/register). Each store gives the extension a new address, which has to go in `Sites.cs`.
 
 ### Phase 3: Extension
 Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, walls, wipe-on-close, connection to the app.
 
+**Status, 2026-12-26:** version 0.2.0 in `extension/`, tested in Chrome and Edge.
+
+- **Refuses banners** on 15 consent tools and Ryanair's own banner, and tells sites not to sell or share data (Global Privacy Control).
+- **Blocks** the camera, microphone, location and notifications, on one site or all of them.
+- **Walls:** not recognised by themselves. The user accepts one, then turns on "Clear when I leave". This is the "ask first" the research notes recommend, and replaces accepting for them **[Proposed]**.
+- **Clear when I leave:** cookies and stored data go with the site's last tab, or at the next start if the whole browser was closed. Counted apart from refusals.
+- **Connected to the app:** the app names the site behind a browser, and counts refusals in the weekly summary. The browser starts the app for each message, and only our extension's address is let in. Nothing goes over the network.
+- **Every extra permission is asked for when it is first used,** not at install.
+- **Before release:** stores give the extension a new address, which has to be added in `src/Scanner/Sites.cs`. The privacy policy must cover website names. Brave, Opera and Firefox are untested. Banners need a look from inside the EU, because most sites show none in India.
+
 ### Phase 4: Paid tier
-Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
+Family mode only. Ask people and test the price first, because it is the only part that needs servers.
+
+**"Keep things off" was planned as a paid feature and is now free.** Its first version, from 2026-12-27, is on `feature/keep-it-off` and is off by default.
+
+- When a switch comes back on, the user is told first. Shushit switches it off again only after two minutes without input, and not while the PC is locked, something fills the screen, the microphone or camera is in use, or Windows Settings is open.
+- **Once for each switch [Proposed].** Windows doesn't say who turned it back on, and it may have been the user. If it comes back a second time, Shushit only mentions it.
+- "Keep on" always wins.
+- **Tried on one real switch, 2026-12-27** (`tests\journey.ps1 -KeepOff`): off again after about a minute, remembered, and put back afterwards with every stored permission the same. The first try found a crash when Shushit scans before its window was ever shown, which is fixed. Not tried: several coming back at once, or someone returning halfway.
 
 ### Later
-Answer Windows' own prompts if Microsoft allows it. Consider internet blocking, then Android.
+Answer Windows' own prompts if Microsoft allows it. Linux comes before Android. Consider internet blocking.
 
 ## 10. Acceptance criteria for v1
 
@@ -368,7 +488,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 |---|---|---|
 | Microsoft builds this into Windows | Parts become redundant | Become the autopilot. **This depends on Microsoft letting outside apps set those permissions, which is unknown** |
 | A Windows update changes the Settings page the app relies on | Fixes and always-on enforcement stop working | Confirm every change with Windows, test on preview builds, and fall back to opening the right page for the user |
-| Hidden changes fail or take keyboard focus | Always-on enforcement is unreliable or interrupts people, which weakens the paid tier | Make changes when the PC is idle, confirm and retry; this passed 100 of 100 on one PC. If it fails on other PCs or Windows versions, drop unattended enforcement and offer a one-click "restore my choices" instead |
+| Hidden changes fail or take keyboard focus | "Keep things off" is unreliable or interrupts people | Make changes when the PC is idle, confirm and retry; this passed 100 of 100 on one PC. If it fails on other PCs or Windows versions, drop unattended enforcement and offer a one-click "restore my choices" instead |
 | Security software flags the app | Users cannot install it | Sign releases, use documented features where possible, contact vendors early |
 | A wrong block during an important call | Uninstall and bad reviews | Cautious defaults, quick prompt, instant undo |
 | Cookie rules break as sites change | Constant upkeep for one person | Reuse and contribute to shared rules |
@@ -377,12 +497,13 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 
 ## 12. Open questions
 
-1. Product name and trademark check.
+1. Trademark check on the name Shushit.
 2. Launch countries. This affects which cookie banners matter and what the law requires.
-3. Should Strict ask at accept-or-pay walls, as proposed?
-4. Price and payment structure.
-5. Final licences.
-6. Final pass marks for the scanner.
+3. Should every preset ask at accept-or-pay walls, not only Strict? These sites set 42 times more tracking cookies, and wiping can't undo what was already sent.
+4. Family mode's price and payment structure.
+5. The sync server's licence, and a last look at the app's (GPL 3). Publishing the source is hard to undo, so settle this first.
+6. **What "lifetime free access" gives the first 1,000 people on the mailing list,** now that the app is free for everyone. The landing page's questions promise "everything we add to Shushit, including features that others will pay for", which includes family mode. That page isn't live yet, so it can still change. Free family mode for life would cost us server money for each of them. A free first year or a lasting discount is safer. Whoever joined under the old promise keeps it.
+7. Final pass marks for the scanner.
 7. How long can the project run before it needs income?
 
 ## Sources

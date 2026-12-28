@@ -1,0 +1,4 @@
+bin/
+
+# Chrome makes this when it loads the extension from here
+extension/_metadata/

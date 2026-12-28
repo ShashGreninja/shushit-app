@@ -1,0 +1,13 @@
+name,permission,reason,source URL
+"DiscordCanary.exe","microphone","Voice chat.","https://support.discord.com/hc/en-us/articles/360041721052-Video-Calls"
+"DiscordCanary.exe","camera","Video calls.","https://support.discord.com/hc/en-us/articles/360041721052-Video-Calls"
+"DiscordCanary.exe","screen","Sharing your screen.","https://support.discord.com/hc/en-us/articles/360040816151-Go-Live-and-Screen-Share"
+"DiscordPTB.exe","microphone","Voice chat.","https://support.discord.com/hc/en-us/articles/360041721052-Video-Calls"
+"DiscordPTB.exe","camera","Video calls.","https://support.discord.com/hc/en-us/articles/360041721052-Video-Calls"
+"DiscordPTB.exe","screen","Sharing your screen.","https://support.discord.com/hc/en-us/articles/360040816151-Go-Live-and-Screen-Share"
+"obs32.exe","microphone","Recording your voice.","https://obsproject.com/kb/quick-start-guide"
+"obs32.exe","camera","Showing your webcam.","https://obsproject.com/kb/quick-start-guide"
+"obs32.exe","screen","Recording or streaming your screen.","https://obsproject.com/kb/quick-start-guide"
+"Diablo IV.exe","microphone","Voice chat with other players.","https://primagames.com/tips/how-to-use-voice-chat-in-diablo-4"
+"Microsoft.WindowsMaps","location","Showing where you are on the map.","https://blogs.windows.com/windowsexperience/2017/05/05/create-latest-windows-10-maps-updates/"
+"HubstaffClient.exe","screen","It can take screenshots for your employer.","https://hubstaff.com/time-tracker-with-screenshots"
