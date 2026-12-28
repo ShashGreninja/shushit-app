@@ -33,6 +33,8 @@ namespace Shushit
         const string App = "Shushit.exe", Remover = "Uninstall.exe";
         /// <summary>What goes in the folder. The licences have to come with every copy.</summary>
         public static readonly string[] Files = { App, "LICENSE.txt", "Outfit-OFL.txt", Remover };
+        /// <summary>The browser extension, in a folder of its own. The build writes down what is in it.</summary>
+        static readonly string[] Extension = ReadList("extension.txt");
         /// <summary>The only files the app keeps next to its settings. Anything else in that folder isn't ours to delete.</summary>
         static readonly string[] Data = { "settings.txt", "changes.txt", "changes.txt.new", "history.txt", "problems.txt", "shush.txt", "shush.txt.new", "browser.json", "ask.txt", "sites-*.txt" };
 
@@ -51,6 +53,14 @@ namespace Shushit
             entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Shushit" + mark;
             verbs = new[] { @"Software\Classes\SystemFileAssociations\.exe\shell\Shushit" + mark, @"Software\Classes\lnkfile\shell\Shushit" + mark };
         }
+
+        static string[] ReadList(string name)
+        {
+            using (var list = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))
+                return list.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        string ExtensionFolder { get { return Path.Combine(Folder, "extension"); } }
 
         public string Program { get { return Path.Combine(Folder, App); } }
 
@@ -107,6 +117,15 @@ namespace Shushit
                 Put(name, bytes);
                 size += bytes.Length;
             }
+
+            Directory.CreateDirectory(ExtensionFolder);
+            foreach (string name in Extension)
+            {
+                byte[] bytes = packed("extension/" + name);
+                File.WriteAllBytes(Path.Combine(ExtensionFolder, name), bytes);
+                size += bytes.Length;
+            }
+            foreach (string file in Directory.GetFiles(ExtensionFolder).Where(f => !Extension.Contains(Path.GetFileName(f)))) TryDelete(file);
 
             say("Adding it to the Start menu", 0.9);
             const string about = "See and stop what your apps use";
@@ -213,6 +232,7 @@ namespace Shushit
             if (HasDesktop) File.Delete(desktop);
             foreach (string name in Files.Where(name => name != Remover)) Remove(Path.Combine(Folder, name));
             Sweep();
+            RemoveExtension();
             File.Delete(menu);
             if (forget && Directory.Exists(data))
             {
@@ -231,6 +251,18 @@ namespace Shushit
             if (!string.Equals(self, Path.Combine(Folder, Remover), StringComparison.OrdinalIgnoreCase)) return;
             Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c \"ping -n 3 127.0.0.1 >nul & del \"" + self + "\" & rd \"" + Folder + "\"\"")
                 { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory });
+        }
+
+        /// <summary>Browsers add a folder of their own to it, so all of it goes. What a browser still holds stays, which does no harm.</summary>
+        void RemoveExtension()
+        {
+            for (int attempt = 0; attempt < 10 && Directory.Exists(ExtensionFolder); attempt++)
+            {
+                try { Directory.Delete(ExtensionFolder, true); return; }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                Thread.Sleep(200);
+            }
         }
 
         // ---------------------------------------------------------------- Files

@@ -48,20 +48,29 @@ if (Test-Path "$src\App.cs") {
     if ($LASTEXITCODE) { throw 'The scanner did not compile' }
     "Built $out\Shushit.exe ($([Math]::Round((Get-Item "$out\Shushit.exe").Length / 1KB)) KB)"
 }
+if (-not $Store) {
+    # The browser extension goes next to the app, without its tests and notes
+    $extension = Get-ChildItem "$PSScriptRoot\extension" -File | Where-Object Name -ne 'README.md'
+    $null = New-Item -ItemType Directory -Force "$out\extension"
+    Get-ChildItem "$out\extension" -File | Where-Object { $extension.Name -notcontains $_.Name } | Remove-Item
+    $extension | Copy-Item -Destination "$out\extension"
+}
 if ($Setup) {
     if ($Store -or $Screenshots) { throw 'The installer is only for the full version' }
-    # The uninstaller goes inside the installer, next to the app
+    # The uninstaller goes inside the installer, next to the app. Both know what is in the extension.
+    [IO.File]::WriteAllLines("$out\extension.txt", [string[]]$extension.Name)
+    $parts = $extension | ForEach-Object { "/res:$($_.FullName),extension/$($_.Name)" }
     foreach ($name in 'Uninstall', 'ShushitSetup') {
         $fonts = "$out\$name.g.resources"
         $writer = New-Object System.Resources.ResourceWriter $fonts
         $writer.AddResource('fonts/outfit-regular.ttf', (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes("$src\fonts\Outfit-Regular.ttf"))))
         $writer.Close()
-        $inside = if ($name -eq 'Uninstall') { '/define:UNINSTALL' } else { "/res:$out\Shushit.exe,Shushit.exe", "/res:$out\Uninstall.exe,Uninstall.exe", "/res:$PSScriptRoot\LICENSE,LICENSE.txt", "/res:$src\fonts\Outfit-OFL.txt,Outfit-OFL.txt" }
-        & $csc @common /target:winexe "/out:$out\$name.exe" "/win32icon:$src\app.ico" "/res:$PSScriptRoot\src\Setup\Setup.xaml,Setup.xaml" "/res:$fonts,$name.g.resources" $inside "$src\Version.cs" "$src\Shortcut.cs" "$PSScriptRoot\src\Setup\Place.cs" "$PSScriptRoot\src\Setup\Setup.cs"
+        $inside = if ($name -eq 'Uninstall') { '/define:UNINSTALL' } else { "/res:$out\Shushit.exe,Shushit.exe", "/res:$out\Uninstall.exe,Uninstall.exe", "/res:$PSScriptRoot\LICENSE,LICENSE.txt", "/res:$src\fonts\Outfit-OFL.txt,Outfit-OFL.txt", $parts | ForEach-Object { $_ } }
+        & $csc @common /target:winexe "/out:$out\$name.exe" "/win32icon:$src\app.ico" "/res:$PSScriptRoot\src\Setup\Setup.xaml,Setup.xaml" "/res:$fonts,$name.g.resources" "/res:$out\extension.txt,extension.txt" $inside "$src\Version.cs" "$src\Shortcut.cs" "$PSScriptRoot\src\Setup\Place.cs" "$PSScriptRoot\src\Setup\Setup.cs"
         Remove-Item $fonts
         if ($LASTEXITCODE) { throw "$name did not compile" }
     }
-    Remove-Item "$out\Uninstall.exe"
+    Remove-Item "$out\Uninstall.exe", "$out\extension.txt"
     "Built $out\ShushitSetup.exe ($([Math]::Round((Get-Item "$out\ShushitSetup.exe").Length / 1KB)) KB)"
 }
 if ($Screenshots) {

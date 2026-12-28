@@ -47,7 +47,9 @@ try {
     Save-Picture $p '2-installed'
     Push $w 'Close'; $null = $p.WaitForExit(5000)
     Check 'ends with 0' ($p.ExitCode -eq 0)
-    Check 'the app, uninstaller and licences are there, and nothing else' (((Get-ChildItem "$d\app").Name -join ' ') -eq 'LICENSE.txt Outfit-OFL.txt Shushit.exe Uninstall.exe')
+    Check 'the app, extension, uninstaller and licences are there, and nothing else' (((Get-ChildItem "$d\app").Name -join ' ') -eq 'extension LICENSE.txt Outfit-OFL.txt Shushit.exe Uninstall.exe')
+    $source = Get-ChildItem "$PSScriptRoot\..\extension" -File | Where-Object Name -ne 'README.md' | Get-FileHash
+    Check 'the extension is complete' ((@((Get-ChildItem "$d\app\extension" | Get-FileHash).Hash) -join ' ') -eq ($source.Hash -join ' '))
     Start-Sleep 2
     Check 'watches, as asked' ((Get-Ours).Count -eq 1 -and (Select-String "$d\data\settings.txt" -Pattern '^watch=True' -Quiet))
     Check 'without a window' ((Get-Ours)[0].MainWindowHandle -eq 0)
@@ -61,6 +63,8 @@ try {
     '--- updating while the app is open'
     Save-Settings 'False'; Start-Ours; $was = Get-Ours
     Check 'the app runs' ($was.Count -eq 1)
+    # As if an older version had one more file, and a browser had added its own folder
+    'old' | Set-Content "$d\app\extension\old.js"; $null = New-Item -ItemType Directory "$d\app\extension\_metadata"; 'x' | Set-Content "$d\app\extension\_metadata\rules"
     # As if someone had taken the entry away
     foreach ($v in $verbs) { Remove-Item -LiteralPath $v -Recurse }
     $p = Start-Process $setup -ArgumentList '--test', "`"$d`"", '--silent' -PassThru; $null = $p.WaitForExit(30000)
@@ -69,6 +73,7 @@ try {
     Check 'closed the app' ((Get-Ours).Count -eq 0)
     Check 'leaves the right-click menu as it was' (-not (Test-Path -LiteralPath $verbs[0]))
     Check 'and the desktop shortcut' (Test-Path "$d\desktop\Shushit.lnk")
+    Check 'leaves nothing old in the extension' (-not (Test-Path "$d\app\extension\old.js"))
     Check 'keeps the settings' ((Get-Content "$d\data\settings.txt") -contains 'introduced=True')
 
     '--- updating while it watches'

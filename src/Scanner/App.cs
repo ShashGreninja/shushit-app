@@ -81,10 +81,10 @@ namespace Shushit
         }
 
 #if !STORE
-        /// <summary>What this start is for, besides opening the app: "--shush", with or without a file to open in Shush mode, or "--leave", from the installer.</summary>
+        /// <summary>What this start is for, besides opening the app: "--shush", with or without a file to open in Shush mode, "--leave", from the installer, or "--websites", which opens that page.</summary>
         static string[] Asked(string[] args)
         {
-            foreach (string what in new[] { Note.Shush, Note.Leave })
+            foreach (string what in new[] { Note.Shush, Note.Leave, Note.Websites })
             {
                 int at = Array.IndexOf(args, "--" + what);
                 if (at >= 0) return new[] { what, at + 1 < args.Length ? args[at + 1] : null };
@@ -161,7 +161,7 @@ namespace Shushit
                 if (!separate && leave == null) MakeJumpList(app);
                 if (asked != null)
                 {
-                    quiet = true;
+                    quiet = asked[0] != Note.Websites;
                     main.window.Dispatcher.BeginInvoke(new Action(() => main.DoAsked(asked)));
                 }
 #endif

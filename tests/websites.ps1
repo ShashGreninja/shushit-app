@@ -42,6 +42,9 @@ try {
     Check 'the filter leaves only the camera' ((Find-Id 'Sitemeet.test' 1) -and -not (Find-Id 'Sitemaps.test' 1))
     Remove-Item $sites
     Check 'and without any, it says how to set it up' (Wait-Text 'SitesTitle' 'See what each website uses')
+    (Find-Id 'NavHome').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $null = Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"", '--websites' -PassThru
+    Check 'the installer can open this page' (Wait-Text 'SitesTitle' 'See what each website uses')
     Check 'the app is still running' (-not $p.HasExited)
 }
 finally {

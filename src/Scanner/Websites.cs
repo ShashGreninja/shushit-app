@@ -17,6 +17,7 @@ namespace Shushit
     {
         Func<List<SiteNotes>> readSites;
         Func<string, bool> isRunning = b => Process.GetProcessesByName(b == "edge" ? "msedge" : b).Length > 0;
+        Func<string, bool> linkIsOn = Link.IsOn;
         DispatcherTimer sitesTimer;
         DateTime sitesDrawn;
         /// <summary>What went wrong the last time the way in for the extension was set up, if anything did.</summary>
@@ -43,9 +44,9 @@ namespace Shushit
         {
             const string what = "Shows which site used something, not just the browser. ";
             if (linkTrouble != null) return linkTrouble;
-            if (!Link.IsOn(Folder)) return what + "Needs the Shushit extension.";
+            if (!linkIsOn(Folder)) return what + "Needs the browser extension. The Websites page helps you add it.";
             string heard = HeardFrom(readSites());
-            return heard ?? what + "On, but no browser has connected yet. In the Shushit extension, press Connect to the app.";
+            return heard ?? what + "On, but no browser has connected yet. The Websites page shows how.";
         }
 
         static string HeardFrom(List<SiteNotes> notes)
@@ -99,25 +100,77 @@ namespace Shushit
         /// <summary>Until a browser has connected, the page says what to do next.</summary>
         void ShowNoWebsites()
         {
-            bool on = Link.IsOn(Folder);
-            var words = new StackPanel { Width = 417, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            bool on = linkIsOn(Folder);
+            string extension = ExtensionFolder;
+            var words = new StackPanel { Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var middle = new Grid();
+            middle.Children.Add(words);
+            if (on && linkTrouble == null && extension != null) { ShowSteps(words, extension); Fill(middle); return; }
             TextBlock title = Centred(Text(on ? "One step left" : "See what each website uses", L, "Ink"));
             Id(title, "SitesTitle");
             words.Children.Add(title);
-            TextBlock note = Centred(Text(linkTrouble ?? (on ? "In your browser, open the Shushit extension and press Connect to the app." : "Windows only sees your browser, not the site. The Shushit extension tells this app which site it was, and nobody else."), M, "Quiet"));
+            TextBlock note = Centred(Text(linkTrouble ?? (on ? "In your browser, open the Shushit extension and press Connect to the app." : "The browser extension refuses cookie banners, and tells this app which site used your mic, camera, location or screen. Nobody else gets to know."), M, "Quiet"));
             note.Margin = new Thickness(0, 6, 0, 18);
             Id(note, "SitesNote");
             words.Children.Add(note);
             if (!on || linkTrouble != null)
             {
-                Button turnOn = Action(linkTrouble != null ? "Try again" : "Turn on website names", () => { SetLink(true); Redraw(); }, "TurnOnSites");
+                Button turnOn = Action(linkTrouble != null ? "Try again" : extension != null ? "Add the extension" : "Turn on website names", () => { SetLink(true); Redraw(); }, "TurnOnSites");
                 turnOn.Style = (Style)window.FindResource("PrimaryButton");
                 turnOn.HorizontalAlignment = HorizontalAlignment.Center;
                 words.Children.Add(turnOn);
             }
-            var middle = new Grid();
-            middle.Children.Add(words);
             Fill(middle);
+        }
+
+        /// <summary>Where the installer puts the extension, or nothing if it isn't there. Browsers only let people add it themselves.</summary>
+        static string ExtensionFolder
+        {
+            get
+            {
+                string folder = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "extension");
+                return File.Exists(Path.Combine(folder, "manifest.json")) ? folder : null;
+            }
+        }
+
+        void ShowSteps(Panel body, string extension)
+        {
+            TextBlock title = Centred(Text("Add the browser extension", L, "Ink"));
+            Id(title, "SitesTitle");
+            body.Children.Add(title);
+            TextBlock note = Centred(Text("For Chrome and Edge. It isn't in their stores yet, so you add it by hand.", M, "Quiet"));
+            note.Margin = new Thickness(0, 6, 0, 24);
+            Id(note, "SitesNote");
+            body.Children.Add(note);
+            body.Children.Add(Step(1, "In your browser, go to chrome://extensions.", "Copy address", "chrome://extensions", "CopyAddress"));
+            body.Children.Add(Step(2, "Turn on Developer mode, then press Load unpacked."));
+            body.Children.Add(Step(3, "Paste Shushit's folder and press Select Folder.", "Copy folder", extension, "CopyFolder"));
+            body.Children.Add(Step(4, "Open Shushit in the browser, then press Connect to the app."));
+            TextBlock again = Centred(Text("Already added it? Only step 4 is left.", S, "Quiet"));
+            again.Margin = new Thickness(0, 10, 0, 0);
+            body.Children.Add(again);
+        }
+
+        Grid Step(int number, string text, string button = null, string copy = null, string id = null)
+        {
+            Grid row = Split("28,*,Auto", "*");
+            row.MinHeight = 46;
+            Put(row, Middle(Text(number + ".", M, "Quiet")), 0, 0);
+            Put(row, Middle(Text(text, M, "Ink")), 1, 0);
+            if (button == null) return row;
+            Button press = null;
+            press = Action(button, () => press.Content = Copy(copy) ? "Copied" : "Didn't copy", id);
+            press.MinWidth = 126;
+            press.Margin = new Thickness(16, 0, 0, 0);
+            Put(row, Middle(press), 2, 0);
+            return row;
+        }
+
+        /// <summary>Another program can be holding the clipboard.</summary>
+        static bool Copy(string text)
+        {
+            try { Clipboard.SetDataObject(text, true); return true; }
+            catch (System.Runtime.InteropServices.ExternalException e) { Problems.Note("Copying", e); return false; }
         }
 
         System.Windows.Controls.Primitives.ToggleButton SiteLine(SiteRow site, DateTime cutoff, DateTime now)

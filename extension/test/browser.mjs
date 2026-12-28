@@ -8,7 +8,8 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
-const here = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// EXTENSION can name another copy, such as the installed one
+const here = process.env.EXTENSION || path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const page = (inner) => `<!doctype html><title>t</title><body><script>window.pressed="";addEventListener("click",e=>window.pressed+=e.target.id+" ",true)</script>${inner}`;
 const bye = (id) => `onclick="document.getElementById('${id}').remove()"`;
 const pages = {

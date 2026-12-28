@@ -167,12 +167,17 @@ namespace Shushit
 
         static Hyperlink Linked(string text, string address)
         {
-            var link = new Hyperlink(new Run(text)) { Foreground = (Brush)window.FindResource("Ink") };
-            link.Click += delegate
+            return Linked(text, () =>
             {
                 try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); }
                 catch (System.ComponentModel.Win32Exception) { note.Text = "Windows couldn't open " + address; }
-            };
+            });
+        }
+
+        static Hyperlink Linked(string text, Action action)
+        {
+            var link = new Hyperlink(new Run(text)) { Foreground = (Brush)window.FindResource("Ink") };
+            link.Click += delegate { action(); };
             return link;
         }
 
@@ -181,7 +186,10 @@ namespace Shushit
             var choices = new Choices { RightClick = rightClick.IsChecked == true, Desktop = desktop.IsChecked == true, Watch = watch != null && watch.IsChecked == true };
             if (!await Work("Installing Shushit", say => place.Install(Packed, choices, say))) return;
             finished = true;
-            Say("Shushit is installed", choices.Watch ? "It's watching now, as an icon by the clock. You'll also find it in the Start menu." : "You'll find it in the Start menu.", "Open Shushit", () => { place.Start(); window.Close(); }, null, "Close");
+            Say("Shushit is installed", choices.Watch ? "It's watching now, as an icon by the clock. You'll also find it in the Start menu." : "You'll find it in the Start menu.", "Open Shushit", () => { place.Start(); window.Close(); }, "Want it to refuse cookie banners too? ", "Close");
+            Hyperlink extension = Linked("Add the browser extension", () => { place.Start("--websites"); window.Close(); });
+            AutomationProperties.SetAutomationId(extension, "Extension");
+            foot.Inlines.Add(extension);
         }
 
         static void Failed(string problem) { Say("It didn't install", problem, "Try again", First, null, "Close"); }

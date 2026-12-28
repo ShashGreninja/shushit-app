@@ -11,7 +11,7 @@ namespace Shushit
     /// </summary>
     public static class Note
     {
-        public const string Shush = "shush", Leave = "leave";
+        public const string Shush = "shush", Leave = "leave", Websites = "websites";
         static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
 
         static string FileIn(string folder) { return Path.Combine(folder, "ask.txt"); }

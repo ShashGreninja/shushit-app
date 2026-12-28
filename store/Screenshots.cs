@@ -144,6 +144,10 @@ namespace Shushit
                 browser.Id = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
                 GoTo(PageName.Websites);
                 await Shoot(folder, "14-websites-setup");
+            linkIsOn = f => true;
+            Redraw();
+            await Shoot(folder, "41-websites-steps");
+            linkIsOn = f => false;
                 DateTime today = DateTime.Now;
                 var seen = new SiteNotes { Browser = "chrome", Id = "00000000", Heard = today.AddMinutes(-20) };
                 var other = new SiteNotes { Browser = "edge", Id = "00000001", Heard = today.AddDays(-2) };
