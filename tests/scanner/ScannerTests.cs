@@ -348,6 +348,7 @@ static class ScannerTests
         ChartNumbers();
         CommandLine();
         TurningOff();
+        ShushMode();
         Websites();
         Watching();
         Console.WriteLine(passed + " passed, " + failed + " failed");
@@ -545,6 +546,190 @@ static class ScannerTests
         Check("a desktop app is never pressed", true, refused);
     }
 
+    /// <summary>A pretend Windows, whose switches can stick or whose pages can fail to load.</summary>
+    sealed class PretendSwitches : IMainSwitches
+    {
+        public readonly Dictionary<string, bool> On = new Dictionary<string, bool>();
+        public readonly HashSet<Permission> Stuck = new HashSet<Permission>(), Missing = new HashSet<Permission>();
+        public readonly List<string> Pressed = new List<string>();
+        /// <summary>Runs after a switch moved, for pulling the plug at the worst moment.</summary>
+        public Action AfterPress;
+
+        public PretendSwitches(string states)
+        {
+            // Such as "11 10 01": everyone and desktop, for the mic, camera and location
+            string[] part = states.Split(' ');
+            for (int i = 0; i < 3; i++) { On[Shush.Covered[i] + Shush.Everyone] = part[i][0] == '1'; On[Shush.Covered[i] + Shush.Desktop] = part[i][1] == '1'; }
+        }
+
+        public bool? IsOn(Permission p, string scope) { bool on; return Missing.Contains(p) ? null : On.TryGetValue(p + scope, out on) ? on : (bool?)null; }
+
+        public void Press(Permission p, string scope, bool on)
+        {
+            Pressed.Add(p + scope + (on ? "+" : "-"));
+            if (Stuck.Contains(p) || Missing.Contains(p)) return;
+            On[p + scope] = on;
+            if (AfterPress != null) AfterPress();
+        }
+
+        public override string ToString() { return string.Join(" ", Shush.Covered.Select(p => (On[p + Shush.Everyone] ? "1" : "0") + (On[p + Shush.Desktop] ? "1" : "0"))); }
+    }
+
+    static string States(Shush s) { return string.Join(" ", s.Switches.Select(x => x.State)); }
+
+    static void ShushMode()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "shushit-test-" + Guid.NewGuid().ToString("N"), "shush.txt");
+        Func<Shush, Func<bool>> saves = s => () => { s.Save(); return true; };
+
+        // Everything on
+        var windows = new PretendSwitches("11 11 11");
+        var shush = new Shush(file) { Started = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc) };
+        shush.TurnOn(windows, saves(shush), null);
+        Check("Shush mode turns all three off, with one press each", "01 01 01 3 Off Off Off", windows + " " + windows.Pressed.Count + " " + States(shush));
+        Check("and is on", "True True", shush.IsOn + " " + Shush.IsOnAt(file));
+        shush = Shush.Load(file);
+        Check("a restart remembers it", "Off Off Off False", States(shush) + " " + shush.Damaged);
+        Check("turning it off puts everything back", "True 11 11 11 False", shush.TurnOff(windows, saves(shush), null) + " " + windows + " " + shush.IsOn);
+        shush.Forget();
+        Check("and leaves nothing behind", "False 0", Shush.IsOnAt(file) + " " + Directory.GetFiles(Path.GetDirectoryName(file)).Length);
+
+        // Some of it was off already
+        windows = new PretendSwitches("10 01 11");
+        shush = new Shush(file);
+        shush.TurnOn(windows, saves(shush), null);
+        Check("what was off already isn't pressed", "MicrophoneUserGlobal- LocationUserGlobal- Off WasOff Off", string.Join(" ", windows.Pressed) + " " + States(shush));
+        Check("but does count as off", 3, shush.OffNow.Count);
+        shush = Shush.Load(file);
+        shush.TurnOff(windows, saves(shush), null);
+        Check("what was off before stays off", "10 01 11", windows.ToString());
+        windows.On[Permission.Microphone + Shush.WholePc] = false;
+        shush = new Shush(file);
+        windows.Pressed.Clear();
+        shush.TurnOn(windows, saves(shush), null);
+        Check("nor is anything pressed that is off for the whole PC", "LocationUserGlobal-", string.Join(" ", windows.Pressed));
+
+        // Windows didn't bring the desktop switch back
+        windows = new PretendSwitches("11 11 11");
+        shush = new Shush(file);
+        shush.TurnOn(windows, saves(shush), null);
+        windows.On[Permission.Camera + Shush.Desktop] = false;
+        shush.TurnOff(windows, saves(shush), null);
+        Check("the desktop switch is put back too", "11 11 11", windows.ToString());
+
+        // The person turned one back on themselves
+        windows = new PretendSwitches("11 11 11");
+        shush = new Shush(file);
+        shush.TurnOn(windows, saves(shush), null);
+        windows.On[Permission.Camera + Shush.Everyone] = true;
+        windows.Pressed.Clear();
+        Check("one that is on again already isn't pressed", "True 2", shush.TurnOff(windows, saves(shush), null) + " " + windows.Pressed.Count);
+
+        // One that won't move, and one that can't be read
+        windows = new PretendSwitches("11 11 11");
+        windows.Stuck.Add(Permission.Camera);
+        windows.Missing.Add(Permission.Location);
+        shush = new Shush(file);
+        shush.TurnOn(windows, saves(shush), null);
+        Check("only what Windows confirms is claimed", "Off StayedOn Unread Camera Location", States(shush) + " " + string.Join(" ", shush.NotOff));
+        windows.Stuck.Clear();
+        windows.Missing.Clear();
+        windows.Pressed.Clear();
+        shush.TurnOn(windows, saves(shush), null);
+        Check("trying again only presses the rest", "CameraUserGlobal- LocationUserGlobal- Off Off Off", string.Join(" ", windows.Pressed) + " " + States(shush));
+        windows.Stuck.Add(Permission.Microphone);
+        Check("a switch that won't go back is not forgotten", "False True Off Back Back", shush.TurnOff(windows, saves(shush), null) + " " + shush.IsOn + " " + States(Shush.Load(file)));
+        windows.Stuck.Clear();
+        windows.Missing.Add(Permission.Microphone);
+        Check("nor is one whose page didn't load", false, shush.TurnOff(windows, saves(shush), null));
+        windows.Missing.Clear();
+        Check("and the next try puts it back", "True 11 11 11", shush.TurnOff(windows, saves(shush), null) + " " + windows);
+
+        // The power goes right after a switch moved
+        windows = new PretendSwitches("11 11 11");
+        windows.AfterPress = () => { throw new InvalidOperationException(); };
+        shush = new Shush(file);
+        try { shush.TurnOn(windows, saves(shush), null); } catch (InvalidOperationException) { }
+        windows.AfterPress = null;
+        shush = Shush.Load(file);
+        Check("a switch is written down before it is pressed", "Pending True", States(shush) + " " + shush.IsOn);
+        shush.Settle(p => "Deny");
+        Check("after a crash, what Windows stored says how it ended", "Off", States(shush));
+        shush.TurnOff(windows, saves(shush), null);
+        Check("and it is put back", "11 11 11", windows.ToString());
+        shush = new Shush(file);
+        shush.Switches.Add(new ShushSwitch { Permission = Permission.Microphone, State = ShushState.Pending, Everyone = true });
+        shush.Settle(p => null);
+        Check("without an answer it stays unsure", "Pending 0", States(shush) + " " + shush.OffNow.Count);
+        shush.Settle(p => "Allow");
+        Check("a press that never happened is nothing to undo", "StayedOn False", States(shush) + " " + shush.IsOn);
+
+        Func<ShushState, bool, string, bool> isBack = (state, everyone, stored) => new ShushSwitch { State = state, Everyone = everyone }.IsBack(p => stored);
+        Check("one that someone turned back on is noticed", "True False True False", isBack(ShushState.Off, true, "Allow") + " " + isBack(ShushState.Off, true, "Deny") + " " + isBack(ShushState.WasOff, false, "Allow") + " " + isBack(ShushState.WasOff, true, "Allow"));
+
+        // Nothing can be written down
+        windows = new PretendSwitches("11 11 11");
+        shush = new Shush(file);
+        shush.TurnOn(windows, () => false, null);
+        Check("nothing is pressed that couldn't be written down", "0 False", windows.Pressed.Count + " " + shush.IsOn);
+
+        // The file
+        shush = new Shush(file) { Started = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc), End = ShushEnd.App, App = @"C:\Games\A=B\play.exe", AppName = "A|B", Ending = true };
+        shush.Until = shush.Started + Shush.Length;
+        shush.Family.Add(@"C:\Games\A=B\real.exe");
+        shush.Switches.Add(new ShushSwitch { Permission = Permission.Camera, State = ShushState.Off, Everyone = true, Desktop = null });
+        List<string> lines = shush.ToLines();
+        Check("everything survives being saved", string.Join("\n", lines), string.Join("\n", Shush.Parse(file, lines).ToLines()));
+        Check("times stay in UTC", "11 Utc", Shush.Parse(file, lines).Until.Hour + " " + Shush.Parse(file, lines).Until.Kind);
+        Shush cut = Shush.Parse(file, lines.Take(lines.Count - 1));
+        Check("a file that was cut off says so, and keeps the rest", "True Off", cut.Damaged + " " + States(cut));
+        Check("a damaged line is noticed", "True 1", Shush.Parse(file, lines.Select(l => l.Replace("started=", "x"))).Damaged + " " + cut.Switches.Count);
+        foreach (string bad in new[] { "", "\0\0\0", "complete", "switch=Screen|Off|on|on\ncomplete", "switch=Camera|9|on|on\ncomplete" })
+            Check("a file that makes no sense still counts as on", "True True 0", Shush.Parse(file, bad.Split('\n')).IsOn + " " + Shush.Parse(file, bad.Split('\n')).Damaged + " " + Shush.Parse(file, bad.Split('\n')).Switches.Count);
+        Check("without its app it ends when you say", ShushEnd.Me, Shush.Parse(file, lines.Where(l => !l.StartsWith("app="))).End);
+        if (File.Exists(file)) File.Delete(file);
+        Check("no file means it isn't on", null, Shush.Load(file));
+        Directory.Delete(Path.GetDirectoryName(file), true);
+
+        // Until an app closes
+        DateTime now = new DateTime(2026, 12, 28, 10, 0, 0);
+        var family = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Func<int, int, string, Running> run = (id, parent, what) => new Running { Id = id, Parent = parent, What = what };
+        Func<AppWatch, int, Running[], bool> gone = (w, seconds, all) => w.IsGone(all, now.AddSeconds(seconds));
+        const string Launcher = @"C:\Games\Ball\launcher.exe", Game = @"C:\Games\Ball\bin\ball.exe", Elsewhere = @"D:\Library\Ball\ball.exe", Browser = @"C:\Apps\browser.exe", Shell = @"C:\Windows\System32\cmd.exe";
+        var watch = new AppWatch(Launcher, family, now, x => x == Browser);
+        Check("it waits for the app to appear", "False False True", gone(watch, 0, new Running[0]) + " " + gone(watch, 170, new Running[0]) + " " + gone(watch, 180, new Running[0]));
+        watch = new AppWatch(Launcher, family, now, x => x == Browser);
+        gone(watch, 0, new[] { run(5, 1, Launcher) });
+        Check("the launcher leaving isn't the end", false, gone(watch, 30, new Running[0]));
+        Check("the game from its folder counts", false, gone(watch, 58, new[] { run(6, 1, Game) }));
+        Check("for as long as it runs", false, gone(watch, 5000, new[] { run(6, 1, Game) }));
+        Check("it ends a minute after the game", "False True", gone(watch, 5059, new[] { run(7, 1, Browser) }) + " " + gone(watch, 5060, new[] { run(7, 1, Browser) }));
+        watch = new AppWatch(Launcher, family = new HashSet<string>(StringComparer.OrdinalIgnoreCase), now, x => x == Browser);
+        gone(watch, 0, new[] { run(9, 8, Elsewhere), run(8, 5, Elsewhere), run(5, 1, Launcher), run(10, 5, Browser), run(11, 5, Shell), run(12, 5, null) });
+        Check("so do programs it started, in any order, but not a browser or a part of Windows", Elsewhere + " " + Launcher, string.Join(" ", family.OrderByDescending(f => f)));
+        Check("they still count once the launcher is gone", false, gone(watch, 900, new[] { run(9, 8, Elsewhere) }));
+        watch = new AppWatch(Launcher, family, now, x => x == Browser);
+        Check("and after a restart of Shushit", "False False", gone(watch, 0, new[] { run(20, 1, Elsewhere) }) + " " + gone(watch, 900, new[] { run(20, 1, Elsewhere) }));
+        gone(watch, 1000, new Running[0]);
+        Check("a number Windows gives out again means nothing", true, gone(watch, 1100, new[] { run(30, 20, @"C:\Other\x.exe") }));
+        watch = new AppWatch(Launcher, new HashSet<string>(StringComparer.OrdinalIgnoreCase), now, x => false);
+        Running updater = run(40, 1, @"C:\Games\Ball\updater.exe");
+        Check("an updater that was there first doesn't count as the app", "False False True", watch.IsRunning(new[] { updater }) + " " + gone(watch, 10, new[] { updater, run(41, 1, Launcher) }) + " " + gone(watch, 80, new[] { updater }));
+        string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        Check("a folder that many programs share isn't followed", "    ", string.Join(" ", new[] { programs + @"\x.exe", desk + @"\x.exe", @"D:\x.exe", Shell, "Test.Game_0000000000000" }.Select(AppWatch.FolderOf)));
+        Check("a program's own folder is", programs + @"\Ball\", AppWatch.FolderOf(programs + @"\Ball\x.exe"));
+        Check("this program is among what's running", true, RunningPrograms.Now().Any(r => r.Id == Process.GetCurrentProcess().Id && r.What.EndsWith("ScannerTests.exe", StringComparison.OrdinalIgnoreCase)));
+
+        string key = @"Software\Shushit-test-" + Guid.NewGuid().ToString("N");
+        var back = new ComeBack(key);
+        back.Clear();
+        back.Set(ComeBack.Command(@"C:\A b\Shushit.exe", null));
+        Check("Windows starts it once after a restart", "\"C:\\A b\\Shushit.exe\" --watch", back.Current);
+        back.Clear();
+        Check("and only while Shush mode is on", null, back.Current);
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key);
+    }
     static void Websites()
     {
         DateTime now = DateTime.Now;

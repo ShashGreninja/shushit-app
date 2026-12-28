@@ -94,7 +94,7 @@ namespace Shushit
 #if !STORE
             // Started by Windows, only to watch
             quiet = args.Contains(Startup.Quiet);
-            if (quiet && !Settings.Load(path).Watch) return;
+            if (quiet && !Settings.Load(path).Watch && !Shush.IsOnAt(Shush.PathFor(path))) return;
             if (!separate) new Startup().Keep(Assembly.GetExecutingAssembly().Location);
 #endif
             // While it watches, its window may be hidden. Opening Shushit again brings that window back.
@@ -200,6 +200,9 @@ namespace Shushit
 #endif
             else if (current == PageName.Settings) ShowSettings();
             else ShowApps();
+#if !STORE
+            ShushWithoutResults();
+#endif
             // Starts once the old page is mostly gone, so their text never overlaps
             Animate(scroller, UIElement.OpacityProperty, 0, 1, 180, null, 60);
             if (moving) Animate(page.RenderTransform, TranslateTransform.YProperty, 14, 0, 260, null, 60);
@@ -327,6 +330,9 @@ namespace Shushit
         ScanResult Read(bool closeWindowsSettings)
         {
             List<PermissionReport> reports = SettingsReader.ReadAll(closeWindowsSettings, p => window.Dispatcher.BeginInvoke(new Action(() => Reach(Array.IndexOf(Permissions, p) + 1))));
+#if !STORE
+            KeepOwnSwitches(reports);
+#endif
             window.Dispatcher.BeginInvoke(new Action(() => Reach(LookingUp)));
             List<AppRow> rows = AppTable.Build(reports, OlderRecords.Read(), ProgramInfo.NameOf);
             var icons = new Dictionary<AppRow, BitmapSource>();

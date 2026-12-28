@@ -17,11 +17,11 @@ $null = New-Item -ItemType Directory -Force $out
 $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions.dll', 'System.dll' |
     ForEach-Object { "/r:$(Join-Path $fw $_)" }
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
-$edition = if ($Store) { '/define:STORE' } else { "$src\Switching.cs", "$src\Access.cs", "$src\Sites.cs", "$src\Websites.cs", "$src\Startup.cs", "$src\Starts.cs", "$src\Away.cs", "$src\ShushMode.cs" }
+$edition = if ($Store) { '/define:STORE' } else { "$src\Switching.cs", "$src\Access.cs", "$src\Sites.cs", "$src\Websites.cs", "$src\Startup.cs", "$src\Starts.cs", "$src\Away.cs", "$src\Shush.cs", "$src\ShushMode.cs" }
 $logic = "$src\Report.cs", "$src\Problems.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "$src\Live.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
 $cli = "$PSScriptRoot\src\Cli\Cli.cs"
 
-& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$src\Access.cs" "$src\Sites.cs" "$src\Startup.cs" "$src\Starts.cs" "$PSScriptRoot\tests\scanner\ScannerTests.cs"
+& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$src\Access.cs" "$src\Sites.cs" "$src\Startup.cs" "$src\Starts.cs" "$src\Shush.cs" "$PSScriptRoot\tests\scanner\ScannerTests.cs"
 if ($LASTEXITCODE) { throw 'The tests did not compile' }
 & "$out\ScannerTests.exe"
 if ($LASTEXITCODE) { throw 'Tests failed' }

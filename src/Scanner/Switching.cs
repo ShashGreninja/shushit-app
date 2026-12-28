@@ -234,8 +234,8 @@ namespace Shushit
 
         void LookForReturns()
         {
-            // In the middle of an undo, the switch is meant to come back
-            if (scanning) return;
+            // In the middle of an undo, the switch is meant to come back. In Shush mode it can't be pressed.
+            if (scanning || shush != null || shushBusy) return;
             List<Change> back = Access.Returned(Log.Changes, settings, Access.Stored);
             told.RemoveWhere(k => !back.Any(c => Key(c.Switch) == k));
             if (SwitchOffAgain(back.Where(c => !c.Again && told.Contains(Key(c.Switch))).ToList())) return;
@@ -315,7 +315,7 @@ namespace Shushit
         void PutBack()
         {
             const string Done = "Everything is back as it was. You can uninstall Shushit now.";
-            if (!scan.IsEnabled) return;
+            if (!scan.IsEnabled || EndShushFirst(PutBack)) return;
             startup.TurnOff();
             if (Link.IsOn(Folder)) SetLink(false);
             settings.Watch = settings.KeepOff = false;

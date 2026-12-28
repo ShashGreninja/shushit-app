@@ -58,6 +58,10 @@ namespace Shushit
             await Shoot(folder, "1-home");
             await ShootOpen(folder, "19-home-charts", "MoreCharts");
 
+#if !STORE
+            await ShootShush(folder, "33-shush-on");
+#endif
+
             GoTo(PageName.Apps);
             await Shoot(folder, "2-apps");
 
@@ -178,6 +182,7 @@ namespace Shushit
             GoTo(PageName.Home);
             await Shoot(folder, "6-light");
 #if !STORE
+            await ShootShush(folder, "34-light-shush-on");
             GoTo(PageName.Access);
             await Shoot(folder, "12-light-access");
             GoTo(PageName.Settings);
@@ -188,6 +193,7 @@ namespace Shushit
             await Shoot(folder, "18-narrowest");
             GoTo(PageName.Home);
             await ShootOpen(folder, "25-narrowest-home", "MoreCharts");
+            await ShootShush(folder, "35-narrowest-shush-on");
             GoTo(PageName.Settings);
             await Shoot(folder, "26-narrowest-settings");
             GoTo(PageName.Access);
@@ -205,6 +211,22 @@ namespace Shushit
             await Shoot(folder, "28-not-scanned");
 #endif
         }
+
+#if !STORE
+        /// <summary>The home page as it is in Shush mode. No switch is touched.</summary>
+        async Task ShootShush(string folder, string name)
+        {
+            readShush = p => "Deny";
+            shush = new Shush(settingsPath) { Started = DateTime.UtcNow };
+            foreach (Permission p in Shush.Covered) shush.Switches.Add(new ShushSwitch { Permission = p, Everyone = true, Desktop = true, State = ShushState.Off });
+            ShushChanged();
+            await Shoot(folder, name);
+            foreach (ShushSwitch s in shush.Switches) s.State = ShushState.Back;
+            ShushChanged();
+            shush = null;
+            ShushChanged();
+        }
+#endif
 
         /// <summary>The same page with some of its folds open, and closed again afterwards.</summary>
         async Task ShootOpen(string folder, string name, params string[] folds)

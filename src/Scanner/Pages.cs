@@ -147,7 +147,7 @@ namespace Shushit
             List<LastUse> uses = Insights.Uses(result.Rows, cutoff, now);
 
             Grid board = Split("*", "Auto,10,112,10,*");
-            board.RowDefinitions[0].MinHeight = 176;
+            board.RowDefinitions[0].MinHeight = 190;
 #if STORE
             Put(board, FindingCard(used, flagged), 0, 0);
 #else
@@ -185,6 +185,7 @@ namespace Shushit
         }
 
         void FitOverview() { if (overview != null) overview.Height = Math.Max(580, Math.Floor(scroller.ActualHeight)) - beside; }
+
         Button PermissionTotal(Permission p, DateTime cutoff, List<AppRow> flagged)
         {
             int count = result.Rows.Count(r => UsedSince(r, p, cutoff)), odd = flagged.Count(r => settings.IsWorthALook(r, p, cutoff));
@@ -870,7 +871,7 @@ namespace Shushit
 #if STORE
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
 #else
-            Fact(privacy, "Changes", "Only the app switches you tell it to, in Windows Settings.");
+            Fact(privacy, "Changes", "Only the switches you tell it to, in Windows Settings. While Shush mode is on, Shushit also opens after a restart.");
 #endif
             string kept = "Your choices, in " + Settings.RealPath(settingsPath) + ". ";
 #if STORE

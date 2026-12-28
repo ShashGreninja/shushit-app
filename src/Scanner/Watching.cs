@@ -25,6 +25,9 @@ namespace Shushit
         /// <summary>Starts or stops watching to match the setting.</summary>
         void ApplyWatching()
         {
+#if !STORE
+            ResumeShush();
+#endif
             if (history == null) history = new LiveHistory(LiveHistory.PathFor(settingsPath));
             if (settings.Watch == (monitor != null)) return;
             if (!settings.Watch) { StopWatching(); return; }
@@ -34,7 +37,7 @@ namespace Shushit
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open Shushit", null, delegate { Reveal(); });
             menu.Items.Add("Stop watching", null, delegate { settings.Watch = false; Save(); ApplyWatching(); Reveal(); if (current == PageName.Settings) Show(); });
-            menu.Items.Add("Quit", null, delegate { quitting = true; window.Close(); Application.Current.Shutdown(); });
+            menu.Items.Add("Quit", null, delegate { Quit(); });
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) Reveal(); };
             tray.BalloonTipClicked += delegate { Reveal(); if (onNotice != null) onNotice(); };
@@ -49,6 +52,16 @@ namespace Shushit
 #if !STORE
             WatchChanges();
 #endif
+        }
+
+        void Quit()
+        {
+#if !STORE
+            if (EndShushFirst(Quit)) return;
+#endif
+            quitting = true;
+            window.Close();
+            Application.Current.Shutdown();
         }
 
         void SetWatch(bool on)
@@ -128,6 +141,9 @@ namespace Shushit
         /// <summary>While it's watching, the X puts the window away instead of ending the app.</summary>
         void Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+#if !STORE
+            if (StayForShush(e)) return;
+#endif
             if (monitor == null || quitting) return;
             e.Cancel = true;
             window.Hide();

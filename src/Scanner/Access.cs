@@ -228,7 +228,7 @@ namespace Shushit
         }
 
         /// <summary>True once the switch shows what was asked for.</summary>
-        static bool Set(HiddenSettings settings, string id, bool on)
+        internal static bool Set(HiddenSettings settings, string id, bool on)
         {
             ToggleState wanted = on ? ToggleState.On : ToggleState.Off;
             try
@@ -250,6 +250,24 @@ namespace Shushit
             catch (InvalidOperationException) { }
             catch (COMException) { }
             return false;
+        }
+
+        /// <summary>What a switch on the page being shown says. Nothing when it isn't there.</summary>
+        internal static bool? IsOn(HiddenSettings settings, string id)
+        {
+            for (int i = 0; i < Attempts; i++)
+            {
+                try
+                {
+                    TogglePattern toggle = Find(settings, id);
+                    if (toggle != null) return toggle.Current.ToggleState == ToggleState.On;
+                }
+                catch (ElementNotAvailableException) { }
+                catch (InvalidOperationException) { }
+                catch (COMException) { }
+                Thread.Sleep(200);
+            }
+            return null;
         }
 
         static TogglePattern Find(HiddenSettings settings, string id)
