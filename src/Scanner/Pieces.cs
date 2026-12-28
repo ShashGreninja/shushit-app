@@ -25,8 +25,8 @@ namespace Shushit
         TextBlock stepText;
         readonly TextBlock[] stepMarks = new TextBlock[Permissions.Length], stepNames = new TextBlock[Permissions.Length];
 
-        /// <summary>What a page shows in place of results: the scan in progress, or why there are none.</summary>
-        bool NothingToShow()
+        /// <summary>What a page shows in place of results: the scan in progress, or why there are none. "above" is what the page already has over it.</summary>
+        bool NothingToShow(double above = 0)
         {
             if (result != null && !scanning) return false;
             var words = new StackPanel { Width = 417, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -52,7 +52,7 @@ namespace Shushit
                 }
                 words.Children.Add(buttons);
             }
-            Fill(Card(null, null, words));
+            Fill(Card(null, null, words), above);
             return true;
         }
 

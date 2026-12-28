@@ -27,7 +27,7 @@ namespace Shushit
         #if STORE
         enum PageName { Overview, Apps, Rules, Settings }
 #else
-        enum PageName { Overview, Apps, Websites, Access, Rules, Settings }
+        enum PageName { Overview, Apps, Websites, Access, Settings }
 #endif
         /// <summary>True on a page that doesn't need a scan. It isn't replaced while one runs, or after it.</summary>
         bool Alone
@@ -35,9 +35,10 @@ namespace Shushit
             get
             {
 #if !STORE
-                if (current == PageName.Websites) return true;
-#endif
+                return current == PageName.Websites || current == PageName.Access && tuning || current == PageName.Settings;
+#else
                 return current == PageName.Rules || current == PageName.Settings;
+#endif
             }
         }
         /// <summary>What a scan is part of, when it follows a change, and which switch it has got to.</summary>
@@ -165,7 +166,8 @@ namespace Shushit
             onlyFlagged = goingToFlagged;
             only = goingTo;
             goingTo = null;
-            goingToFlagged = picking = false;
+            tuning = goingToTune;
+            goingToFlagged = goingToTune = picking = false;
             CloseDetails();
             Show(true);
         }
@@ -186,9 +188,11 @@ namespace Shushit
             if (current == PageName.Overview) ShowOverview();
 #if !STORE
             else if (current == PageName.Websites) ShowWebsites();
+            else if (current == PageName.Access && tuning) ShowRules();
             else if (current == PageName.Access) ShowAccess();
-#endif
+#else
             else if (current == PageName.Rules) ShowRules();
+#endif
             else if (current == PageName.Settings) ShowSettings();
             else ShowApps();
             // Starts once the old page is mostly gone, so their text never overlaps

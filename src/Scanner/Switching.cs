@@ -18,6 +18,7 @@ namespace Shushit
         ChangeLog log;
         /// <summary>What the last change did, in a sentence.</summary>
         string outcome;
+        Button fineTune;
         readonly Dictionary<string, bool> ticks = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
         ChangeLog Log { get { return log ?? (log = new ChangeLog(ChangeLog.PathFor(settingsPath))); } }
@@ -52,83 +53,65 @@ namespace Shushit
         void ShowAccess()
         {
             Header("Access", false);
-            if (NothingToShow()) return;
+            Action showPreset;
+            page.Children.Add(PresetBar("AccessPreset", fineTune = Action("Fine-tune rules", GoToRules, "FineTune"), p => { settings.Use(p); Save(); ticks.Clear(); outcome = null; Redraw(); }, out showPreset));
+            if (NothingToShow(46)) return;
             List<Suggestion> all = Suggestions();
-            Grid board = Split("*,10,320", "Auto");
-            page.Children.Add(board);
-            var left = new StackPanel();
-            var right = new StackPanel();
-            Put(board, left, 0, 0);
-            Put(board, right, 2, 0);
 
-            Button go = null;
-            TextBlock count = null;
+            Button go = Action("", () => SwitchOff(all.Where(s => s.Ticked).ToList()), "SwitchOff");
             Action refresh = () =>
             {
                 List<AppSwitch> chosen = all.Where(s => s.Ticked).Select(s => s.Switch).ToList();
                 go.Content = chosen.Count == 0 ? "Nothing ticked" : "Switch off " + Things(chosen).Split(' ')[0];
                 go.IsEnabled = chosen.Count > 0;
-                count.Text = all.Count == 0 ? "" : chosen.Count + " of " + all.Count + " ticked";
             };
-
-            var list = new StackPanel();
-            foreach (Suggestion s in all) list.Children.Add(SuggestionLine(s, refresh));
-            if (all.Count == 0)
-            {
-                TextBlock none = Text("Nothing to switch off. Every Store app's access fits your rules.", M, "Quiet");
-                Id(none, "NoSuggestions");
-                list.Children.Add(none);
-            }
-            count = Text("", S, "Quiet");
-            Id(count, "TickedCount");
-            left.Children.Add(Card("On, but not expected by your rules", count, list));
-            if (Log.Changes.Count > 0)
-            {
-                Border done = ChangesCard();
-                done.Margin = new Thickness(0, 10, 0, 0);
-                left.Children.Add(done);
-            }
-
-            Border starts = StartsCard();
-            starts.Margin = new Thickness(0, 10, 0, 0);
-            left.Children.Add(starts);
-
-            go = Action("", () => SwitchOff(all.Where(s => s.Ticked).ToList()), "SwitchOff");
-            right.Children.Add(FixCard(all, go));
             refresh();
+            page.Children.Add(FixCard(all, go));
+            if (all.Count > 0)
+            {
+                var list = new StackPanel();
+                foreach (Suggestion s in all) list.Children.Add(SuggestionLine(s, refresh));
+                // The card above says what these are, unless it's telling what the last change did
+                page.Children.Add(Below(Card(outcome == null ? null : "On, but not expected by your rules", null, list)));
+            }
 
-            var presets = new StackPanel();
-            Border careful = InBox(Choices("AccessPreset", new[] { Preset.Relaxed, Preset.Balanced, Preset.Strict }, p => p.ToString(), p => p.ToString(), settings.Preset, p => { settings.Use(p); Save(); ticks.Clear(); outcome = null; Redraw(); }));
-            careful.HorizontalAlignment = HorizontalAlignment.Left;
-            presets.Children.Add(careful);
-            TextBlock about = Text(PresetNotes[settings.Preset], S, "Quiet");
-            about.Margin = new Thickness(0, 12, 0, 0);
-            presets.Children.Add(about);
-            Border choose = Card("How careful?", null, presets);
-            choose.Margin = new Thickness(0, 10, 0, 0);
-            right.Children.Add(choose);
+            DateTime now = DateTime.Now;
+            List<Change> undo = Access.CanUndo(Log.Changes, result.Reports), recent = Log.Changes.OrderByDescending(x => x.When).ToList();
+            StackPanel off = ChangeLines(recent.Where(c => c.State != ChangeState.Undone), undo, now), undone = ChangeLines(recent.Where(c => c.State == ChangeState.Undone), undo, now);
+            if (off.Children.Count > 0) page.Children.Add(Below(Card("Switched off by Shushit", undo.Count == 0 ? null : Action("Undo all", () => TurnOn(undo), "UndoAll"), off)));
+            if (undone.Children.Count > 0) page.Children.Add(Fold("UndoneChanges", "Turned back on", Things(recent.Where(c => c.State == ChangeState.Undone).Select(c => c.Switch)), undone));
 
+            page.Children.Add(StartsFold());
+            page.Children.Add(LimitsFold());
+        }
+
+        static Border Below(Border card) { card.Margin = new Thickness(0, 10, 0, 0); return card; }
+
+        Expander LimitsFold()
+        {
             int desktop = result.Rows.Count(r => r.IsDesktop && r.Uses.Values.Any(u => u.On == true));
             var limits = new StackPanel();
-            limits.Children.Add(Text((desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one. Windows gives them one shared switch. Shushit can tell you when one starts using your mic or camera.", S, "Quiet"));
-            TextBlock rough = Text("Apps may still get your rough location after you switch it off.", S, "Quiet");
-            rough.Margin = new Thickness(0, 8, 0, 0);
+            limits.Children.Add(Text("Windows gives all desktop apps one shared switch for each permission. Shushit can tell you when one starts using your mic or camera.", M, "Quiet"));
+            TextBlock rough = Text("Apps may still get your rough location after you switch it off.", M, "Quiet");
+            rough.Margin = new Thickness(0, 6, 0, 0);
             limits.Children.Add(rough);
             if (!settings.Watch)
             {
                 Button watch = Action("Turn on watching", () => { settings.Watch = true; Save(); ApplyWatching(); Redraw(); }, "AccessWatch");
                 watch.HorizontalAlignment = HorizontalAlignment.Left;
-                watch.Margin = new Thickness(0, 12, 0, 0);
+                watch.Margin = new Thickness(0, 14, 0, 0);
                 limits.Children.Add(watch);
             }
-            Border other = Card("Limits in Windows", null, limits);
-            other.Margin = new Thickness(0, 10, 0, 0);
-            right.Children.Add(other);
+            return Fold("Limits", "Limits in Windows", (desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one", limits);
         }
+        /// <summary>Wide enough for the longest button, so both lists on the page line up.</summary>
+        const string ButtonColumn = "124";
+
+        static T AtEnd<T>(T element) where T : FrameworkElement { element.HorizontalAlignment = HorizontalAlignment.Right; return Middle(element); }
 
         FrameworkElement SuggestionLine(Suggestion s, Action refresh)
         {
-            Grid row = Split("36,*,116,Auto", "56");
+            Grid row = Split("36,*,116," + ButtonColumn, "56");
             var tick = new ToggleButton { Style = (Style)window.FindResource("Check"), IsChecked = s.Ticked, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
             AutomationProperties.SetName(tick, "Switch off " + Name(s.Switch.Permission) + " for " + s.App.Name + ". " + s.Reason);
             Id(tick, "Tick" + s.Switch.Page + s.App.Name);
@@ -142,7 +125,7 @@ namespace Shushit
             Put(row, Middle(SwitchName(s.Switch)), 2, 0);
             Button keep = Action("Keep on", () => { MarkFine(s.App, new[] { s.Switch.Permission }); }, "Keep" + s.Switch.Page + s.App.Name);
             AutomationProperties.SetName(keep, "Keep " + Name(s.Switch.Permission) + " on for " + s.App.Name);
-            Put(row, Middle(keep), 3, 0);
+            Put(row, AtEnd(keep), 3, 0);
             return row;
         }
 
@@ -154,29 +137,39 @@ namespace Shushit
             return both;
         }
 
+        /// <summary>The page's one main action. Purple only while there is something to do.</summary>
         Border FixCard(List<Suggestion> all, Button go)
         {
-            var body = new StackPanel();
+            bool any = all.Count > 0;
             int apps = all.Select(s => s.App).Distinct().Count();
-            string sentence = outcome ?? (all.Count == 0 ? "All tidy." : apps + (apps == 1 ? " app has" : " apps have") + " access your rules don't expect.");
-            var words = new TextBlock { Text = sentence, FontSize = L, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, LineHeight = 27 };
-            Id(words, "AccessSummary");
-            body.Children.Add(words);
-            if (all.Count > 0)
+            var body = new DockPanel();
+            if (any)
             {
-                body.Children.Add(new TextBlock { Text = "You can undo it at any time.", FontSize = M, Foreground = Paint("#D9FFFFFF"), Margin = new Thickness(0, 6, 0, 0) });
                 go.Style = (Style)window.FindResource("OnPrimary");
-                go.HorizontalAlignment = HorizontalAlignment.Left;
-                go.Margin = new Thickness(0, 18, 0, 0);
-                body.Children.Add(go);
+                go.Margin = new Thickness(24, 0, 0, 0);
+                Side(body, Middle(go), Dock.Right);
             }
-            var card = new Border { Style = (Style)window.FindResource("CardBox"), BorderThickness = new Thickness(0), Child = body };
+            TextBlock words = Text(outcome ?? (any ? apps + (apps == 1 ? " app has" : " apps have") + " access your rules don't expect." : "Nothing to switch off."), L, "Ink"),
+                under = Text(!any ? "Every Store app's access fits your rules." : "You can undo it at any time." + (all.Any(s => s.Switch.Permission == Permission.Location) ? " Apps may still get a rough location." : ""), M, "Quiet");
+            words.LineHeight = 27;
+            under.Margin = new Thickness(0, 4, 0, 0);
+            Id(words, "AccessSummary");
+            if (!any) Id(under, "NoSuggestions");
+            var both = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            both.Children.Add(words);
+            both.Children.Add(under);
+            body.Children.Add(both);
+            Border card = Card(null, null, body);
+            if (!any) return card;
+            words.Foreground = Brushes.White;
+            under.Foreground = Paint("#D9FFFFFF");
+            card.BorderThickness = new Thickness(0);
             card.SetResourceReference(Border.BackgroundProperty, "Primary");
             return card;
         }
 
         /// <summary>What starts with Windows, the ones that used something first.</summary>
-        Border StartsCard()
+        Expander StartsFold()
         {
             var list = new StackPanel();
             var apps = readStarts().Select(a => new { App = a, Row = result.Rows.FirstOrDefault(r => string.Equals(r.Id, a.Id, StringComparison.OrdinalIgnoreCase)) })
@@ -188,18 +181,20 @@ namespace Shushit
                 list.Children.Add(line);
             }
             if (apps.Count == 0) list.Children.Add(Text("Nothing Shushit can see.", M, "Quiet"));
-            return Card("Starts with Windows", Action("Change in Windows", () => Open("ms-settings:startupapps"), "StartupApps"), list);
+            Button change = Action("Change in Windows", () => Open("ms-settings:startupapps"), "StartupApps");
+            change.HorizontalAlignment = HorizontalAlignment.Left;
+            change.Margin = new Thickness(0, 10, 0, 0);
+            list.Children.Add(change);
+            return Fold("Starts", "Starts with Windows", apps.Count == 0 ? null : Wording.Count(apps.Count, "app", "apps"), list);
         }
 
-        Border ChangesCard()
+        StackPanel ChangeLines(IEnumerable<Change> changes, List<Change> undo, DateTime now)
         {
-            List<Change> undo = Access.CanUndo(Log.Changes, result.Reports);
             var list = new StackPanel();
-            DateTime now = DateTime.Now;
-            foreach (Change c in Log.Changes.OrderBy(x => x.State == ChangeState.Undone).ThenByDescending(x => x.When).Take(40))
+            foreach (Change c in changes.Take(40))
             {
                 Change change = c;
-                Grid row = Split("*,116,Auto", "56");
+                Grid row = Split("*,116," + ButtonColumn, "56");
                 string when = Wording.When(new Use { Last = c.When }, now, CultureInfo.CurrentCulture);
                 DockPanel name = IconAndName(Icon(c.Switch.Id, c.Switch.Name, 32), c.Switch.Name, when + ". " + c.Reason);
                 name.ToolTip = c.Reason;
@@ -209,14 +204,13 @@ namespace Shushit
                 {
                     Button back = Action("Turn back on", () => TurnOn(new[] { change }), "Undo" + c.Switch.Page + c.Switch.Name);
                     AutomationProperties.SetName(back, "Turn " + Name(c.Switch.Permission) + " back on for " + c.Switch.Name);
-                    Put(row, Middle(back), 2, 0);
+                    Put(row, AtEnd(back), 2, 0);
                 }
-                else Put(row, Middle(Text(c.State == ChangeState.Undone ? "Undone" : c.State == ChangeState.Pending ? "Not confirmed" : Access.IsOn(result.Reports, c.Switch) == null ? "App removed" : "Back on", S, "Quiet")), 2, 0);
+                else if (c.State != ChangeState.Undone) Put(row, AtEnd(Text(c.State == ChangeState.Pending ? "Not confirmed" : Access.IsOn(result.Reports, c.Switch) == null ? "App removed" : "Back on", S, "Quiet")), 2, 0);
                 list.Children.Add(row);
             }
-            return Card("Switched off by Shushit", undo.Count == 0 ? null : Action("Undo all", () => TurnOn(undo), "UndoAll"), list);
+            return list;
         }
-
         // ---------------------------------------------------------------- When it comes back
 
         System.Windows.Threading.DispatcherTimer changesTimer;

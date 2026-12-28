@@ -43,12 +43,17 @@ namespace Shushit
             { Category.Unknown, new[] { "Unrecognised apps", "Everything else" } } };
 
         bool onlyFlagged, goingToFlagged, picking;
+        /// <summary>True on the rules table that opens from Access. The Store version has a Rules page instead.</summary>
+        bool tuning, goingToTune;
+        Button back;
         Permission? only, goingTo;
         string openApp;
         ToggleButton openRow;
         TextBlock appsBadge;
         /// <summary>The one thing on a page that fills the window exactly, if there is one.</summary>
         FrameworkElement overview;
+        /// <summary>The room it leaves for whatever is above or below it.</summary>
+        double beside;
 
         // ---------------------------------------------------------------- Header
 
@@ -60,9 +65,16 @@ namespace Shushit
 #if !STORE
             NavItem(list, PageName.Websites, "\uE774", null);
             NavItem(list, PageName.Access, "\uE72E", null);
-#endif
+#else
             NavItem(list, PageName.Rules, "\uE9D5", null);
+#endif
             NavItem(list, PageName.Settings, "\uE713", null);
+            back = Get<Button>("Back");
+            AutomationProperties.SetName(back, "Back to Access");
+            back.ToolTip = "Back to Access";
+#if !STORE
+            back.Click += delegate { GoTo(PageName.Access); if (fineTune != null) fineTune.Focus(); };
+#endif
         }
 
         void NavItem(Panel list, PageName target, string glyph, FrameworkElement end)
@@ -75,6 +87,8 @@ namespace Shushit
             AutomationProperties.SetName(item, target.ToString());
             Id(item, "Nav" + target);
             item.Checked += delegate { Arrive(target); };
+            // Pressing Access again leaves its rules table
+            item.Click += delegate { if (tuning && current == target) Arrive(target); };
             nav[target] = item;
             list.Children.Add(item);
         }
@@ -116,6 +130,7 @@ namespace Shushit
         void Header(string title, bool byPeriod, bool withoutScan = false)
         {
             pageTitle.Text = title;
+            back.Visibility = tuning ? Visibility.Visible : Visibility.Collapsed;
             byPeriod = byPeriod && (withoutScan || !scanning && result != null);
             periods.Visibility = byPeriod ? Visibility.Visible : Visibility.Collapsed;
             if (byPeriod) periods.Child = Choices("Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; CloseDetails(); Show(); });
@@ -156,14 +171,14 @@ namespace Shushit
         }
 
         /// <summary>Makes one element as tall as the window allows, but never too small to read.</summary>
-        void Fill(FrameworkElement one)
+        void Fill(FrameworkElement one, double rest = 0)
         {
+            beside = rest;
             page.Children.Add(overview = one);
             FitOverview();
         }
 
-        void FitOverview() { if (overview != null) overview.Height = Math.Max(580, Math.Floor(scroller.ActualHeight)); }
-
+        void FitOverview() { if (overview != null) overview.Height = Math.Max(580, Math.Floor(scroller.ActualHeight)) - beside; }
         Button PermissionTotal(Permission p, DateTime cutoff, List<AppRow> flagged)
         {
             int count = result.Rows.Count(r => UsedSince(r, p, cutoff)), odd = flagged.Count(r => settings.IsWorthALook(r, p, cutoff));
@@ -521,7 +536,7 @@ namespace Shushit
 #if !STORE
             AddSwitches(actions, app, Permissions.Except(odd));
 #endif
-            actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
+            actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoToRules(); }, "SetRules"));
             if (odd.Length > 0) actions[0].Style = (Style)window.FindResource("PrimaryButton");
             var main = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (Button b in actions.Take(3)) main.Children.Add(b);
@@ -618,43 +633,51 @@ namespace Shushit
 
         const string RuleColumns = "*,104,104,104,104,36";
 
+        void GoToRules()
+        {
+#if STORE
+            GoTo(PageName.Rules);
+#else
+            goingToTune = true;
+            GoTo(PageName.Access);
+            back.Focus();
+#endif
+        }
+
+        /// <summary>How careful to be, in one line. "show" brings it up to date after a rule was changed.</summary>
+        DockPanel PresetBar(string id, FrameworkElement end, Action<Preset> choose, out Action show)
+        {
+            bool showing = false;
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            StackPanel choices = Choices(id, new[] { Preset.Relaxed, Preset.Balanced, Preset.Strict }, p => p.ToString(), p => p.ToString(), settings.Preset, p => { if (!showing) choose(p); });
+            Side(bar, InBox(choices), Dock.Left);
+            if (end is TextBlock) end.Margin = new Thickness(0, 0, 4, 0);
+            Side(bar, Middle(end), Dock.Right);
+            TextBlock about = Middle(Text(PresetNotes[settings.Preset], S, "Quiet"));
+            about.Margin = new Thickness(16, 0, 16, 0);
+            Trim(about);
+            Id(about, id + "Note");
+            bar.Children.Add(about);
+            show = () =>
+            {
+                showing = true;
+                foreach (RadioButton one in choices.Children) one.IsChecked = Equals(one.Content, settings.Preset.ToString());
+                about.Text = PresetNotes[settings.Preset];
+                showing = false;
+            };
+            return bar;
+        }
+
         void ShowRules()
         {
             Header("Rules", false);
-            var options = new Dictionary<Preset, RadioButton>();
             var toggles = new List<Action>();
             Action refresh = null;
             bool refreshing = false;
-            Grid board = Split("320,10,*", "Auto");
-            page.Children.Add(board);
-
-            var presets = new StackPanel();
-            foreach (Preset p in new[] { Preset.Relaxed, Preset.Balanced, Preset.Strict })
-            {
-                Preset choice = p;
-                var words = new StackPanel();
-                words.Children.Add(Text(p.ToString(), M, "Ink"));
-                TextBlock about = Text(PresetNotes[p], S, "Quiet");
-                about.Margin = new Thickness(0, 3, 0, 0);
-                words.Children.Add(about);
-                var option = new RadioButton { Style = (Style)window.FindResource("Option"), Content = words };
-                AutomationProperties.SetName(option, p + ". " + PresetNotes[p]);
-                Id(option, "Preset" + p);
-                option.Checked += delegate { if (refreshing) return; settings.Use(choice); Save(); refresh(); };
-                options[p] = option;
-                presets.Children.Add(option);
-            }
 #if STORE
-            TextBlock limit = Text("Rules decide what gets flagged. They don't block anything.", S, "Quiet");
-#else
-            TextBlock limit = Text("Rules decide what gets flagged, and what the Access page offers to switch off.", S, "Quiet");
+            Action showPreset;
+            page.Children.Add(PresetBar("Preset", Text("Rules decide what gets flagged. They don't block anything.", S, "Quiet"), p => { settings.Use(p); Save(); refresh(); }, out showPreset));
 #endif
-            limit.Margin = new Thickness(0, 6, 0, 0);
-            presets.Children.Add(limit);
-            Border left = Card("Preset", null, presets);
-            left.VerticalAlignment = VerticalAlignment.Top;
-            Put(board, left, 0, 0);
-
             var kinds = new StackPanel();
             kinds.Children.Add(TableHead(RuleColumns, "Expected to use"));
             foreach (Category c in Enum.GetValues(typeof(Category)))
@@ -679,15 +702,15 @@ namespace Shushit
             Id(mix, "PresetState");
             Border all = Card("Kinds of app", mix, kinds);
             all.Margin = new Thickness(0, 10, 0, 0);
-            var right = new StackPanel();
-            right.Children.Add(YourApps());
-            right.Children.Add(all);
-            Put(board, right, 2, 0);
+            page.Children.Add(YourApps());
+            page.Children.Add(all);
 
             refresh = () =>
             {
                 refreshing = true;
-                foreach (var option in options) option.Value.IsChecked = settings.Preset == option.Key;
+#if STORE
+                showPreset();
+#endif
                 foreach (Action t in toggles) t();
                 mix.Text = settings.Preset == Preset.Custom ? "Custom. Anything not ticked gets flagged." : "Anything not ticked gets flagged.";
                 refreshing = false;

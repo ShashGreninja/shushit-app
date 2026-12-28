@@ -225,34 +225,6 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="Option" TargetType="RadioButton">
-      <Setter Property="GroupName" Value="Preset"/>
-      <Setter Property="Margin" Value="0,0,0,8"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusBox}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Box" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="10" Padding="14,12">
-              <DockPanel>
-                <Grid DockPanel.Dock="Right" Width="20" Height="20" VerticalAlignment="Top" Margin="12,0,0,0">
-                  <Ellipse Stroke="{DynamicResource Mark}" StrokeThickness="1.5"/>
-                  <Ellipse x:Name="On" Stroke="{DynamicResource Violet}" StrokeThickness="5.5" Visibility="Hidden"/>
-                </Grid>
-                <ContentPresenter/>
-              </DockPanel>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Mark}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="On" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Violet}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- One rule: ticked means expected -->
     <Style x:Key="Check" TargetType="ToggleButton">
       <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -408,6 +380,9 @@
     </Border>
 
     <DockPanel Grid.Row="1" Margin="12,12,12,12" Height="36">
+      <Button x:Name="Back" DockPanel.Dock="Left" Style="{StaticResource Round}" Margin="0,0,8,0" Visibility="Collapsed" AutomationProperties.AutomationId="Back">
+        <TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;"/>
+      </Button>
       <TextBlock x:Name="PageTitle" DockPanel.Dock="Left" FontSize="20" Margin="4,0,0,0" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1"/>
       <Button x:Name="Scan" DockPanel.Dock="Right">Scan this PC</Button>
       <Border x:Name="Periods" DockPanel.Dock="Right" Style="{StaticResource SegBox}" Margin="0,0,10,0"/>
