@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace Shushit
 {
@@ -123,6 +124,35 @@ namespace Shushit
             }
             inside.Children.Add(body);
             return new Border { Style = (Style)window.FindResource("CardBox"), Child = inside };
+        }
+
+        readonly HashSet<string> opened = new HashSet<string>();
+
+        /// <summary>Something most people don't need, behind its title. "hint" says what is in there while it is closed. It stays open until it is closed, even when the page is drawn again.</summary>
+        Expander Fold(string id, string title, string hint, FrameworkElement body)
+        {
+            var top = new DockPanel();
+            if (hint != null)
+            {
+                TextBlock end = Middle(Text(hint, S, "Quiet"));
+                Trim(end);
+                Side(top, end, Dock.Right);
+            }
+            TextBlock name = Middle(Text(title, M, "Ink"));
+            AutomationProperties.SetHeadingLevel(name, AutomationHeadingLevel.Level2);
+            top.Children.Add(name);
+            var fold = new Expander { Style = (Style)window.FindResource("Fold"), Header = top, Content = body, IsExpanded = opened.Contains(id), Margin = new Thickness(0, 10, 0, 0) };
+            AutomationProperties.SetName(fold, hint == null ? title : title + ", " + hint);
+            Id(fold, id);
+            fold.Expanded += delegate
+            {
+                opened.Add(id);
+                Animate(body, UIElement.OpacityProperty, 0, 1, 200);
+                // Most of these are at the bottom of a page, where opening one would otherwise show nothing
+                window.Dispatcher.BeginInvoke(new Action(fold.BringIntoView), DispatcherPriority.Loaded);
+            };
+            fold.Collapsed += delegate { opened.Remove(id); };
+            return fold;
         }
 
         static Grid TableHead(string columns, string first)
