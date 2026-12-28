@@ -881,6 +881,7 @@ namespace Shushit
             page.Children.Add(Fold("Reset", "Problems, reset and uninstall", problems.Count == 0 ? null : Wording.Count(problems.Count, "problem", "problems"), reset));
 #endif
         }
+
         /// <summary>One button that asks "are you sure?" where it stands.</summary>
         FrameworkElement Sure(string id, string text, string yes, Action action)
         {

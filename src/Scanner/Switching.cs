@@ -104,6 +104,7 @@ namespace Shushit
             }
             return Fold("Limits", "Limits in Windows", (desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one", limits);
         }
+
         /// <summary>Wide enough for the longest button, so both lists on the page line up.</summary>
         const string ButtonColumn = "124";
 
@@ -211,6 +212,7 @@ namespace Shushit
             }
             return list;
         }
+
         // ---------------------------------------------------------------- When it comes back
 
         System.Windows.Threading.DispatcherTimer changesTimer;
