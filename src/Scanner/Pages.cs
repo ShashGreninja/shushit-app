@@ -527,7 +527,8 @@ namespace Shushit
             if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
             Detail(body, "Made by", d.MadeBy);
 
-            // What helps most comes first. Three are enough to choose from, and the rest waits behind "More".
+            // What helps most comes first. Only switching something off is ever purple, so nobody is nudged into waving a flag through.
+            // Three are enough to choose from, and the rest waits behind "More".
             var actions = new List<Button>();
 #if !STORE
             AddSwitches(actions, app, odd);
@@ -537,7 +538,7 @@ namespace Shushit
             AddSwitches(actions, app, Permissions.Except(odd));
 #endif
             actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoToRules(); }, "SetRules"));
-            if (odd.Length > 0) actions[0].Style = (Style)window.FindResource("PrimaryButton");
+            if (odd.Length > 0 && AutomationProperties.GetAutomationId(actions[0]).StartsWith("SwitchOff", StringComparison.Ordinal)) actions[0].Style = (Style)window.FindResource("PrimaryButton");
             var main = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (Button b in actions.Take(3)) main.Children.Add(b);
             body.Children.Add(main);
