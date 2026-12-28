@@ -16,6 +16,12 @@ namespace Shushit
         public SetupException(string message) : base(message) { }
     }
 
+    /// <summary>What someone ticked in the installer.</summary>
+    public sealed class Choices
+    {
+        public bool RightClick, Desktop, Watch;
+    }
+
     /// <summary>
     /// Everything the installer puts on a PC, and how each of it is taken away again. All of it belongs to one user, so Windows
     /// never asks for an administrator. "--test (folder)" keeps every part away from a real installation.
@@ -25,10 +31,12 @@ namespace Shushit
         /// <summary>How far it is while nothing on the PC has changed yet, so that stopping is still fine.</summary>
         public const double Waiting = 0.2;
         const string App = "Shushit.exe", Remover = "Uninstall.exe";
+        /// <summary>What goes in the folder. The licences have to come with every copy.</summary>
+        public static readonly string[] Files = { App, "LICENSE.txt", "Outfit-OFL.txt", Remover };
         /// <summary>The only files the app keeps next to its settings. Anything else in that folder isn't ours to delete.</summary>
         static readonly string[] Data = { "settings.txt", "changes.txt", "changes.txt.new", "history.txt", "problems.txt", "shush.txt", "shush.txt.new", "browser.json", "ask.txt", "sites-*.txt" };
 
-        readonly string test, menu, data, entry;
+        readonly string test, menu, desktop, data, entry;
         readonly string[] verbs;
         public readonly string Folder;
 
@@ -38,6 +46,7 @@ namespace Shushit
             string mark = test == null ? "" : " test";
             Folder = test == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Shushit") : Path.Combine(test, "app");
             menu = Path.Combine(test ?? Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Shushit.lnk");
+            desktop = Path.Combine(test == null ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) : Path.Combine(test, "desktop"), "Shushit.lnk");
             data = test == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Shushit") : Path.Combine(test, "data");
             entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Shushit" + mark;
             verbs = new[] { @"Software\Classes\SystemFileAssociations\.exe\shell\Shushit" + mark, @"Software\Classes\lnkfile\shell\Shushit" + mark };
@@ -63,10 +72,13 @@ namespace Shushit
 
         public bool HasRightClick { get { using (RegistryKey key = Registry.CurrentUser.OpenSubKey(verbs[0])) return key != null; } }
 
+        /// <summary>Ours, and not one with the same name that opens something else, such as the Store version.</summary>
+        public bool HasDesktop { get { return File.Exists(desktop) && string.Equals(Shortcut.Target(desktop), Program, StringComparison.OrdinalIgnoreCase); } }
+
         // ---------------------------------------------------------------- Installing
 
         /// <summary>Nothing on the PC changes before the running copy has closed. "say" gets what is happening and how far it is.</summary>
-        public void Install(byte[] app, byte[] remover, bool rightClick, Action<string, double> say)
+        public void Install(Func<string, byte[]> packed, Choices choices, Action<string, double> say)
         {
             // An installer started by a 32-bit program would be told an older version by the usual question
             int build;
@@ -81,19 +93,27 @@ namespace Shushit
             try
             {
                 string asker = Path.Combine(aside, App);
-                File.WriteAllBytes(asker, app);
+                File.WriteAllBytes(asker, packed(App));
                 if (Leave(asker, null, say) != 0) throw new SetupException("Shush mode is still on. Turn it off in Shushit, then try again.");
             }
             finally { Forget(aside); }
 
             say("Copying files", 0.6);
             Directory.CreateDirectory(Folder);
-            Put(App, app);
-            Put(Remover, remover);
+            int size = 0;
+            foreach (string name in Files)
+            {
+                byte[] bytes = packed(name);
+                Put(name, bytes);
+                size += bytes.Length;
+            }
 
             say("Adding it to the Start menu", 0.9);
-            Shortcut.Make(menu, Program, "See and stop what your apps use");
-            SetRightClick(rightClick);
+            const string about = "See and stop what your apps use";
+            Shortcut.Make(menu, Program, about);
+            if (choices.Desktop) { if (!File.Exists(desktop)) Shortcut.Make(desktop, Program, about); }
+            else if (HasDesktop) File.Delete(desktop);
+            SetRightClick(choices.RightClick);
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(entry))
             {
                 string remove = "\"" + Path.Combine(Folder, Remover) + "\"" + (test == null ? "" : " --test \"" + test + "\"");
@@ -104,12 +124,13 @@ namespace Shushit
                 key.SetValue("InstallLocation", Folder);
                 key.SetValue("UninstallString", remove);
                 key.SetValue("QuietUninstallString", remove + " --silent");
-                key.SetValue("EstimatedSize", (app.Length + remover.Length) / 1024, RegistryValueKind.DWord);
+                key.SetValue("EstimatedSize", size / 1024, RegistryValueKind.DWord);
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
+            if (choices.Watch) Start("--begin-watching");
             // Back to its place by the clock. It closes by itself if it wasn't watching.
-            if (wasOpen) Start("--watch");
+            else if (wasOpen) Start("--watch");
             say("Done", 1);
         }
 
@@ -155,7 +176,7 @@ namespace Shushit
         /// <summary>Old versions that were still in use when they were replaced.</summary>
         void Sweep()
         {
-            foreach (string file in Directory.GetFiles(Folder, "*.exe.*.old").Concat(Directory.GetFiles(Folder, "*.exe.new"))) TryDelete(file);
+            foreach (string file in Files.SelectMany(name => Directory.GetFiles(Folder, name + ".*.old").Concat(Directory.GetFiles(Folder, name + ".new")))) TryDelete(file);
         }
 
         void SetRightClick(bool on)
@@ -189,7 +210,8 @@ namespace Shushit
             }
             say("Removing Shushit", 0.8);
             SetRightClick(false);
-            Remove(Program);
+            if (HasDesktop) File.Delete(desktop);
+            foreach (string name in Files.Where(name => name != Remover)) Remove(Path.Combine(Folder, name));
             Sweep();
             File.Delete(menu);
             if (forget && Directory.Exists(data))

@@ -39,13 +39,21 @@ try {
     '--- installing'
     $p = Start-Process $setup -ArgumentList '--test', "`"$d`"" -PassThru; $w = Get-Window $p.Id
     Check 'offers to install' (Wait-Title $w 'Install Shushit' 10)
+    Check 'nothing extra is ticked for you' (-not ('Watch', 'Desktop' | Where-Object { (Get-One $w $_).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'Off' }))
     Save-Picture $p '1-install'
+    Switch-Box $w 'Watch'; Switch-Box $w 'Desktop'
     Push $w 'Go'
     Check 'says it is installed' (Wait-Title $w 'Shushit is installed')
     Save-Picture $p '2-installed'
     Push $w 'Close'; $null = $p.WaitForExit(5000)
     Check 'ends with 0' ($p.ExitCode -eq 0)
-    Check 'the app and uninstaller are there, and nothing else' (((Get-ChildItem "$d\app").Name -join ' ') -eq 'Shushit.exe Uninstall.exe')
+    Check 'the app, uninstaller and licences are there, and nothing else' (((Get-ChildItem "$d\app").Name -join ' ') -eq 'LICENSE.txt Outfit-OFL.txt Shushit.exe Uninstall.exe')
+    Start-Sleep 2
+    Check 'watches, as asked' ((Get-Ours).Count -eq 1 -and (Select-String "$d\data\settings.txt" -Pattern '^watch=True' -Quiet))
+    Check 'without a window' ((Get-Ours)[0].MainWindowHandle -eq 0)
+    Check 'still explains itself when first opened' (Select-String "$d\data\settings.txt" -Pattern '^started=False' -Quiet)
+    Check 'the desktop shortcut opens the app' ((New-Object -ComObject WScript.Shell).CreateShortcut("$d\desktop\Shushit.lnk").TargetPath -eq $app)
+    Get-Ours | Stop-Process
     Check 'the shortcut opens the app' ((New-Object -ComObject WScript.Shell).CreateShortcut("$d\Shushit.lnk").TargetPath -eq $app)
     Check 'Windows lists it' ((Get-ItemProperty $entry).DisplayVersion -eq (Get-Item $app).VersionInfo.FileVersion.Substring(0, 5))
     Check 'both right-click entries are there' (@($verbs | Where-Object { (Get-ItemProperty -LiteralPath "$_\command").'(default)' -like "*$app*--shush*%1*" }).Count -eq 2)
@@ -60,6 +68,7 @@ try {
     Start-Sleep 1
     Check 'closed the app' ((Get-Ours).Count -eq 0)
     Check 'leaves the right-click menu as it was' (-not (Test-Path -LiteralPath $verbs[0]))
+    Check 'and the desktop shortcut' (Test-Path "$d\desktop\Shushit.lnk")
     Check 'keeps the settings' ((Get-Content "$d\data\settings.txt") -contains 'introduced=True')
 
     '--- updating while it watches'
@@ -79,7 +88,7 @@ try {
     Push $w 'Go'; $null = $p.WaitForExit(5000); Start-Sleep 5
     Check 'the app is closed' ((Get-Ours).Count -eq 0)
     Check 'its folder is gone' (-not (Test-Path "$d\app"))
-    Check 'the shortcut is gone' (-not (Test-Path "$d\Shushit.lnk"))
+    Check 'both shortcuts are gone' (-not (Test-Path "$d\Shushit.lnk") -and -not (Test-Path "$d\desktop\Shushit.lnk"))
     Check 'nothing is left in the registry' (-not (Test-Path $entry) -and -not (Test-Path -LiteralPath $verbs[0]) -and -not (Test-Path -LiteralPath $verbs[1]))
     Check 'its settings are gone, and only those' (((Get-ChildItem "$d\data").Name -join ' ') -eq 'something of mine.txt')
     Check 'nothing is left in Temp' (-not (Get-ChildItem $env:TEMP -Filter 'Shushit setup *' | Where-Object FullName -ne $d))

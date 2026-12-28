@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -8,6 +9,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -74,7 +76,8 @@ namespace Shushit
         {
             title.Text = heading;
             note.Text = text;
-            foot.Text = small;
+            foot.Inlines.Clear();
+            if (small != null) foot.Inlines.Add(small);
             foot.Visibility = small == null ? Visibility.Collapsed : Visibility.Visible;
             progress.Visibility = Visibility.Collapsed;
             options.Children.Clear();
@@ -141,27 +144,44 @@ namespace Shushit
         static void First()
         {
             Version old = place.Installed;
-            const string small = "Only for you, so no administrator is needed.";
             if (old != null && old > Place.Ours)
             {
                 Say("You have a newer version", "Shushit " + old.ToString(3) + " is installed. This is " + Place.Ours.ToString(3) + ".", null, null, null, "Close");
                 return;
             }
-            if (old == null) Say("Install Shushit", "See which apps use your mic, camera, location and screen, and turn off what you don't want.", "Install", Install, small);
-            else if (old == Place.Ours) Say("Shushit is already installed", "You have version " + old.ToString(3) + ". Installing it again keeps your settings.", "Install again", Install);
-            else Say("Update Shushit", "From " + old.ToString(3) + " to " + Place.Ours.ToString(3) + ". Your settings stay.", "Update", Install);
-            // An update leaves it the way it was
+            if (old == null) Say("Install Shushit", "See which apps use your mic, camera, location and screen, and turn off what you don't want.", "Install", Install, "No administrator needed. ");
+            else if (old == Place.Ours) Say("Shushit is already installed", "You have version " + old.ToString(3) + ". Installing it again keeps your settings.", "Install again", Install, "");
+            else Say("Update Shushit", "From " + old.ToString(3) + " to " + Place.Ours.ToString(3) + ". Your settings stay.", "Update", Install, "");
+            foot.Inlines.Add("Read the ");
+            foot.Inlines.Add(Linked("privacy policy", "https://shashgreninja.github.io/shushit-site/privacy/"));
+            foot.Inlines.Add(" and the ");
+            foot.Inlines.Add(Linked("licence", "https://www.gnu.org/licenses/gpl-3.0.html"));
+            foot.Inlines.Add(".");
+            // An update leaves everything the way it was. Watching has its own switch in the app by then.
+            watch = old != null ? null : Option("Watch my mic and camera", "Tells you about unexpected use, and starts with Windows.", false, "Watch");
+            desktop = Option("Add a desktop shortcut", null, place.HasDesktop, "Desktop");
             rightClick = Option("Add \"Open in Shush mode\" to the right-click menu", "Opens an app with your mic, camera and location off. In Windows 11 it's under \"Show more options\".", old == null || place.HasRightClick, "RightClick");
         }
 
-        static CheckBox rightClick;
+        static CheckBox rightClick, desktop, watch;
+
+        static Hyperlink Linked(string text, string address)
+        {
+            var link = new Hyperlink(new Run(text)) { Foreground = (Brush)window.FindResource("Ink") };
+            link.Click += delegate
+            {
+                try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); }
+                catch (System.ComponentModel.Win32Exception) { note.Text = "Windows couldn't open " + address; }
+            };
+            return link;
+        }
 
         static async void Install()
         {
-            bool menu = rightClick.IsChecked == true;
-            if (!await Work("Installing Shushit", say => place.Install(Packed("Shushit.exe"), Packed("Uninstall.exe"), menu, say))) return;
+            var choices = new Choices { RightClick = rightClick.IsChecked == true, Desktop = desktop.IsChecked == true, Watch = watch != null && watch.IsChecked == true };
+            if (!await Work("Installing Shushit", say => place.Install(Packed, choices, say))) return;
             finished = true;
-            Say("Shushit is installed", "You'll find it in the Start menu.", "Open Shushit", () => { place.Start(); window.Close(); }, null, "Close");
+            Say("Shushit is installed", choices.Watch ? "It's watching now, as an icon by the clock. You'll also find it in the Start menu." : "You'll find it in the Start menu.", "Open Shushit", () => { place.Start(); window.Close(); }, null, "Close");
         }
 
         static void Failed(string problem) { Say("It didn't install", problem, "Try again", First, null, "Close"); }
@@ -171,7 +191,7 @@ namespace Shushit
             try
             {
                 if (place.Installed != null && place.Installed > Place.Ours) return 1;
-                place.Install(Packed("Shushit.exe"), Packed("Uninstall.exe"), place.Installed == null || place.HasRightClick, (text, part) => { });
+                place.Install(Packed, new Choices { RightClick = place.Installed == null || place.HasRightClick, Desktop = place.HasDesktop }, (text, part) => { });
                 return 0;
             }
             catch (Exception) { return 1; }

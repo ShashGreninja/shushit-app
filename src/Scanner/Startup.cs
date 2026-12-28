@@ -6,6 +6,8 @@ namespace Shushit
     public sealed class Startup
     {
         public const string Quiet = "--watch";
+        /// <summary>From the installer, when someone ticked it there: turns watching on, for now and after every restart.</summary>
+        public const string Begin = "--begin-watching";
         const string Name = "Shushit";
         readonly string root;
 

@@ -56,7 +56,7 @@ if ($Setup) {
         $writer = New-Object System.Resources.ResourceWriter $fonts
         $writer.AddResource('fonts/outfit-regular.ttf', (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes("$src\fonts\Outfit-Regular.ttf"))))
         $writer.Close()
-        $inside = if ($name -eq 'Uninstall') { '/define:UNINSTALL' } else { "/res:$out\Shushit.exe,Shushit.exe", "/res:$out\Uninstall.exe,Uninstall.exe" }
+        $inside = if ($name -eq 'Uninstall') { '/define:UNINSTALL' } else { "/res:$out\Shushit.exe,Shushit.exe", "/res:$out\Uninstall.exe,Uninstall.exe", "/res:$PSScriptRoot\LICENSE,LICENSE.txt", "/res:$src\fonts\Outfit-OFL.txt,Outfit-OFL.txt" }
         & $csc @common /target:winexe "/out:$out\$name.exe" "/win32icon:$src\app.ico" "/res:$PSScriptRoot\src\Setup\Setup.xaml,Setup.xaml" "/res:$fonts,$name.g.resources" $inside "$src\Version.cs" "$src\Shortcut.cs" "$PSScriptRoot\src\Setup\Place.cs" "$PSScriptRoot\src\Setup\Setup.cs"
         Remove-Item $fonts
         if ($LASTEXITCODE) { throw "$name did not compile" }

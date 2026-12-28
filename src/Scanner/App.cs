@@ -113,8 +113,16 @@ namespace Shushit
             Problems.KeepIn(Path.GetDirectoryName(path));
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Problems.Crash("The app stopped", e.ExceptionObject as Exception);
 #if !STORE
+            if (args.Contains(Startup.Begin))
+            {
+                Settings begin = Settings.Load(path);
+                begin.Watch = true;
+                begin.Save(path);
+                // A separate set of settings may not touch what really starts with Windows
+                if (!separate) new Startup().TurnOn(Assembly.GetExecutingAssembly().Location);
+            }
             // Started by Windows, only to watch
-            quiet = args.Contains(Startup.Quiet);
+            quiet = args.Contains(Startup.Quiet) || args.Contains(Startup.Begin);
             if (quiet && !Settings.Load(path).Watch && !Shush.IsOnAt(Shush.PathFor(path))) return 0;
             string[] asked = Asked(args);
             string leave = asked != null && asked[0] == Note.Leave ? asked[1] ?? "" : null;
