@@ -328,7 +328,7 @@ Anyone could build a copy with paid features unlocked, so nothing that runs only
 - **Family mode's code inside the app is open too.** SignPath signs nothing with closed parts in it. People pay for the service behind it.
 - **Never sell the same code under a second, commercial licence.** SignPath rules that out.
 - Protect the name and logo as trademarks, so copies cannot pose as the original.
-- Prefer a licence that requires modified versions to stay open, such as GPL for the app and AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
+- The app is under GPL 3, which requires modified versions to stay open **[Chosen 2026-12-28, can still change until the source is published]**. AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
 - Accept that some technical users will never pay. They bring trust and contributions.
 
 ### Launch
@@ -500,7 +500,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 2. Launch countries. This affects which cookie banners matter and what the law requires.
 3. Should every preset ask at accept-or-pay walls, not only Strict? These sites set 42 times more tracking cookies, and wiping can't undo what was already sent.
 4. Family mode's price and payment structure.
-5. Final licences. Publishing the source is hard to undo, so settle this first.
+5. The sync server's licence, and a last look at the app's (GPL 3). Publishing the source is hard to undo, so settle this first.
 6. **What "lifetime free access" gives the first 1,000 people on the mailing list,** now that the app is free for everyone. The landing page's questions promise "everything we add to Shushit, including features that others will pay for", which includes family mode. That page isn't live yet, so it can still change. Free family mode for life would cost us server money for each of them. A free first year or a lasting discount is safer. Whoever joined under the old promise keeps it.
 7. Final pass marks for the scanner.
 7. How long can the project run before it needs income?
