@@ -298,6 +298,7 @@ namespace Shushit
                 if (now.Count > 0)
                 {
                     StopShushWork();
+                    afterShush = null;
                     string who = string.Join(" ", now.GroupBy(u => u.Name).Select(g => g.Key + " is using your " + Short(g.Select(u => u.Permission).Distinct()) + "."));
                     ShushAsk(who + (now.Select(u => u.Name).Distinct().Count() == 1 ? " It" : " They") + " will be cut off.", "Turn on anyway", () => StartShush(close, true));
                     return;
@@ -328,6 +329,8 @@ namespace Shushit
             SaveShush(plan, ref problem);
             KeepShush();
             ShushChanged();
+            // Someone asked to quit in the meantime
+            if (afterShush != null) AskShushToEnd();
         }
 
         /// <summary>The app is only started once everything is off. Starting it any earlier would defeat the purpose.</summary>
@@ -426,7 +429,7 @@ namespace Shushit
                 shushSaid = problem;
                 shushWait = "Not everything is back yet. Shushit keeps trying.";
                 afterShush = null;
-                ShushSay("Shush mode didn't end yet", "Some switches are still off. Shushit keeps trying.");
+                if (shushFailures == 1) ShushSay("Shush mode didn't end yet", "Some switches are still off. Shushit keeps trying.");
                 ShushChanged();
                 return;
             }
@@ -457,6 +460,8 @@ namespace Shushit
             Action then = afterShush;
             afterShush = null;
             if (then != null) { DropShushIcon(); then(); return; }
+            // Ending it came before the scan that opening the app starts
+            if (wasOn && result == null && window.IsVisible && settings.ScanOnOpen) Scan(settings.CloseWindowsSettings);
             if (wasOn && !window.IsActive) ShushSay("Shush mode is over", shushSaid);
             if (shushIcon == null) return;
             // The message by the clock goes away with its icon. If the window was closed meanwhile, that is the end of the app too.

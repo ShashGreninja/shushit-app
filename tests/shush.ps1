@@ -1,8 +1,11 @@
 # Presses the app's own Shush mode buttons: on, checks that a desktop program is really refused, off. The mic, camera and location are off for about ten seconds.
 #   .\tests\shush.ps1 .\bin\Shushit.exe     takes about a minute, and the PC has to stay unlocked
 #   .\tests\shush.ps1 .\bin\Shushit.exe -Restart     stops the app while Shush mode is on, starts it the way Windows would, and lets it end by itself
+#   .\tests\shush.ps1 .\bin\Shushit.exe -App Probe     until that app closes, for one in the list of recent apps. It is started, and a minute after it's gone everything comes back
+#   .\tests\shush.ps1 .\bin\Shushit.exe -Scan     scans while it's on, and presses Turn off in the middle of that
+#   .\tests\shush.ps1 .\bin\Shushit.exe -PutBack     ends it with "Put it all back"
 # Starts nothing unless all three are on, nothing uses the mic or camera, and Windows Settings is closed. Presses only the shared switches.
-param($exe, [switch]$Restart)
+param($exe, [switch]$Restart, [string]$App, [switch]$Scan, [switch]$PutBack)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Device
 # Asks for each one and says only whether Windows allows it. No sound, picture or place is ever read.
 Add-Type -ReferencedAssemblies System.Device @'
@@ -40,6 +43,7 @@ function Get-Once { (Get-ItemProperty $once -ErrorAction Ignore).'Shushit Shush 
 function Test-Until($what, $seconds) { $until = (Get-Date).AddSeconds($seconds); while (-not (& $what)) { if ((Get-Date) -gt $until) { return $false }; Start-Sleep -Milliseconds 200 }; $true }
 $On = 'Allow Allow Allow'; $Off = 'Deny Deny Deny'
 if ((Get-Three) -ne $On) { "starts as $(Get-Three), so nothing was tried"; exit }
+if ($PutBack -and (Get-ItemProperty ($once -replace 'Once$') -ErrorAction Ignore).Shushit) { 'Shushit starts with Windows here, and this would turn that off, so nothing was tried'; exit }
 if (Get-Once) { 'Shush mode is on in another copy, so nothing was tried'; exit }
 $before = Get-Saved
 "before: $([Ask]::All())"
@@ -57,12 +61,20 @@ function Find-Id($id, $seconds = 5) {
     } while ((Get-Date) -lt $until)
     throw "never saw $id"
 }
-function Push($id, $seconds = 5) { $q = $null; $e = Find-Id $id $seconds; if (-not $e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$q)) { throw "can't press $id" }; $q.Invoke() }
+function Push($id, $seconds = 5) {
+    $e = Find-Id $id $seconds; $q = $null
+    if ($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$q)) { $q.Invoke() }
+    elseif ($e.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$q)) { $q.Select() }
+    else { throw "can't press $id" }
+}
 $clock = [Diagnostics.Stopwatch]::StartNew()
 function Say($text) { "{0,5:0.0} s  {1}" -f $clock.Elapsed.TotalSeconds, $text }
 try {
     # The card appears once the first scan is over
-    Push 'ShushOn' 45
+    $null = Find-Id 'ShushOn' 45
+    # Choosing it isn't a click, so the list opens with the first press of Turn on
+    if ($App) { Push 'ShushEndApp'; Push 'ShushOn'; Push "ShushPick$App"; Start-Sleep -Milliseconds 500 }
+    Push 'ShushOn'
     Say 'pressed Turn on'
     # A question comes up when something uses the mic or camera, or Settings is open. That's a no.
     $until = (Get-Date).AddSeconds(60)
@@ -88,8 +100,30 @@ try {
         Say 'everything is back on, without a press'
         Say "it closed itself afterwards: $($p.WaitForExit(25000))"
     }
+    elseif ($App) {
+        if (-not (Test-Until { (Get-Three) -eq $On } 150)) { throw "still $(Get-Three)" }
+        $null = Find-Id 'ShushOn' 20
+        Say "the app says: $((Find-Id 'ShushText').Current.Name)"
+    }
+    elseif ($Scan) {
+        Push 'Scan'; Start-Sleep 1; Push 'ShushOff'; Start-Sleep 1
+        Say "during a scan: $((Find-Id 'ShushUnder').Current.Name)"
+        if (-not (Test-Until { (Get-Three) -eq $On } 60)) { throw "still $(Get-Three)" }
+        $null = Find-Id 'ShushOn' 20
+        Say "the app says: $((Find-Id 'ShushText').Current.Name) $((Find-Id 'MicrophoneTotal').Current.Name)"
+    }
+    elseif ($PutBack) {
+        Push 'NavSettings'; Start-Sleep 1; Push 'PutBackAll'; Push 'PutBackSure'
+        if (-not (Test-Until { (Get-Three) -eq $On } 60)) { throw "still $(Get-Three)" }
+        Say 'everything is back on'
+    }
     else {
-        Push 'ShushOff'
+        # Closing the window keeps the app by the clock. Opening it again brings the window back.
+        $null = $p.CloseMainWindow(); Start-Sleep 1
+        Say "still running after closing its window: $(-not $p.HasExited)"
+        Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -Wait
+        $script:win = $null
+        Push 'ShushOff' 10
         if (-not (Test-Until { (Get-Three) -eq $On } 60)) { throw "still $(Get-Three)" }
         $null = Find-Id 'ShushOn' 20
         Say "the app says: $((Find-Id 'ShushText').Current.Name)"

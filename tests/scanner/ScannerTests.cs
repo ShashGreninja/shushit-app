@@ -664,6 +664,9 @@ static class ScannerTests
         shush.Settle(p => "Allow");
         Check("a press that never happened is nothing to undo", "StayedOn False", States(shush) + " " + shush.IsOn);
 
+        Func<ShushState, bool, string, bool> isBack = (state, everyone, stored) => new ShushSwitch { State = state, Everyone = everyone }.IsBack(p => stored);
+        Check("one that someone turned back on is noticed", "True False True False", isBack(ShushState.Off, true, "Allow") + " " + isBack(ShushState.Off, true, "Deny") + " " + isBack(ShushState.WasOff, false, "Allow") + " " + isBack(ShushState.WasOff, true, "Allow"));
+
         // Nothing can be written down
         windows = new PretendSwitches("11 11 11");
         shush = new Shush(file);
