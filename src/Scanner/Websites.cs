@@ -102,7 +102,7 @@ namespace Shushit
         {
             bool on = linkIsOn(Folder);
             string extension = ExtensionFolder;
-            var words = new StackPanel { Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var words = new StackPanel { Width = 500, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var middle = new Grid();
             middle.Children.Add(words);
             if (on && linkTrouble == null && extension != null) { ShowSteps(words, extension); Fill(middle); return; }
@@ -144,7 +144,7 @@ namespace Shushit
             body.Children.Add(note);
             body.Children.Add(Step(1, "In your browser, go to chrome://extensions.", "Copy address", "chrome://extensions", "CopyAddress"));
             body.Children.Add(Step(2, "Turn on Developer mode, then press Load unpacked."));
-            body.Children.Add(Step(3, "Paste Shushit's folder and press Select Folder.", "Copy folder", extension, "CopyFolder"));
+            body.Children.Add(Step(3, "In the window that opens, paste the folder and press Select Folder.", "Copy folder", extension, "CopyFolder"));
             body.Children.Add(Step(4, "Open Shushit in the browser, then press Connect to the app."));
             TextBlock again = Centred(Text("Already added it? Only step 4 is left.", S, "Quiet"));
             again.Margin = new Thickness(0, 10, 0, 0);
