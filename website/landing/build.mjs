@@ -2,7 +2,7 @@
 // node build.mjs <folder> ready  ->  the same into another folder, as it will look once the download is online
 import fs from "node:fs"; import path from "node:path"; import { buildSync } from "esbuild"; import { pathToFileURL } from "node:url";
 // The site's address. Shared links, search engines and the sitemap need it in full
-const HOME = "https://shushit.app/";
+const HOME = "https://shashgreninja.github.io/shushit-site/";
 const site = process.argv[2] || "../site/";
 // What people can download. "online" stays false until the installer and the script can really be reached
 const release = JSON.parse(fs.readFileSync("release.json", "utf8")); release.online ||= process.argv[3] === "ready";
