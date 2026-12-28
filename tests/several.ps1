@@ -1,7 +1,8 @@
 # Switches several Store apps off at once with the app's own button, then presses "Undo all" and compares every permission.
 #   .\tests\several.ps1 .\bin\Shushit.exe [most]     takes about a minute and a half, and the PC has to stay unlocked
+#   .\tests\several.ps1 .\bin\Shushit.exe -Only microphone/Microsoft.ScreenSketch_8wekyb3d8bbwe     only that one switch
 # Apps that are running are left alone, because Windows may close an app when its access changes.
-param([Parameter(Mandatory)]$exe, $most = 5)
+param([Parameter(Mandatory)]$exe, $most = 5, [string]$Only)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $Automation = [Windows.Automation.AutomationElement]
 $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
@@ -10,8 +11,8 @@ $busy = Get-Process | ForEach-Object { try { $_.Path } catch { } } | ForEach-Obj
 $on = foreach ($c in 'microphone', 'webcam', 'location', 'graphicsCaptureWithoutBorder', 'graphicsCaptureProgrammatic') {
     if (Test-Path "$k\$c") { foreach ($a in Get-ChildItem "$k\$c") { if ((Get-ItemProperty $a.PSPath -Name Value -ErrorAction Ignore).Value -eq 'Allow' -and $a.PSChildName -like '*_*') { [pscustomobject]@{ Page = $c; App = $a.PSChildName; Key = "$c/$($a.PSChildName)" } } } }
 }
-$test = @($on | Where-Object { $busy -notcontains $_.App } | Select-Object -First $most)
-if ($test.Count -lt 2) { "only $($test.Count) switch could be tried, so nothing was"; exit }
+$test = @($on | Where-Object { $busy -notcontains $_.App -and (-not $Only -or $_.Key -eq $Only) } | Select-Object -First $most)
+if ($test.Count -lt $(if ($Only) { 1 } else { 2 })) { "only $($test.Count) switch could be tried, so nothing was"; exit }
 "trying: $($test.Key -join ', ')"
 $before = Get-All
 function Get-Now { ($test | ForEach-Object { (Get-ItemProperty "$k\$($_.Page)\$($_.App)").Value } | Group-Object | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ' }
