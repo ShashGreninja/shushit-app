@@ -30,8 +30,8 @@ function Find-Id($id, $seconds = 5) {
 }
 function Push($id, $seconds = 5) {
     $e = Find-Id $id $seconds; $q = $null
-    foreach ($t in [Windows.Automation.InvokePattern], [Windows.Automation.SelectionItemPattern], [Windows.Automation.TogglePattern]) {
-        if ($e.TryGetCurrentPattern($t::Pattern, [ref]$q)) { if ($q.Invoke) { $q.Invoke() } elseif ($q.Select) { $q.Select() } else { $q.Toggle() }; return }
+    foreach ($t in [Windows.Automation.InvokePattern], [Windows.Automation.SelectionItemPattern], [Windows.Automation.ExpandCollapsePattern], [Windows.Automation.TogglePattern]) {
+        if ($e.TryGetCurrentPattern($t::Pattern, [ref]$q)) { if ($q.Invoke) { $q.Invoke() } elseif ($q.Select) { $q.Select() } elseif ($q.Expand) { $q.Expand() } else { $q.Toggle() }; return }
     }
     throw "can't press $id"
 }
@@ -50,6 +50,8 @@ try {
     else {
     $null = Find-Id 'MicrophoneCount' 40; "scanned after $([int]$clock.Elapsed.TotalSeconds) s"
     Push 'NavApps'; Start-Sleep 1
+    # It's among the unused apps if nobody recorded anything this week
+    try { Push 'UnusedApps' 2; Start-Sleep 1 } catch { }
     Push 'AppSnipping Tool'; Start-Sleep 1
     Push 'SwitchOffMicrophone'
     $until = (Get-Date).AddSeconds(45); while ((Get-Mine) -eq 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
@@ -59,7 +61,7 @@ try {
     $said = Find-Id 'AccessSummary' 10; "the app says: $($said.Current.Name)"
     }
     Push 'NavSettings'; Start-Sleep 1
-    Push 'PutBackAll'; Push 'PutBackSure'
+    Push 'Reset'; Push 'PutBackAll'; Push 'PutBackSure'
     $until = (Get-Date).AddSeconds(60); while ((Get-Mine) -ne 'Allow' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
     "after Put it all back: $(Get-Mine), $([int]$clock.Elapsed.TotalSeconds) s"
     $null = Find-Id 'Scan' 40; Start-Sleep 1

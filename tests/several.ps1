@@ -39,7 +39,7 @@ function Push($id, $seconds = 10) {
 }
 try {
     Start-Sleep 2; $null = Find-Id 'Scan' 40; Push 'NavAccess'; Start-Sleep 1
-    $button = (Find-Id 'SwitchOff').Current.Name; "ticked: $((Find-Id 'TickedCount').Current.Name), button: $button"
+    $button = (Find-Id 'SwitchOff').Current.Name; "button: $button"
     if ($button -ne "Switch off $($test.Count)") { throw 'the page offers something else, so nothing was pressed' }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Push 'SwitchOff'; Wait-Now 'Deny' 60; "all off: $(Get-Now), $([int]$clock.Elapsed.TotalSeconds) s"
