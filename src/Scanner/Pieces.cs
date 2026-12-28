@@ -31,6 +31,7 @@ namespace Shushit
             if (result != null && !scanning) return false;
             var words = new StackPanel { Width = 417, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             if (scanning) Loader(words);
+            else if (Welcoming) Welcome(words);
             else
             {
                 TextBlock title = Centred(Text(windowsSettingsOpen ? "Close Windows Settings?" : failure != null ? "The scan didn't finish" : "Ready to scan", L, "Ink"));
@@ -54,6 +55,33 @@ namespace Shushit
             }
             Fill(Card(null, null, words), above);
             return true;
+        }
+
+        /// <summary>True until the first scan. Nothing happens before the person has read what it does and pressed the button.</summary>
+        bool Welcoming { get { return !settings.Started && result == null && !scanning && failure == null && !windowsSettingsOpen && !Alone; } }
+
+        void Welcome(Panel body)
+        {
+            TextBlock title = Centred(Text("See which apps use your mic, camera, location and screen", L, "Ink"));
+            title.LineHeight = 27;
+            Id(title, "EmptyTitle");
+            body.Children.Add(title);
+#if STORE
+            const string what = "Shushit only looks. It never changes anything.";
+#else
+            const string what = "Turn off what you don't want.\nNothing changes until you say so.";
+#endif
+            TextBlock note = Centred(Text(what, M, "Quiet"));
+            note.Margin = new Thickness(0, 8, 0, 20);
+            Id(note, "EmptyNote");
+            body.Children.Add(note);
+            Button start = Action("Scan this PC", () => Scan(settings.CloseWindowsSettings), "CloseAndScan");
+            start.Style = (Style)window.FindResource("PrimaryButton");
+            start.HorizontalAlignment = HorizontalAlignment.Center;
+            body.Children.Add(start);
+            TextBlock how = Centred(Text("It reads this from Windows Settings, out of sight.\nIf you have Settings open, it closes first.", S, "Quiet"));
+            how.Margin = new Thickness(0, 18, 0, 0);
+            body.Children.Add(how);
         }
 
         void Loader(Panel body)

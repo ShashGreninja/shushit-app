@@ -91,7 +91,7 @@ namespace Shushit
         {
             int desktop = result.Rows.Count(r => r.IsDesktop && r.Uses.Values.Any(u => u.On == true));
             var limits = new StackPanel();
-            limits.Children.Add(Text("Windows gives all desktop apps one shared switch for each permission. Shushit can tell you when one starts using your mic or camera.", M, "Quiet"));
+            limits.Children.Add(Text("Windows gives most apps you installed yourself, like Chrome, Discord and most games, one shared switch for each permission. Shushit can tell you when one starts using your mic or camera.", M, "Quiet"));
             TextBlock rough = Text("Apps may still get your rough location after you switch it off.", M, "Quiet");
             rough.Margin = new Thickness(0, 6, 0, 0);
             limits.Children.Add(rough);
@@ -102,7 +102,7 @@ namespace Shushit
                 watch.Margin = new Thickness(0, 14, 0, 0);
                 limits.Children.Add(watch);
             }
-            return Fold("Limits", "Limits in Windows", (desktop == 0 ? "Desktop apps" : Wording.Count(desktop, "desktop app", "desktop apps")) + " can't be switched off one by one", limits);
+            return Fold("Limits", "Limits in Windows", (desktop == 0 ? "Some apps" : Wording.Count(desktop, "app", "apps")) + " can't be switched off one by one", limits);
         }
 
         /// <summary>Wide enough for the longest button, so both lists on the page line up.</summary>
@@ -151,7 +151,7 @@ namespace Shushit
                 Side(body, Middle(go), Dock.Right);
             }
             TextBlock words = Text(outcome ?? (any ? apps + (apps == 1 ? " app has" : " apps have") + " access your rules don't expect." : "Nothing to switch off."), L, "Ink"),
-                under = Text(!any ? "Every Store app's access fits your rules." : "You can undo it at any time." + (all.Any(s => s.Switch.Permission == Permission.Location) ? " Apps may still get a rough location." : ""), M, "Quiet");
+                under = Text(!any ? "Every app you can switch off here fits your rules." : "You can undo it at any time." + (all.Any(s => s.Switch.Permission == Permission.Location) ? " Apps may still get a rough location." : ""), M, "Quiet");
             words.LineHeight = 27;
             under.Margin = new Thickness(0, 4, 0, 0);
             Id(words, "AccessSummary");
@@ -277,7 +277,7 @@ namespace Shushit
             if (settings.Introduced || result == null || Alone) return false;
             settings.Introduced = true;
             Save();
-            outcome = Access.FirstLook(result.Reports, Suggestions());
+            outcome = Access.FirstLook(Suggestions());
             if (outcome == null) return false;
             GoTo(PageName.Access);
             return true;

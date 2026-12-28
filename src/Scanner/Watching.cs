@@ -36,6 +36,9 @@ namespace Shushit
             tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Shushit is watching", Visible = true };
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open Shushit", null, delegate { Reveal(); });
+#if !STORE
+            AddShushItem(menu);
+#endif
             menu.Items.Add("Stop watching", null, delegate { settings.Watch = false; Save(); ApplyWatching(); Reveal(); if (current == PageName.Settings) Show(); });
             menu.Items.Add("Quit", null, delegate { Quit(); });
             tray.ContextMenuStrip = menu;

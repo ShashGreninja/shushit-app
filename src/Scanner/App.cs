@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Shushit")]
 [assembly: AssemblyProduct("Shushit")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Shushit
 {
@@ -83,6 +83,15 @@ namespace Shushit
             return 0;
         }
 
+#if !STORE
+        /// <summary>What this start is for, besides opening the app: "--shush", with or without a file to open in Shush mode.</summary>
+        static string[] Asked(string[] args)
+        {
+            int at = Array.IndexOf(args, "--shush");
+            return at < 0 ? null : new[] { Note.Shush, at + 1 < args.Length ? args[at + 1] : null };
+        }
+#endif
+
         static void Open(string[] args)
         {
             // "--settings <file>" keeps a separate set of choices, for testing
@@ -101,10 +110,22 @@ namespace Shushit
             bool first;
             using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
             {
+#if !STORE
+                string[] asked = Asked(args);
+                if (!first && asked != null) Note.Write(Path.GetDirectoryName(path), asked[0], asked[1]);
+#endif
                 if (!first) { if (!quiet) show.Set(); return; }
                 var app = new Application();
                 var main = new MainWindow(path);
-                System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Reveal)); }, null, -1, false);
+                System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Woken)); }, null, -1, false);
+#if !STORE
+                if (!separate) MakeJumpList(app);
+                if (asked != null)
+                {
+                    quiet = true;
+                    main.window.Dispatcher.BeginInvoke(new Action(() => main.DoAsked(asked)));
+                }
+#endif
                 if (!quiet) { app.Run(main.window); return; }
                 app.MainWindow = main.window;
                 // It can scan before its window is ever shown, and pages can't be drawn without their colours
@@ -112,6 +133,16 @@ namespace Shushit
                 main.ApplyWatching();
                 app.Run();
             }
+        }
+
+        /// <summary>Another start of the app wants something, or just the window.</summary>
+        void Woken()
+        {
+#if !STORE
+            string[] asked = Note.Take(Path.GetDirectoryName(settingsPath), DateTime.Now);
+            if (asked != null) { DoAsked(asked); return; }
+#endif
+            Reveal();
         }
 
         MainWindow(string path)
@@ -145,10 +176,22 @@ namespace Shushit
             #if !STORE
             KeepLink();
 #endif
-            window.ContentRendered += delegate { ApplyWatching(); if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
+            window.ContentRendered += delegate { ApplyWatching(); if (MayScanNow) Scan(settings.CloseWindowsSettings); };
             status.Text = "Not scanned yet";
             scan.Content = "Scan this PC";
             nav[PageName.Home].IsChecked = true;
+        }
+
+        /// <summary>Whether opening the window starts a scan. Not on the very first time, and not over a question that is waiting for an answer.</summary>
+        bool MayScanNow
+        {
+            get
+            {
+#if !STORE
+                if (shushQuestion != null || shushOutside) return false;
+#endif
+                return settings.ScanOnOpen && settings.Started;
+            }
         }
 
         T Get<T>(string name) where T : class { return (T)window.FindName(name); }
@@ -188,7 +231,9 @@ namespace Shushit
             bool results = !Alone;
             // Pages with results show their own, larger bar during a scan
             progress.Visibility = scanning && !results ? Visibility.Visible : Visibility.Collapsed;
-            status.Visibility = scanning && results ? Visibility.Collapsed : Visibility.Visible;
+            status.Visibility = scanning && results || Welcoming ? Visibility.Collapsed : Visibility.Visible;
+            // The page has the only button then
+            scan.Visibility = Welcoming ? Visibility.Collapsed : Visibility.Visible;
             UpdateNav();
             if (current == PageName.Home) ShowHome();
 #if !STORE
@@ -288,6 +333,7 @@ namespace Shushit
                     if (first != null) first(closeWindowsSettings);
                     return Read(closeWindowsSettings);
                 });
+                if (!settings.Started) { settings.Started = true; Save(); }
 #if !STORE
                 AfterScan();
 #endif

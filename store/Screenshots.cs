@@ -30,7 +30,7 @@ namespace Shushit
             var app = new Application();
             // Shown on the Settings page, so it can't be a real user's folder. Nothing is ever written there
             var main = new MainWindow(@"C:\Users\You\AppData\Roaming\Shushit\settings.txt");
-            main.settings = new Settings { ScanOnOpen = false };
+            main.settings = new Settings { ScanOnOpen = false, Started = true };
             main.window.WindowStartupLocation = WindowStartupLocation.Manual;
             main.window.Left = main.window.Top = -6000;
             main.window.Width = ShotWidth;
@@ -120,7 +120,7 @@ namespace Shushit
             await Shoot(folder, "8-access-strict");
             settings.Use(Preset.Balanced);
 
-            outcome = Access.FirstLook(result.Reports, Suggestions());
+            outcome = Access.FirstLook(Suggestions());
             Log.Changes.Clear();
             Redraw();
             await Shoot(folder, "9-first-run");
@@ -129,7 +129,7 @@ namespace Shushit
             foreach (Suggestion s in Suggestions()) settings.AddRule(s.App.Id, s.App.Name, s.App.Category).Expected.Add(s.Switch.Permission);
             Redraw();
             await Shoot(folder, "24-access-nothing");
-            settings = new Settings();
+            settings = new Settings { Started = true };
 
             string file = Path.Combine(Path.GetTempPath(), "shushit-pictures-history.txt");
             history = new LiveHistory(file);
@@ -219,6 +219,13 @@ namespace Shushit
             scan.Content = "Scan this PC";
             Redraw();
             await Shoot(folder, "28-not-scanned");
+            settings.Started = false;
+            GoTo(PageName.Home);
+            await Shoot(folder, "39-welcome");
+            settings.Theme = Theme.Dark;
+            ApplyTheme();
+            Show();
+            await Shoot(folder, "40-dark-welcome");
 #endif
         }
 

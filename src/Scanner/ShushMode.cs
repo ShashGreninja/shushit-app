@@ -30,6 +30,10 @@ namespace Shushit
         bool shushLoaded, shushBusy, shushSettingsOpen, shushSaidStay;
         ShushEnd shushEnd;
         string shushTarget, shushTargetName;
+        /// <summary>What to open once everything is off, when that isn't the program itself but a shortcut to it.</summary>
+        string shushOpens;
+        /// <summary>True while someone turns it on from the clock, the Start menu or a right-click, without the window.</summary>
+        bool shushOutside;
         /// <summary>The last thing it did, the step it is at, and why it is waiting. All in words for the card.</summary>
         string shushSaid, shushStep, shushWait;
         double shushProgress;
@@ -64,7 +68,7 @@ namespace Shushit
         /// <summary>The home page shows no cards without a scan, but what is off now has to be seen, and turned back on.</summary>
         void ShushWithoutResults()
         {
-            if (current != PageName.Home || result != null && !scanning || shush == null && !shushBusy || overview == null) return;
+            if (current != PageName.Home || result != null && !scanning || shush == null && !shushBusy && !shushOutside || overview == null) return;
             FrameworkElement card = ShushCard(), rest = overview;
             card.Height = 170;
             card.Margin = new Thickness(0, 0, 0, 10);
@@ -236,12 +240,13 @@ namespace Shushit
             shushQuestion = question;
             shushYes = yes;
             onShushYes = action;
-            DrawShush();
+            // The question needs an answer, so the window is needed after all
+            if (shushOutside) RevealShush(); else DrawShush();
         }
 
         Border ShushAsks()
         {
-            Button no = Action("Cancel", () => { shushQuestion = null; DrawShush(); }, "ShushNo");
+            Button no = Action("Cancel", () => { shushQuestion = null; shushOutside = false; DrawShush(); }, "ShushNo");
             return ShushBox("Shush mode", null, shushQuestion, null, null, no, ShushMain(shushYes, () => { shushQuestion = null; onShushYes(); }, "ShushYes"));
         }
 
@@ -353,6 +358,7 @@ namespace Shushit
             window.PreviewKeyDown -= KeyInShushList;
             shushList = null;
         }
+
         /// <summary>True only while pictures are taken, of made-up apps whose files don't exist.</summary>
         bool Pretending { get { return settingsPath.StartsWith(@"C:\Users\You\", StringComparison.Ordinal); } }
 
@@ -366,12 +372,65 @@ namespace Shushit
         {
             shushTarget = id;
             shushTargetName = name;
+            shushOpens = null;
             var choice = (RadioButton)shushEnds.Children[2];
             choice.Content = UntilItCloses();
             choice.IsChecked = true;
             CloseShushList();
             choice.Focus();
         }
+
+        // ---------------------------------------------------------------- From outside the window
+
+        void AddShushItem(Forms.ContextMenuStrip menu)
+        {
+            var item = new Forms.ToolStripMenuItem("Turn on Shush mode");
+            item.Click += delegate { if (shush != null) AskShushToEnd(); else ShushFromOutside(null); };
+            menu.Opening += delegate { item.Text = shush == null ? "Turn on Shush mode" : "Turn off Shush mode"; item.Enabled = !shushBusy && scan.IsEnabled; };
+            menu.Items.Add(item);
+        }
+
+        /// <summary>Puts it in the menu of Shushit's icon in the Start menu and on the taskbar, which works while the app is closed too.</summary>
+        static void MakeJumpList(Application app)
+        {
+            string program = Assembly.GetExecutingAssembly().Location;
+            var list = new System.Windows.Shell.JumpList();
+            list.JumpItems.Add(new System.Windows.Shell.JumpTask { Title = "Turn on Shush mode", Description = "Turns your mic, camera and location off for every app", ApplicationPath = program, Arguments = "--shush", IconResourcePath = program });
+            System.Windows.Shell.JumpList.SetJumpList(app, list);
+        }
+
+        void DoAsked(string[] asked)
+        {
+            if (asked[0] == Note.Shush) ShushFromOutside(asked[1]); else Reveal();
+        }
+
+        /// <summary>Turns it on without the window, which only comes up if there is something to say or ask. "file" is a program or shortcut to open in it.</summary>
+        void ShushFromOutside(string file)
+        {
+            string program = file == null ? null : PickedApp.Find(file);
+            if (file != null && program == null) { shushSaid = "Shushit can't tell which app that opens. Pick it here instead."; ShowShushSaid(); return; }
+            if (shush != null)
+            {
+                if (file != null && !shush.Ending) Open(file); else RevealShush();
+                return;
+            }
+            if (shushBusy || !scan.IsEnabled) { RevealShush(); return; }
+            shushEnd = program == null ? ShushEnd.Me : ShushEnd.App;
+            shushTarget = program;
+            shushTargetName = program == null ? null : PickedApp.NameOf(file, program);
+            shushOpens = file;
+            shushOutside = true;
+            StartShush(false, false);
+        }
+
+        /// <summary>Brings the window up with the card's last words on it, even when there are no results to show around it.</summary>
+        void ShowShushSaid()
+        {
+            shushOutside = true;
+            RevealShush();
+            shushOutside = false;
+        }
+
         // ---------------------------------------------------------------- Turning it on
 
         /// <summary>"close" is a yes to closing Windows Settings, "warned" a yes to cutting off what's in use.</summary>
@@ -409,7 +468,10 @@ namespace Shushit
             {
                 if (plan.Switches.Count == Shush.Covered.Length && plan.NotOff.Count == 0) shushSaid = "Your mic, camera and location were already off. Nothing to do.";
                 else shushSaid = problem ?? "Nothing changed. Try again.";
+                bool unseen = shushOutside;
+                shushOutside = false;
                 CloseShush(plan);
+                if (unseen) ShowShushSaid();
                 return;
             }
             shush = plan;
@@ -420,6 +482,11 @@ namespace Shushit
             SaveShush(plan, ref problem);
             KeepShush();
             ShushChanged();
+            if (shushOutside)
+            {
+                shushOutside = false;
+                if (ShushTrouble() != null) RevealShush(); else if (!window.IsActive) ShushSay("Shush mode is on", ShushSentence() + " " + ShushUntil());
+            }
             // Someone asked to quit in the meantime
             if (afterShush != null) AskShushToEnd();
         }
@@ -440,7 +507,7 @@ namespace Shushit
                 bool desktop = PageParser.IsDesktopId(plan.App);
                 Package package = desktop ? null : Package.Find(plan.App);
                 if (!desktop && (package == null || package.AppId == null)) throw new FileNotFoundException();
-                var start = new ProcessStartInfo(desktop ? plan.App : @"shell:AppsFolder\" + package.AppId) { UseShellExecute = true };
+                var start = new ProcessStartInfo(shushOpens ?? (desktop ? plan.App : @"shell:AppsFolder\" + package.AppId)) { UseShellExecute = true };
                 if (desktop) start.WorkingDirectory = Path.GetDirectoryName(plan.App);
                 Process.Start(start);
             }
@@ -552,7 +619,7 @@ namespace Shushit
             afterShush = null;
             if (then != null) { DropShushIcon(); then(); return; }
             // Ending it came before the scan that opening the app starts
-            if (wasOn && result == null && window.IsVisible && settings.ScanOnOpen) Scan(settings.CloseWindowsSettings);
+            if (wasOn && result == null && window.IsVisible && MayScanNow) Scan(settings.CloseWindowsSettings);
             if (wasOn && !window.IsActive) ShushSay("Shush mode is over", shushSaid);
             if (shushIcon == null) return;
             // The message by the clock goes away with its icon. If the window was closed meanwhile, that is the end of the app too.
@@ -648,7 +715,7 @@ namespace Shushit
             shushIcon = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Shush mode is on", Visible = true };
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open Shushit", null, delegate { RevealShush(); });
-            menu.Items.Add("Turn off Shush mode", null, delegate { AskShushToEnd(); });
+            AddShushItem(menu);
             shushIcon.ContextMenuStrip = menu;
             shushIcon.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) RevealShush(); };
             shushIcon.BalloonTipClicked += delegate { RevealShush(); };

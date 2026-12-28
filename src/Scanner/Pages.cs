@@ -281,13 +281,13 @@ namespace Shushit
             return card;
         }
 
-        /// <summary>Access that Store apps still have, against what they used. Windows has no such switch for each desktop app.</summary>
+        /// <summary>Access that apps with their own switch still have, against what they used. Windows has no such switch for each desktop app.</summary>
         Border AllowedCard(DateTime cutoff)
         {
             List<AppRow> unused = Unused(cutoff, null);
             int active = result.Rows.Count(r => !r.IsDesktop && r.Uses.Any(u => u.Value.On == true) && r.UsedSince(cutoff));
             var body = new DockPanel();
-            string note = unused.Count == 0 ? "Every Store app with access has used it."
+            string note = unused.Count == 0 ? "All of them have used their access."
                 : unused[0].Name + (unused.Count == 1 ? " hasn't used its access." : " and " + (unused.Count - 1) + " more haven't used their access.");
             var box = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8, 12, 9), Margin = new Thickness(0, 12, 0, 0), Child = Text(note, S, "Quiet") };
             box.SetResourceReference(Border.BackgroundProperty, "Raised");
@@ -297,7 +297,7 @@ namespace Shushit
             Put(pair, Tower("Used", active, most, "Lime"), 0, 0);
             Put(pair, Tower("Unused", unused.Count, most, "Hot"), 2, 0);
             body.Children.Add(pair);
-            return Card("Store apps with access", null, body);
+            return Card("Apps with their own switch", null, body);
         }
 
         static FrameworkElement Tower(string label, int value, int most, string colour)
@@ -868,12 +868,15 @@ namespace Shushit
 
             if (history == null) history = new LiveHistory(LiveHistory.PathFor(settingsPath));
             Put(board, WatchingCard(), 2, 0);
+            Border about = AboutCard();
+            about.Margin = new Thickness(0, 10, 0, 0);
+            page.Children.Add(about);
             Expander noticed = NoticedFold();
             if (noticed != null) page.Children.Add(noticed);
 
             var privacy = new StackPanel();
             Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
-            Fact(privacy, "Sends", "Nothing, unless you search the web for an app.");
+            Fact(privacy, "Sends", "Nothing by itself. Searching the web, feedback and updates open outside Shushit, when you press them.");
 #if STORE
             Fact(privacy, "Changes", "Nothing in Windows. It can't block an app.");
 #else
@@ -887,7 +890,7 @@ namespace Shushit
 #endif
             var limits = new StackPanel();
             Fact(limits, "Charts", "Count each app's latest use, which is all Windows keeps.");
-            Fact(limits, "Desktop apps", "Share one switch per permission, so they can't be turned off one by one.");
+            Fact(limits, "Shared switch", "Most apps you installed yourself, like Chrome, Discord and most games, share one per permission, so they can't be turned off one by one.");
             Fact(limits, "Location", "Turning it off hides your exact position. Apps may still get a rough one.");
             Fact(limits, "Screen", "Windows logs only some kinds of capture, so apps can be missing.");
             Grid facts = Split("*,40,*", "Auto");
@@ -910,6 +913,30 @@ namespace Shushit
 #endif
         }
 
+        internal static string Version { get { return System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
+
+        /// <summary>Everything here opens in another app, so Shushit itself never uses the internet.</summary>
+        Border AboutCard()
+        {
+            const string address = "helloanswer12346@gmail.com";
+#if STORE
+            const string updates = "ms-windows-store://downloadsandupdates", where = "Updates open the Microsoft Store.";
+#else
+            const string updates = "https://github.com/ShashGreninja/shushit-site/releases", where = "Updates open the download page.";
+#endif
+            // The two things worth knowing about a problem. The person sees them, and can take them out.
+            string windows = "Windows " + Convert.ToString(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber", "")),
+                mail = "mailto:" + address + "?subject=" + Uri.EscapeDataString("Shushit feedback") + "&body=" + Uri.EscapeDataString("\r\n\r\n\r\nShushit " + Version + ", " + windows);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(Action("Send feedback", () => Open(mail), "SendFeedback"));
+            Button check = Action("Check for updates", () => Open(updates), "CheckUpdates");
+            check.Margin = new Thickness(8, 0, 0, 0);
+            buttons.Children.Add(check);
+            var body = new StackPanel();
+            Option(body, "Shushit " + Version, "Feedback opens your email app. " + where, buttons);
+            return Card(null, null, body);
+        }
+
         /// <summary>One button that asks "are you sure?" where it stands.</summary>
         FrameworkElement Sure(string id, string text, string yes, Action action)
         {
@@ -930,7 +957,7 @@ namespace Shushit
 
         void ResetAll()
         {
-            settings = new Settings();
+            settings = new Settings { Started = true };
             period = settings.Period;
             Save();
             ApplyWatching();

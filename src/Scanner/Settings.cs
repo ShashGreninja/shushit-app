@@ -30,6 +30,8 @@ namespace Shushit
         public bool Watch;
         public bool WeeklySummary = true;
         public DateTime LastSummary = DateTime.MinValue;
+        /// <summary>Whether a scan has ever finished. Until then the app explains itself and waits to be told.</summary>
+        public bool Started;
         /// <summary>Whether the first result has been shown.</summary>
         public bool Introduced;
         /// <summary>Switch things off again when something else turns them back on.</summary>
@@ -142,6 +144,7 @@ namespace Shushit
             s.AppendLine("version=2").AppendLine("period=" + Period).AppendLine("look=" + Theme).AppendLine("scanOnOpen=" + ScanOnOpen).AppendLine("closeWindowsSettings=" + CloseWindowsSettings);
             s.AppendLine("watch=" + Watch).AppendLine("weeklySummary=" + WeeklySummary);
             if (LastSummary != DateTime.MinValue) s.AppendLine("lastSummary=" + LastSummary.ToString("s"));
+            if (!Started) s.AppendLine("started=False");
             if (Introduced) s.AppendLine("introduced=True");
             if (KeepOff) s.AppendLine("keepOff=True");
             if (!MoreCharts) s.AppendLine("moreCharts=False");
@@ -154,7 +157,8 @@ namespace Shushit
         /// <summary>Ignores anything it can't read, so a damaged file never stops the app.</summary>
         public static Settings Parse(string text)
         {
-            var s = new Settings();
+            // Files from before this was written down belong to people who have scanned
+            var s = new Settings { Started = true };
             List<string> lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#' && l.Contains('=')).ToList();
             // Before version 2 there was no screen permission, so a missing "s" wasn't a choice
             bool noScreen = !lines.Any(l => l.StartsWith("version="));
@@ -171,6 +175,7 @@ namespace Shushit
                 else if (key == "closeWindowsSettings" && bool.TryParse(value, out on)) s.CloseWindowsSettings = on;
                 else if (key == "watch" && bool.TryParse(value, out on)) s.Watch = on;
                 else if (key == "weeklySummary" && bool.TryParse(value, out on)) s.WeeklySummary = on;
+                else if (key == "started" && bool.TryParse(value, out on)) s.Started = on;
                 else if (key == "introduced" && bool.TryParse(value, out on)) s.Introduced = on;
                 else if (key == "keepOff" && bool.TryParse(value, out on)) s.KeepOff = on;
                 else if (key == "moreCharts" && bool.TryParse(value, out on)) s.MoreCharts = on;

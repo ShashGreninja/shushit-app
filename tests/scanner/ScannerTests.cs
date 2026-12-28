@@ -101,6 +101,9 @@ static class ScannerTests
         Check("an old default follows the new look", Theme.Dark, Settings.Parse("theme=Windows").Theme);
         Check("an old choice is kept", Theme.Light, Settings.Parse("theme=Light").Theme);
         Check("following Windows can be chosen", Theme.Windows, Settings.Parse("look=Windows").Theme);
+        Check("a new person is told what the app does first", false, new Settings().Started);
+        Check("also if they change a setting before scanning", false, Settings.Parse(new Settings().ToText()).Started);
+        Check("someone with older settings isn't", true, Settings.Parse("version=2").Started);
         Check("the charts start open", true, Settings.Parse("version=2").MoreCharts);
         Check("and stay closed once closed", false, Settings.Parse(new Settings { MoreCharts = false }.ToText()).MoreCharts);
     }
@@ -243,7 +246,7 @@ static class ScannerTests
         s.Use(Preset.Strict);
         Check("picking a preset replaces custom rules", Preset.Strict, Settings.Parse(s.ToText()).Preset);
         Settings damaged = Settings.Parse("period=99\npreset=\nrule.Nope=m\ngarbage\ntheme=Purple\nscanOnOpen=maybe\napp=\napp=mc\napp=m||x");
-        Check("a damaged file gives the defaults", new Settings().ToText(), damaged.ToText());
+        Check("a damaged file gives the defaults", new Settings { Started = true }.ToText(), damaged.ToText());
 
         Settings old = Settings.Parse("preset=Balanced\nfine=Location " + windows + @"\System32\dllhost.exe" + "\nfine=\nfine=Location\nfine=Nope x\nfine=Camera nonsense");
         Check("an old This is fine becomes an app rule", "COM Surrogate", old.AppRules.Single().Name);
@@ -500,8 +503,8 @@ static class ScannerTests
         Check("unless the user made a rule for it", true, Access.Suggest(reports, rows, settings, why).Single(s => s.App.Id == weather).Ticked);
         settings.RemoveRule(weather);
         settings.Use(Preset.Balanced);
-        Check("the first look is about the permission with the most to turn off", "3 Store apps can use your location. 2 don't seem to need it.", Access.FirstLook(reports, Access.Suggest(reports, rows, settings, why)));
-        Check("and says nothing when all is well", null, Access.FirstLook(reports, new List<Suggestion>()));
+        Check("the first look is about the permission with the most to turn off", "2 apps can use your location and don't seem to need it.", Access.FirstLook(Access.Suggest(reports, rows, settings, why)));
+        Check("and says nothing when all is well", null, Access.FirstLook(new List<Suggestion>()));
         reports[2].AppsAllowed = false;
         Check("nothing is offered for a permission that is off for everything", 0, Access.Suggest(reports, rows, settings, why).Count(s => s.Switch.Permission == Permission.Location));
 

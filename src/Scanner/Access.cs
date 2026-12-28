@@ -85,15 +85,13 @@ namespace Shushit
         }
 
         /// <summary>The first thing anyone reads: the permission with the most access that isn't needed.</summary>
-        public static string FirstLook(IEnumerable<PermissionReport> reports, IEnumerable<Suggestion> suggestions)
+        public static string FirstLook(IEnumerable<Suggestion> suggestions)
         {
             var most = suggestions.Where(s => s.Ticked).GroupBy(s => s.Switch.Permission).OrderByDescending(g => g.Select(s => s.App).Distinct().Count()).FirstOrDefault();
             if (most == null) return null;
-            int can = reports.Where(r => r.Permission == most.Key).SelectMany(r => r.Apps).Where(a => !a.IsDesktop && a.On == true).Select(a => a.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             int odd = most.Select(s => s.App).Distinct().Count();
             string verb = most.Key == Permission.Screen ? "capture" : "use";
-            return Wording.Count(can, "Store app", "Store apps") + " can " + verb + " your " + most.Key.ToString().ToLowerInvariant() + ". "
-                + (odd == can ? can == 1 ? "It doesn't seem to need it." : "None of them seem to need it." : odd + (odd == 1 ? " doesn't" : " don't") + " seem to need it.");
+            return Wording.Count(odd, "app", "apps") + " can " + verb + " your " + most.Key.ToString().ToLowerInvariant() + (odd == 1 ? " and doesn't" : " and don't") + " seem to need it.";
         }
 
         /// <summary>What Windows has written down for a switch. Quick, but only a hint: a scan has the last word.</summary>
@@ -212,7 +210,7 @@ namespace Shushit
 
         public static void Press(IList<AppSwitch> switches, bool on, bool closeIfOpen, Action<AppSwitch> onStart)
         {
-            if (switches.Any(s => !PageParser.IsStoreId(s.Id))) throw new ArgumentException("Only Store apps have a switch of their own.");
+            if (switches.Any(s => !PageParser.IsStoreId(s.Id))) throw new ArgumentException("Only apps with their own switch can be switched here.");
             SettingsReader.MakeRoom(closeIfOpen);
             using (var settings = new HiddenSettings())
                 foreach (var page in switches.GroupBy(s => s.Page))
