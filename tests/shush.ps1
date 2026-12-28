@@ -4,8 +4,9 @@
 #   .\tests\shush.ps1 .\bin\Shushit.exe -App Probe     until that app closes, for one in the list of recent apps. It is started, and a minute after it's gone everything comes back
 #   .\tests\shush.ps1 .\bin\Shushit.exe -Scan     scans while it's on, and presses Turn off in the middle of that
 #   .\tests\shush.ps1 .\bin\Shushit.exe -PutBack     ends it with "Put it all back"
+#   .\tests\shush.ps1 .\bin\Shushit.exe -Outside     turns it on the way the Start menu does, without a window
 # Starts nothing unless all three are on, nothing uses the mic or camera, and Windows Settings is closed. Presses only the shared switches.
-param($exe, [switch]$Restart, [string]$App, [switch]$Scan, [switch]$PutBack)
+param($exe, [switch]$Restart, [string]$App, [switch]$Scan, [switch]$PutBack, [switch]$Outside)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Device
 # Asks for each one and says only whether Windows allows it. No sound, picture or place is ever read.
 Add-Type -ReferencedAssemblies System.Device @'
@@ -50,7 +51,7 @@ $before = Get-Saved
 $d = Join-Path $env:TEMP "shushit-shush-$([guid]::NewGuid().ToString('N'))"; $null = New-Item -ItemType Directory $d
 # With this setting it never closes a Settings window that someone is using
 "version=2`r`nintroduced=True`r`nscanOnOpen=True`r`ncloseWindowsSettings=False" | Set-Content "$d\settings.txt" -Encoding Ascii
-$p = Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"" -PassThru
+$p = Start-Process $exe -ArgumentList (@('--settings', "`"$d\settings.txt`"") + @(if ($Outside) { '--shush' })) -PassThru
 $script:win = $null
 function Find-Id($id, $seconds = 5) {
     $until = (Get-Date).AddSeconds($seconds)
@@ -70,6 +71,19 @@ function Push($id, $seconds = 5) {
 $clock = [Diagnostics.Stopwatch]::StartNew()
 function Say($text) { "{0,5:0.0} s  {1}" -f $clock.Elapsed.TotalSeconds, $text }
 try {
+    if ($Outside) {
+        # A question would bring the window up. That's a no.
+        if (-not (Test-Until { (Get-Three) -eq $Off -or $script:p.MainWindowHandle -ne 0 -or $script:p.Refresh() } 60) -or (Get-Three) -ne $Off) { throw "only got to $(Get-Three)" }
+        Say "all three are off, and no window came up: $($p.Refresh(); $p.MainWindowHandle -eq 0)"
+        Start-Sleep 3
+        Say "a desktop program: $([Ask]::All())"
+        # Asking twice only brings the window back
+        Start-Process $exe -ArgumentList '--settings', "`"$d\settings.txt`"", '--shush' -Wait
+        Push 'ShushOff' 10
+        if (-not (Test-Until { (Get-Three) -eq $On } 60)) { throw "still $(Get-Three)" }
+        Say "turned off from its window: $((Find-Id 'ShushOn' 20).Current.Name)"
+        return
+    }
     # The card appears once the first scan is over
     $null = Find-Id 'ShushOn' 45
     # Choosing it isn't a click, so the list opens with the first press of Turn on
