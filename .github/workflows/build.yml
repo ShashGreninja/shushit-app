@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the extension
+        run: node --test extension/test/access.test.mjs extension/test/leave.test.mjs extension/test/link.test.mjs extension/test/log.test.mjs
+      - name: Test and build the app and installer
+        shell: powershell
+        run: .\build.ps1 -Setup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShushitSetup
+          path: bin/ShushitSetup.exe
+          if-no-files-found: error
