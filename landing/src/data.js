@@ -31,13 +31,13 @@ export const STORIES = [
 ];
 export const FACTS = [
   ["Reads", "Which apps used what, and when."],
-  ["Sends", "Nothing, unless you look an app up online."],
-  ["Changes", "Nothing in Windows."],
-  ["Saves", "Your choices, in one small file."],
+  ["Sends", "Nothing by itself."],
+  ["Changes", "Only what you tell it to."],
+  ["Saves", "Your choices and history, on your PC."],
 ];
 export const ASKS = [
-  ["When can I get it?", "Soon. It will be in the Microsoft Store. It's free, and it needs Windows 11."],
-  ["Does it block apps?", "No. It shows you what happened and explains it. To change something, it opens the right page in Windows Settings."],
+  ["When can I get it?", "There's a free test version for Windows 11. A simpler one is coming to the Microsoft Store."],
+  ["Does it block apps?", "The test version can turn an app's access off, and back on. Windows doesn't allow that for every app, so Shush mode turns your mic, camera and location off for all of them at once. The Store version only looks."],
   ["Can it show every use?", "No. Windows keeps only the latest time each app used something, and it doesn't record every kind of screen capture."],
   ["Why does it open Windows Settings?", "Shushit uses Settings to check access. If Settings is already open, Shushit closes it first. You can choose to be asked."],
   ["Can I set my own rules?", "Yes. Choose a preset, then fine-tune it for individual apps."],

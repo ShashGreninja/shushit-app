@@ -26,4 +26,14 @@ const SUMS = ["Banned", "$16.5m", "$7.8m", "$5.6m"];
 export const stories = () => STORIES.map(([h, t, who, url], i) => `<li class="story rise"><b class="sum" aria-hidden="true">${SUMS[i]}</b><h3>${q(h)}</h3><div><p>${q(t)}</p><a href="${url}">${who}</a></div></li>`).join("\n");
 export const facts = () => `<dl class="facts">${FACTS.map(([a, b]) => `<div class="rise"><dt>${a}</dt><dd>${q(b)}</dd></div>`).join("")}</dl>`;
 export const asks = () => ASKS.map(([a, b], i) => `<details name="asks"${i ? "" : " open"}><summary>${q(a)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9Q12 18 20 9"/></svg></summary><p>${q(b)}</p></details>`).join("\n");
+/* global RELEASE */
+const soon = "<span class=\"soon\">Coming soon</span>", command = `irm ${RELEASE.script} | iex`;
+export const places = () => `<li class="place main rise"><h3>Installer</h3><p>The easiest way. You don\u2019t need to be an administrator.</p>
+${RELEASE.online ? `<a class="btn" href="${RELEASE.installer}">Download for Windows</a>` : soon}
+${RELEASE.online ? `<div class="fine"><p>Windows will probably warn you, because we haven\u2019t signed Shushit yet. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+<p>Test version ${RELEASE.version}, ${(RELEASE.bytes / 1e6).toFixed(1)}&nbsp;MB. SHA-256 checksum:<br><code>${RELEASE.sha256.toLowerCase()}</code></p></div>` : ""}</li>
+<li class="place rise"><h3>Prefer the terminal?</h3><p>Use PowerShell or Terminal, not Command Prompt.</p>
+${RELEASE.online ? `<div class="command"><code id="command">${command}</code><button type="button" class="btn" data-copy="command" aria-label="Copy the command">Copy</button></div>
+<p class="fine">It checks the download, installs it and opens Shushit. Windows usually doesn\u2019t warn you this way. <a href="${RELEASE.source}">Read the script</a></p>` : soon}</li>
+<li class="place rise"><h3>Microsoft Store</h3><p>A simpler version that only looks, and never changes anything.</p>${soon}</li>`;
 export const join = () => `<form class="join" method="post"${LIST ? ` action="${LIST}"` : ""} novalidate><p>The first 1,000 people on the mailing list get lifetime free access.</p><div class="field"><label for="email">Your email address</label><input id="email" name="email_address" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="said"><button class="btn">Join</button></div><p class="said" id="said" role="status"></p></form>`;

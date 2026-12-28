@@ -45,6 +45,8 @@ npm install
 npm run build
 ```
 
+The download section takes its version, address and checksum from `landing/release.json`. It says "Coming soon" until `online` is `true`, so change that only once the installer and `site/install.ps1` are really online. `landing/test-install.ps1 -Setup <ShushitSetup.exe>` tries the script without touching an installed Shushit.
+
 ## Running the experiments
 
 They need Windows 11 and Windows PowerShell 5.1. No admin rights.
