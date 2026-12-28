@@ -8,6 +8,7 @@ The first piece is a free scanner. It shows which apps have used your mic, camer
 - `src/Scanner/` is the scanner. `KnownApps.txt` in there explains common programs, one per line, and is the easiest place to help out.
 - `src/Setup/` is the installer and uninstaller.
 - `src/Cli/` is the command-line version.
+- `releases/` has the notes that go with each download.
 - `apps/reasons.csv` says where the reasons for known apps come from.
 - `pitches/` has three ideas for pitching it.
 - `logo/` holds the logo. The app draws it from the same shapes, in `MainWindow.xaml`.
