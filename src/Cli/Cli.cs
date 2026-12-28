@@ -81,7 +81,7 @@ namespace Shushit
 
         public sealed class Line { public AppRow App; public Permission Permission; public Use Use; public bool Flagged; }
 
-        /// <summary>Every use in the period, the ones worth a look first.</summary>
+        /// <summary>Every use in the period, the ones to check first.</summary>
         public static List<Line> Lines(IEnumerable<AppRow> rows, Settings settings, DateTime cutoff, Permission? only)
         {
             return rows.SelectMany(r => All.Where(p => r.Uses.ContainsKey(p) && r.Uses[p].Since(cutoff) && (only == null || only == p))
@@ -105,7 +105,7 @@ namespace Shushit
             }
             s.AppendLine(lines.Count == 0 ? "Nothing used your microphone, camera, location or screen " + when + "."
                 : flagged == 0 ? "Nothing unusual " + when + ". " + Wording.Count(lines.Select(l => l.App).Distinct().Count(), "app", "apps") + " did only what your rules expect."
-                : Wording.Count(flagged, "use is", "uses are") + " worth a look, out of " + lines.Count + " " + when + ".");
+                : Wording.Count(flagged, "use", "uses") + " to check, out of " + lines.Count + " " + when + ".");
             if (flagged > 0) s.AppendLine("To see why, type: shushit why \"" + lines[0].App.Name + "\"");
             if (!all && lines.Count > flagged) s.AppendLine("To see everything, add --all");
             return s.ToString();
@@ -221,7 +221,7 @@ namespace Shushit
     }
 
     /// <summary>
-    /// The command line itself. Ends with 0 when nothing stands out, 1 when something is worth a look,
+    /// The command line itself. Ends with 0 when there is nothing to check, 1 when there is something,
     /// and 2 when it couldn't do what was asked.
     /// </summary>
     public static class Cli
@@ -229,7 +229,7 @@ namespace Shushit
         const string Help = @"Shushit shows which apps used your microphone, camera, location and screen.
 It reads what Windows recorded and changes no permissions. Nothing leaves this PC.
 
-  shushit                 scan, and show what's worth a look
+  shushit                 scan, and show what there is to check
   shushit why <app>       scan, and explain one app
   shushit fine <app>      scan, and stop pointing out what this app did
   shushit know <app>      say what an app is, without scanning
@@ -249,7 +249,7 @@ It reads what Windows recorded and changes no permissions. Nothing leaves this P
 A scan reads the pages of Windows Settings, kept off the screen, for a few seconds.
 It can't run while Settings is open. It uses the same rules as the Shushit app.
 
-Ends with 0 when nothing stands out, 1 when something does, 2 if it failed.";
+Ends with 0 when there is nothing to check, 1 when there is something, 2 if it failed.";
 
         [STAThread]
         static int Main(string[] args)

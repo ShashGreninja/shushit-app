@@ -427,7 +427,7 @@ static class ScannerTests
         Check("what stands out comes first, and old uses stay out", "Block \"Puzzle\" True, Zoom False", string.Join(", ", lines.Select(l => l.App.Name + " " + l.Flagged)));
         string table = CliText.Table(lines, Period.Week, false, now, India);
         Check("the short table leaves out expected uses", false, table.Contains("Zoom"));
-        Check("and counts what stands out", true, table.Contains("1 use is worth a look, out of 2 in the last 7 days."));
+        Check("and counts what there is to check", true, table.Contains("1 use to check, out of 2 in the last 7 days."));
         Check("everything can be shown", true, CliText.Table(lines, Period.Week, true, now, India).Contains("Zoom"));
         Check("an empty scan says so", true, CliText.Table(new List<CliText.Line>(), Period.Month, false, now, India).StartsWith("Nothing used your"));
         string json = CliText.Json(lines, Period.Week, settings.Preset, now);
