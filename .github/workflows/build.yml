@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   build:
+    # Private copies would use up paid minutes
+    if: ${{ !github.event.repository.private }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
