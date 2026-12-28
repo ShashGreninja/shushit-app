@@ -36,13 +36,13 @@ It is a Windows app that finds and removes unnecessary app permissions, watches 
 | Reporting | Weekly summary; immediate alerts only for suspicious activity |
 | Data | Activity never leaves the device |
 | Family sync | Rules only, end-to-end encrypted |
-| Free tier | For everybody |
-| Paid tier | Always-on enforcement, family, detailed history and custom rules |
+| Free tier | The whole app on your own computer, whatever system it runs (2026-12-28) |
+| Paid tier | Family mode only (2026-12-28) |
 | Price | Decided after testing |
 | Source code | Everything open source |
 | If Microsoft adds app prompts | Become the autopilot that answers them |
 | Validation | Release a free scanner first |
-| Launch | Scanner on the Microsoft Store; full app from our own website |
+| Launch | Scanner on the Microsoft Store; full app from our own website, as an unsigned beta first, then signed free through SignPath if it accepts us |
 | Builder | One person, full-time |
 
 ### Not in v1
@@ -314,22 +314,19 @@ History is kept for 30 days on the free tier **[Proposed]**. Users can delete it
 ## 8. Business
 
 ### Free and paid
+**Decided 2026-12-28.** This replaces the earlier plan, which also charged for always-on enforcement, custom rules and full history.
+
 | Free | Paid |
 |---|---|
-| Scan and one-click fix | Always-on enforcement: restores your choices when Windows or an app changes them |
-| Presets | Custom rules |
-| Cookie rejection | Family: several PCs, shared rules |
-| Camera, mic and location alerts | Full history and timeline |
-| Weekly summary | |
+| Everything on your own computer: scan, switching off, Shush mode, "Keep things off", rules, alerts, history, websites and the extension | Family mode: looking after several people's computers, with shared rules |
 
-Safety alerts and undo stay free.
-
-O&O ShutUp10 Premium already [charges for continuous enforcement](https://www.oo-software.com/en/shutup10/editions), which suggests some demand.
-
+- **Charge for the service, not the code.** Family mode needs a server that somebody has to run.
+- **Never charge by operating system.** Linux and Mac versions follow the same split.
+- **Never move something from free to paid.** Say from the first release that family mode will be a paid extra.
 ### Main tension: everything open source, but paid features
-Anyone could build a copy with the local paid features unlocked. So:
-- The most defensible paid feature is **family sync**, because it includes a running service.
-- Also charge for convenience: signed installers, automatic updates and support.
+Anyone could build a copy with paid features unlocked, so nothing that runs only on the user's own PC is paid.
+- **Family mode's code inside the app is open too.** SignPath signs nothing with closed parts in it. People pay for the service behind it.
+- **Never sell the same code under a second, commercial licence.** SignPath rules that out.
 - Protect the name and logo as trademarks, so copies cannot pose as the original.
 - Prefer a licence that requires modified versions to stay open, such as GPL for the app and AGPL for the sync server **[Proposed]**. Check compatibility with reused cookie rules.
 - Accept that some technical users will never pay. They bring trust and contributions.
@@ -344,7 +341,12 @@ Anyone could build a copy with the local paid features unlocked. So:
 - **Versions** can't start with 0 and must end with 0, so the first release is 1.0.0.0.
 - **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
 
-**The full app comes from our own website,** as a signed installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. A certificate costs about $150 to $300 a year, or nothing if [SignPath](https://signpath.org/terms) accepts the project. New downloads can still show a warning at first.
+**The full app comes from our own website,** as an installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. The founder doesn't want to pay for a certificate now **[Decided 2026-12-28]**. The order:
+1. **An installer,** with an uninstaller that ends Shush mode first and removes everything Shushit added.
+2. **An unsigned beta** for 10 to 20 people we know. Windows warns them, and they have to choose "Run anyway". PCs with Smart App Control on may refuse it.
+3. **Fix what they find,** then publish the source and release to everyone.
+4. **Apply to [SignPath](https://signpath.org/terms).** It is free, but everything must be open source, already released and known to some people. It can refuse, end it without notice, or cancel the certificate for past releases too. Windows would name SignPath Foundation as the publisher. Its terms say nothing about paid services, so **ask before relying on it**.
+5. **Buy our own certificate** once family mode earns money, about $150 to $300 a year. The warning may come back for a while after the change **[Inferred]**.
 
 Checked again on 2026-12-28:
 - **A Store package can't hold the full app as it is.** [What it writes for the current user stays private to the package](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization), so browsers wouldn't find the link to the extension and Windows wouldn't start Shushit after a restart in Shush mode **[Inferred, not tried]**. A special permission lifts that, and it has to be justified to Microsoft.
@@ -354,7 +356,7 @@ Checked again on 2026-12-28:
 - **"Open in Shush mode" on right-click [Not built].** The installer can add it for programs and shortcuts, under "Show more options" on Windows 11. The short menu needs [a separate signed component](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer). It would use the same code as "Until an app closes".
 
 ### Pricing test
-Once the free app has steady users, offer different prices and structures (yearly, one-time, family) and compare **actual purchases**, not survey answers.
+Nobody has shown yet that they would pay. **Before building family mode,** ask the mailing list whether they would use it and what for. Then offer different prices (yearly or one-time) as a pre-order, and compare **actual purchases**, not survey answers.
 
 ### Legal checks before launch
 - Whether accepting consent walls for users creates problems for the user or the company. Setup must make this behaviour clear.
@@ -436,7 +438,7 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **Websites page,** built 2026-12-27 because the founder missed the sites inside Chrome's details: one row per site, the same table and filters as Apps, and it follows along while open. `tests\websites.ps1` tries it in the real app with made-up sites.
 - **Problem log,** in `problems.txt` next to the settings: failed scans and switches, files that couldn't be read or saved, messages from the browser that were refused, and crashes. It stays on the PC for 30 days, and leaves out website names and the person's own folder name. The extension also tells apart "can't find the app", "not let in", "stopped" and "said no".
 - **Not caught:** when another app starts Shushit, Windows may keep its registry entries private, and the browser can't find it. Shushit can't tell. The extension does say that the app can't be found. Quitting Shushit and opening it from File Explorer should fix it **[Unverified]**.
-- **Still missing:** signed updates and an installer. Both need a certificate, which only the founder can get.
+- **Still missing:** an installer, a clean uninstall and updates. None of them has to wait for a certificate (section 8).
 
 ### Phase 3: Extension
 Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, walls, wipe-on-close, connection to the app.
@@ -452,9 +454,9 @@ Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, wal
 - **Before release:** stores give the extension a new address, which has to be added in `src/Scanner/Sites.cs`. The privacy policy must cover website names. Brave, Opera and Firefox are untested. Banners need a look from inside the EU, because most sites show none in India.
 
 ### Phase 4: Paid tier
-Always-on enforcement and custom rules first. Then the pricing test. Build family sync last, since it is the only part needing servers.
+Family mode only. Ask people and test the price first, because it is the only part that needs servers.
 
-**Status, 2026-12-27:** a first version of always-on enforcement, "Keep things off", is on `feature/keep-it-off`. It is off by default and not locked behind payment.
+**"Keep things off" was planned as a paid feature and is now free.** Its first version, from 2026-12-27, is on `feature/keep-it-off` and is off by default.
 
 - When a switch comes back on, the user is told first. Shushit switches it off again only after two minutes without input, and not while the PC is locked, something fills the screen, the microphone or camera is in use, or Windows Settings is open.
 - **Once for each switch [Proposed].** Windows doesn't say who turned it back on, and it may have been the user. If it comes back a second time, Shushit only mentions it.
@@ -485,7 +487,7 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 |---|---|---|
 | Microsoft builds this into Windows | Parts become redundant | Become the autopilot. **This depends on Microsoft letting outside apps set those permissions, which is unknown** |
 | A Windows update changes the Settings page the app relies on | Fixes and always-on enforcement stop working | Confirm every change with Windows, test on preview builds, and fall back to opening the right page for the user |
-| Hidden changes fail or take keyboard focus | Always-on enforcement is unreliable or interrupts people, which weakens the paid tier | Make changes when the PC is idle, confirm and retry; this passed 100 of 100 on one PC. If it fails on other PCs or Windows versions, drop unattended enforcement and offer a one-click "restore my choices" instead |
+| Hidden changes fail or take keyboard focus | "Keep things off" is unreliable or interrupts people | Make changes when the PC is idle, confirm and retry; this passed 100 of 100 on one PC. If it fails on other PCs or Windows versions, drop unattended enforcement and offer a one-click "restore my choices" instead |
 | Security software flags the app | Users cannot install it | Sign releases, use documented features where possible, contact vendors early |
 | A wrong block during an important call | Uninstall and bad reviews | Cautious defaults, quick prompt, instant undo |
 | Cookie rules break as sites change | Constant upkeep for one person | Reuse and contribute to shared rules |
@@ -497,9 +499,10 @@ Extension criteria: at least 80% of recognised banners in the 100-site test end 
 1. Trademark check on the name Shushit.
 2. Launch countries. This affects which cookie banners matter and what the law requires.
 3. Should every preset ask at accept-or-pay walls, not only Strict? These sites set 42 times more tracking cookies, and wiping can't undo what was already sent.
-4. Price and payment structure.
-5. Final licences.
-6. Final pass marks for the scanner.
+4. Family mode's price and payment structure.
+5. Final licences. Publishing the source is hard to undo, so settle this first.
+6. **What "lifetime free access" gives the first 1,000 people on the mailing list,** now that the app is free for everyone. The landing page's questions promise "everything we add to Shushit, including features that others will pay for", which includes family mode. That page isn't live yet, so it can still change. Free family mode for life would cost us server money for each of them. A free first year or a lasting discount is safer. Whoever joined under the old promise keeps it.
+7. Final pass marks for the scanner.
 7. How long can the project run before it needs income?
 
 ## Sources
