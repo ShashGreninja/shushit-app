@@ -1,5 +1,5 @@
 # Installs, updates and uninstalls with the installer's own buttons, in a folder of its own and next to any real installation.
-#   .\tests\setup.ps1 .\bin\ShushitSetup.exe     takes about a minute. Changes no permission
+#   .\installer\tests\setup.ps1 .\bin\ShushitSetup.exe     takes about a minute. Changes no permission
 #   -Pictures X     also saves pictures of the installer's window in folder X
 param($setup, [string]$Pictures)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -48,7 +48,7 @@ try {
     Push $w 'Close'; $null = $p.WaitForExit(5000)
     Check 'ends with 0' ($p.ExitCode -eq 0)
     Check 'the app, extension, uninstaller and licences are there, and nothing else' (((Get-ChildItem "$d\app").Name -join ' ') -eq 'extension LICENSE.txt Outfit-OFL.txt Shushit.exe Uninstall.exe')
-    $source = Get-ChildItem "$PSScriptRoot\..\extension" -File | Where-Object Name -ne 'README.md' | Get-FileHash
+    $source = Get-ChildItem "$PSScriptRoot\..\..\extension" -File | Where-Object Name -ne 'README.md' | Get-FileHash
     Check 'the extension is complete' ((@((Get-ChildItem "$d\app\extension" | Get-FileHash).Hash) -join ' ') -eq ($source.Hash -join ' '))
     Start-Sleep 2
     Check 'watches, as asked' ((Get-Ours).Count -eq 1 -and (Select-String "$d\data\settings.txt" -Pattern '^watch=True' -Quiet))

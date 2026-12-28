@@ -1,6 +1,6 @@
 # Switches several Store apps off at once with the app's own button, then presses "Undo all" and compares every permission.
-#   .\tests\several.ps1 .\bin\Shushit.exe [most]     takes about a minute and a half, and the PC has to stay unlocked
-#   .\tests\several.ps1 .\bin\Shushit.exe -Only microphone/Microsoft.ScreenSketch_8wekyb3d8bbwe     only that one switch
+#   .\app\tests\several.ps1 .\bin\Shushit.exe [most]     takes about a minute and a half, and the PC has to stay unlocked
+#   .\app\tests\several.ps1 .\bin\Shushit.exe -Only microphone/Microsoft.ScreenSketch_8wekyb3d8bbwe     only that one switch
 # Apps that are running are left alone, because Windows may close an app when its access changes.
 param([Parameter(Mandatory)]$exe, $most = 5, [string]$Only)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes

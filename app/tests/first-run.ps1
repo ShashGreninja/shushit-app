@@ -1,5 +1,5 @@
 # Starts the app as a new person would, with no settings at all, and checks that it waits to be told before it scans.
-#   .\tests\first-run.ps1 .\bin\Shushit.exe     takes about a minute. Reads the permissions, changes none
+#   .\app\tests\first-run.ps1 .\bin\Shushit.exe     takes about a minute. Reads the permissions, changes none
 param($exe)
 if (Get-Process SystemSettings -ErrorAction SilentlyContinue) { 'Windows Settings is open, and the first scan would close it, so nothing was tried'; exit }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes

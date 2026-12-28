@@ -1,5 +1,5 @@
 # Uninstalls while the undo list names something nobody can read any more. It has to say so before it removes anything.
-#   .\tests\setup-still-off.ps1 .\bin\ShushitSetup.exe     scans once, presses no switch
+#   .\installer\tests\setup-still-off.ps1 .\bin\ShushitSetup.exe     scans once, presses no switch
 # Not at the same time as setup.ps1: they use the same places in the registry.
 #   -Gone     the app on that list was removed instead, so there is nothing to wait for
 param($setup, [switch]$Gone)

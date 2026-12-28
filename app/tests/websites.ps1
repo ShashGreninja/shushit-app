@@ -1,5 +1,5 @@
 # Opens the Websites page with made-up sites and checks that it follows along, and that the problem log is kept.
-#   .\tests\websites.ps1 .\bin\Shushit.exe     takes about 20 seconds. Never scans, and leaves the browser's registration alone
+#   .\app\tests\websites.ps1 .\bin\Shushit.exe     takes about 20 seconds. Never scans, and leaves the browser's registration alone
 param([Parameter(Mandatory)]$exe)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $Automation = [Windows.Automation.AutomationElement]

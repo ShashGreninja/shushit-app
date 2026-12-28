@@ -1,6 +1,6 @@
 # Presses the app's own buttons: switches Snipping Tool's microphone off, then "Put it all back". Changes nothing else.
-#   .\tests\journey.ps1 .\bin\Shushit.exe     takes about two minutes, and the PC has to stay unlocked
-#   .\tests\journey.ps1 .\bin\Shushit.exe -KeepOff     tries "Keep things off" instead: nobody may touch the PC for about four minutes
+#   .\app\tests\journey.ps1 .\bin\Shushit.exe     takes about two minutes, and the PC has to stay unlocked
+#   .\app\tests\journey.ps1 .\bin\Shushit.exe -KeepOff     tries "Keep things off" instead: nobody may touch the PC for about four minutes
 param($exe, [switch]$KeepOff)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [Windows.Automation.AutomationElement]; $S = [Windows.Automation.TreeScope]::Descendants

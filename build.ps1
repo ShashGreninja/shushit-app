@@ -12,7 +12,7 @@ if ($Screenshots) { $Out = Join-Path $PSScriptRoot 'bin\screenshots' }
 $ErrorActionPreference = 'Stop'
 $fw  = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $csc = Join-Path $fw 'csc.exe'
-$src = Join-Path $PSScriptRoot 'src\Scanner'
+$src = Join-Path $PSScriptRoot 'app'
 $null = New-Item -ItemType Directory -Force $out
 
 $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\UIAutomationClient.dll', 'WPF\UIAutomationTypes.dll', 'System.Xaml.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions.dll', 'System.dll' |
@@ -20,9 +20,9 @@ $refs = 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFram
 $common = @('/nologo', '/optimize+', '/warn:4', '/warnaserror+', '/codepage:65001', "/win32manifest:$src\app.manifest") + $refs
 $edition = if ($Store) { '/define:STORE' } else { "$src\Switching.cs", "$src\Access.cs", "$src\Sites.cs", "$src\Websites.cs", "$src\Startup.cs", "$src\Starts.cs", "$src\Away.cs", "$src\Shush.cs", "$src\ShushMode.cs", "$src\Outside.cs", "$src\Shortcut.cs" }
 $logic = "$src\Version.cs", "$src\Report.cs", "$src\Problems.cs", "$src\SettingsReader.cs", "$src\AppTable.cs", "$src\ProgramInfo.cs", "$src\Settings.cs", "$src\Clues.cs", "$src\Insights.cs", "$src\Live.cs", "/res:$src\KnownApps.txt,KnownApps.txt"
-$cli = "$PSScriptRoot\src\Cli\Cli.cs"
+$cli = "$PSScriptRoot\cli\Cli.cs"
 
-& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$src\Access.cs" "$src\Sites.cs" "$src\Startup.cs" "$src\Starts.cs" "$src\Shush.cs" "$src\Outside.cs" "$src\Shortcut.cs" "$PSScriptRoot\tests\scanner\ScannerTests.cs"
+& $csc @common /target:exe /main:ScannerTests "/out:$out\ScannerTests.exe" $logic $cli "$src\Access.cs" "$src\Sites.cs" "$src\Startup.cs" "$src\Starts.cs" "$src\Shush.cs" "$src\Outside.cs" "$src\Shortcut.cs" "$PSScriptRoot\app\tests\ScannerTests.cs"
 if ($LASTEXITCODE) { throw 'The tests did not compile' }
 & "$out\ScannerTests.exe"
 if ($LASTEXITCODE) { throw 'Tests failed' }
@@ -66,7 +66,7 @@ if ($Setup) {
         $writer.AddResource('fonts/outfit-regular.ttf', (New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes("$src\fonts\Outfit-Regular.ttf"))))
         $writer.Close()
         $inside = if ($name -eq 'Uninstall') { '/define:UNINSTALL' } else { "/res:$out\Shushit.exe,Shushit.exe", "/res:$out\Uninstall.exe,Uninstall.exe", "/res:$PSScriptRoot\LICENSE,LICENSE.txt", "/res:$src\fonts\Outfit-OFL.txt,Outfit-OFL.txt", $parts | ForEach-Object { $_ } }
-        & $csc @common /target:winexe "/out:$out\$name.exe" "/win32icon:$src\app.ico" "/res:$PSScriptRoot\src\Setup\Setup.xaml,Setup.xaml" "/res:$fonts,$name.g.resources" "/res:$out\extension.txt,extension.txt" $inside "$src\Version.cs" "$src\Shortcut.cs" "$PSScriptRoot\src\Setup\Place.cs" "$PSScriptRoot\src\Setup\Setup.cs"
+        & $csc @common /target:winexe "/out:$out\$name.exe" "/win32icon:$src\app.ico" "/res:$PSScriptRoot\installer\Setup.xaml,Setup.xaml" "/res:$fonts,$name.g.resources" "/res:$out\extension.txt,extension.txt" $inside "$src\Version.cs" "$src\Shortcut.cs" "$PSScriptRoot\installer\Place.cs" "$PSScriptRoot\installer\Setup.cs"
         Remove-Item $fonts
         if ($LASTEXITCODE) { throw "$name did not compile" }
     }

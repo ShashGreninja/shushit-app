@@ -1,10 +1,10 @@
 # Presses the app's own Shush mode buttons: on, checks that a desktop program is really refused, off. The mic, camera and location are off for about ten seconds.
-#   .\tests\shush.ps1 .\bin\Shushit.exe     takes about a minute, and the PC has to stay unlocked
-#   .\tests\shush.ps1 .\bin\Shushit.exe -Restart     stops the app while Shush mode is on, starts it the way Windows would, and lets it end by itself
-#   .\tests\shush.ps1 .\bin\Shushit.exe -App Probe     until that app closes, for one in the list of recent apps. It is started, and a minute after it's gone everything comes back
-#   .\tests\shush.ps1 .\bin\Shushit.exe -Scan     scans while it's on, and presses Turn off in the middle of that
-#   .\tests\shush.ps1 .\bin\Shushit.exe -PutBack     ends it with "Put it all back"
-#   .\tests\shush.ps1 .\bin\Shushit.exe -Outside     turns it on the way the Start menu does, without a window
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe     takes about a minute, and the PC has to stay unlocked
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe -Restart     stops the app while Shush mode is on, starts it the way Windows would, and lets it end by itself
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe -App Probe     until that app closes, for one in the list of recent apps. It is started, and a minute after it's gone everything comes back
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe -Scan     scans while it's on, and presses Turn off in the middle of that
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe -PutBack     ends it with "Put it all back"
+#   .\app\tests\shush.ps1 .\bin\Shushit.exe -Outside     turns it on the way the Start menu does, without a window
 # Starts nothing unless all three are on, nothing uses the mic or camera, and Windows Settings is closed. Presses only the shared switches.
 param($exe, [switch]$Restart, [string]$App, [switch]$Scan, [switch]$PutBack, [switch]$Outside)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Device

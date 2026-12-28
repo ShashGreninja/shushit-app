@@ -1,5 +1,5 @@
 # Measures what watching costs: processor time, memory and network connections. Uses its own settings and changes nothing.
-#   .\tests\watching-cost.ps1 .\bin\Shushit.exe [seconds]
+#   .\app\tests\watching-cost.ps1 .\bin\Shushit.exe [seconds]
 param([Parameter(Mandatory)]$exe, $seconds = 45)
 $d = Join-Path $env:TEMP "shushit-cost-$([guid]::NewGuid().ToString('N'))"; $null = New-Item -ItemType Directory $d
 "version=2`r`nwatch=True`r`nscanOnOpen=False`r`nintroduced=True" | Set-Content "$d\settings.txt" -Encoding Ascii
