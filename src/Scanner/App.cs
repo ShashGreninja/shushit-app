@@ -25,9 +25,9 @@ namespace Shushit
     {
         static readonly Permission[] Permissions = { Permission.Microphone, Permission.Camera, Permission.Location, Permission.Screen };
         #if STORE
-        enum PageName { Overview, Apps, Rules, Settings }
+        enum PageName { Home, Apps, Rules, Settings }
 #else
-        enum PageName { Overview, Apps, Websites, Access, Settings }
+        enum PageName { Home, Apps, Websites, Access, Settings }
 #endif
         /// <summary>True on a page that doesn't need a scan. It isn't replaced while one runs, or after it.</summary>
         bool Alone
@@ -64,7 +64,7 @@ namespace Shushit
         readonly Dictionary<PageName, RadioButton> nav = new Dictionary<PageName, RadioButton>();
         readonly string settingsPath;
         Settings settings;
-        PageName current = PageName.Overview;
+        PageName current = PageName.Home;
         ScanResult result;
         Period period;
         string failure;
@@ -148,7 +148,7 @@ namespace Shushit
             window.ContentRendered += delegate { ApplyWatching(); if (settings.ScanOnOpen) Scan(settings.CloseWindowsSettings); };
             status.Text = "Not scanned yet";
             scan.Content = "Scan this PC";
-            nav[PageName.Overview].IsChecked = true;
+            nav[PageName.Home].IsChecked = true;
         }
 
         T Get<T>(string name) where T : class { return (T)window.FindName(name); }
@@ -185,7 +185,7 @@ namespace Shushit
             progress.Visibility = scanning && !results ? Visibility.Visible : Visibility.Collapsed;
             status.Visibility = scanning && results ? Visibility.Collapsed : Visibility.Visible;
             UpdateNav();
-            if (current == PageName.Overview) ShowOverview();
+            if (current == PageName.Home) ShowHome();
 #if !STORE
             else if (current == PageName.Websites) ShowWebsites();
             else if (current == PageName.Access && tuning) ShowRules();

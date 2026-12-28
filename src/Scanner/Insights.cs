@@ -21,7 +21,7 @@ namespace Shushit
     }
 
     /// <summary>
-    /// The numbers behind the overview's charts. Windows keeps only the latest use for each app and
+    /// The numbers behind the home page's charts. Windows keeps only the latest use for each app and
     /// permission, so that is all these count: they never stand for every use.
     /// </summary>
     public static class Insights

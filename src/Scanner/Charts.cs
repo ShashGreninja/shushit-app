@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace Shushit
 {
-    /// <summary>Shared drawing for the overview's charts. Colours come from the window, so they follow the theme.</summary>
+    /// <summary>Shared drawing for the home page's charts. Colours come from the window, so they follow the theme.</summary>
     abstract class Chart : FrameworkElement
     {
         ToolTip tip;
@@ -282,30 +282,6 @@ namespace Shushit
             FormattedText n = owner.Words(number, 34, "Ink"), u = owner.Words(under, 12, "Quiet");
             dc.DrawText(n, new Point(c.X - n.Width / 2, c.Y - (n.Height + u.Height) / 2 - 1));
             dc.DrawText(u, new Point(c.X - u.Width / 2, c.Y + (n.Height - u.Height) / 2 - 1));
-        }
-    }
-
-    /// <summary>A half ring of pieces, filled up to a percentage.</summary>
-    sealed class Gauge : Chart
-    {
-        const int Pieces = 19;
-        readonly int percent;
-        readonly string label;
-
-        public Gauge(int value, string under) { percent = value; label = under; Summary = value + "% " + under; }
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            // Wider than a half circle, so the ends tuck in around the number
-            const double spread = 200, each = spread / Pieces;
-            double r = Math.Min(ActualWidth / 2, ActualHeight / 1.2);
-            if (r < 40) return;
-            var c = new Point(ActualWidth / 2, (ActualHeight - r * 1.2) / 2 + r);
-            int filled = percent == 0 ? 0 : Math.Max(1, percent * Pieces / 100);
-            for (int i = 0; i < Pieces; i++) Wedge(dc, Paint(i < filled ? "Violet" : "Off"), c, r, r * 0.68, -spread / 2 + i * each + 0.9, -spread / 2 + (i + 1) * each - 0.9);
-            FormattedText n = Words(percent + "%", 34, "Ink"), u = Words(label, 12, "Quiet");
-            dc.DrawText(n, new Point(c.X - n.Width / 2, c.Y - n.Height + 4));
-            dc.DrawText(u, new Point(c.X - u.Width / 2, c.Y + 4));
         }
     }
 

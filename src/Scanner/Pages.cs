@@ -59,7 +59,7 @@ namespace Shushit
 
         void BuildNav(StackPanel list)
         {
-            NavItem(list, PageName.Overview, "\uE80F", null);
+            NavItem(list, PageName.Home, "\uE80F", null);
             appsBadge = Text(null, S, "OnBright");
             NavItem(list, PageName.Apps, "\uE71D", Pill(appsBadge, "Hot", 7));
 #if !STORE
@@ -124,7 +124,7 @@ namespace Shushit
             int flagged = result == null ? 0 : Flagged(AppTable.Cutoff(period, DateTime.Now)).Count;
             appsBadge.Text = flagged.ToString();
             ((UIElement)appsBadge.Parent).Visibility = flagged > 0 ? Visibility.Visible : Visibility.Collapsed;
-            AutomationProperties.SetName(nav[PageName.Apps], flagged > 0 ? "Apps, " + flagged + " worth a look" : "Apps");
+            AutomationProperties.SetName(nav[PageName.Apps], flagged > 0 ? "Apps, " + flagged + " to check" : "Apps");
         }
 
         void Header(string title, bool byPeriod, bool withoutScan = false)
@@ -136,39 +136,45 @@ namespace Shushit
             if (byPeriod) periods.Child = Choices("Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; CloseDetails(); Show(); });
         }
 
-        // ---------------------------------------------------------------- Overview
+        // ---------------------------------------------------------------- Home
 
-        void ShowOverview()
+        void ShowHome()
         {
-            Header("Overview", true);
+            Header("Home", true);
             if (NothingToShow()) return;
             DateTime now = DateTime.Now, cutoff = AppTable.Cutoff(period, now);
             List<AppRow> used = result.Rows.Where(r => r.UsedSince(cutoff)).ToList(), flagged = Flagged(cutoff);
             List<LastUse> uses = Insights.Uses(result.Rows, cutoff, now);
 
-            Grid board = Split("*,10,290", "112,10,1.15*,10,*");
+            Grid board = Split("*", "Auto,10,112,10,*");
+            board.RowDefinitions[0].MinHeight = 176;
+#if STORE
+            Put(board, FindingCard(used, flagged), 0, 0);
+#else
+            Grid top = Split("*,10,*", "*");
+            Put(top, FindingCard(used, flagged), 0, 0);
+            Put(top, ShushCard(), 2, 0);
+            Put(board, top, 0, 0);
+#endif
             Grid totals = Split("*,10,*,10,*,10,*", "*");
             for (int i = 0; i < Permissions.Length; i++) Put(totals, PermissionTotal(Permissions[i], cutoff, flagged), i * 2, 0);
-            Put(board, totals, 0, 0);
-
-            Grid middle = Split("2*,10,*", "*");
+            Put(board, totals, 0, 2);
             List<Bucket> buckets = Insights.Timeline(uses, cutoff, now);
-            Put(middle, Card("Latest uses", Text(buckets[0].IsMonth ? "By month" : "By day", S, "Quiet"), new Timeline(buckets)), 0, 0);
-            Put(middle, AllowedCard(cutoff), 2, 0);
-            Put(board, middle, 0, 2);
+            Put(board, Card("Latest uses", Text(buckets[0].IsMonth ? "By month" : "By day", S, "Quiet"), new Timeline(buckets)), 0, 4);
+            Fill(board, FoldHeight);
 
-            Grid bottom = Split("*,10,1.5*", "*");
-            Put(bottom, FindingCard(used, flagged), 0, 0);
-            Put(bottom, KindsCard(used), 2, 0);
-            Put(board, bottom, 0, 4);
-
-            FrameworkElement times = TimesCard(uses);
-            Put(board, times, 2, 0);
-            Grid.SetRowSpan(times, 3);
-            int expected = used.Count == 0 ? 100 : (used.Count - flagged.Count) * 100 / used.Count;
-            Put(board, Card("As your rules expect", null, new Gauge(expected, used.Count == 0 ? "no apps used" : "of " + Wording.Count(used.Count, "app", "apps"))), 2, 4);
-            Fill(board);
+            Grid more = Split("*,40,1.25*,40,*", "320");
+            Put(more, Bare(AllowedCard(cutoff)), 0, 0);
+            Put(more, Bare(KindsCard(used)), 2, 0);
+            Put(more, Bare(TimesCard(uses)), 4, 0);
+            page.Children.Add(Fold("MoreCharts", "More charts", null, more));
         }
+
+        /// <summary>A closed fold, with the gap above it.</summary>
+        const double FoldHeight = 64;
+
+        /// <summary>A card without its box, for inside another one.</summary>
+        static Border Bare(Border card) { card.Style = null; return card; }
 
         /// <summary>Makes one element as tall as the window allows, but never too small to read.</summary>
         void Fill(FrameworkElement one, double rest = 0)
@@ -205,9 +211,12 @@ namespace Shushit
             Id(number, p + "Count");
             bottom.Children.Add(number);
             string state = missing ? "Not available" : off ? "Off" : count == 0 ? "Not used" : odd > 0 ? odd + " to check" : "Expected";
-            Border pill = Pill(Text(state, S, quiet ? "Quiet" : "OnBright"), quiet ? "Off" : odd > 0 ? "Hot" : "Lime", 9);
-            pill.Margin = new Thickness(10, 4, 0, 0);
-            bottom.Children.Add(pill);
+            if (quiet || odd > 0)
+            {
+                Border pill = Pill(Text(state, S, quiet ? "Quiet" : "OnBright"), quiet ? "Off" : "Hot", 9);
+                pill.Margin = new Thickness(10, 4, 0, 0);
+                bottom.Children.Add(pill);
+            }
             text.Children.Add(bottom);
 
             var total = new Button { Style = (Style)window.FindResource("Tile"), Content = text };
@@ -257,13 +266,9 @@ namespace Shushit
                 icons.Children.Add(icon);
             }
             foot.Children.Add(icons);
-            Side(body, foot, Dock.Bottom);
-            if (used.Count > 0)
-            {
-                var share = new ProgressBar { Value = flagged.Count / (double)used.Count, Foreground = Brushes.White, Background = Paint("#3CFFFFFF"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 14) };
-                AutomationProperties.SetName(share, flagged.Count + " of " + Wording.Count(used.Count, "app", "apps"));
-                body.Children.Add(share);
-            }
+            body.Children.Add(foot);
+            foot.VerticalAlignment = VerticalAlignment.Bottom;
+            foot.Margin = new Thickness(0, 16, 0, 0);
             var card = new Border { Style = (Style)window.FindResource("CardBox"), BorderThickness = new Thickness(0), Child = body };
             card.SetResourceReference(Border.BackgroundProperty, "Primary");
             return card;
@@ -285,12 +290,7 @@ namespace Shushit
             Put(pair, Tower("Used", active, most, "Lime"), 0, 0);
             Put(pair, Tower("Unused", unused.Count, most, "Hot"), 2, 0);
             body.Children.Add(pair);
-            FrameworkElement end = null;
-#if !STORE
-            int extra = Suggestions().Count(s => s.Ticked);
-            if (extra > 0) end = Action("Switch off", () => GoTo(PageName.Access), "GoToAccess");
-#endif
-            return Card("Store apps with access", end, body);
+            return Card("Store apps with access", null, body);
         }
 
         static FrameworkElement Tower(string label, int value, int most, string colour)
@@ -390,7 +390,7 @@ namespace Shushit
             var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var which = new Permission?[] { null }.Concat(Permissions.Select(p => (Permission?)p)).ToArray();
             Side(filters, InBox(Choices("Filter", which, p => p == null ? "Everything" : p.ToString(), p => p == null ? "All" : p.ToString(), only, p => { only = p; CloseDetails(); Show(); })), Dock.Left);
-            StackPanel both = Choices("Flagged", new[] { false, true }, f => f ? "Worth a look  " + flagged.Count : "All  " + used.Count, f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; CloseDetails(); Show(); });
+            StackPanel both = Choices("Flagged", new[] { false, true }, f => f ? "To check  " + flagged.Count : "All  " + used.Count, f => f ? "Yes" : "No", onlyFlagged, f => { onlyFlagged = f; CloseDetails(); Show(); });
             AddKey((RadioButton)both.Children[1], "Hot");
             Border look = InBox(both);
             look.Margin = new Thickness(10, 0, 0, 0);
@@ -409,7 +409,7 @@ namespace Shushit
             foreach (AppRow row in shown) list.Children.Add(AppLine(row, cutoff, now));
             if (shown.Count == 0)
             {
-                TextBlock none = Text(only != null && IsMissing(only.Value) ? "This version of Windows doesn't log " + Doing(only.Value) + "." : onlyFlagged ? "Nothing here is worth a look." : "No app used your " + (only == null ? "mic, camera, location or screen" : Name(only.Value)) + Span() + ".", M, "Quiet");
+                TextBlock none = Text(only != null && IsMissing(only.Value) ? "This version of Windows doesn't log " + Doing(only.Value) + "." : onlyFlagged ? "Nothing to check here." : "No app used your " + (only == null ? "mic, camera, location or screen" : Name(only.Value)) + Span() + ".", M, "Quiet");
                 none.Margin = new Thickness(0, 12, 0, 12);
                 list.Children.Add(none);
             }
@@ -442,7 +442,7 @@ namespace Shushit
             bool flagged = Permissions.Any(p => settings.IsWorthALook(app, p, cutoff));
             Put(row, Middle(IconAndName(Icon(app, 32), app.Name, app.Owner == "Windows" ? "Part of Windows" : app.Owner)), 0, 0);
             for (int i = 0; i < Permissions.Length; i++) Put(row, UseCell(app, Permissions[i], cutoff, now), i + 1, 0);
-            return Line(app.Id, "App" + app.Name, app.Name + (flagged ? ", worth a look" : "") + ". Details", row, () => OpenDetails(app));
+            return Line(app.Id, "App" + app.Name, app.Name + (flagged ? ", to check" : "") + ". Details", row, () => OpenDetails(app));
         }
 
         /// <summary>A row of a table that opens its details at the side. "key" is what tells it apart from every other row.</summary>
@@ -480,7 +480,7 @@ namespace Shushit
                 cell.Margin = new Thickness(-9, 0, 0, 0);
                 cell.HorizontalAlignment = HorizontalAlignment.Left;
             }
-            if (known && use.Last != null) cell.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture) + (odd ? "\nWorth a look" : "") + (!app.IsDesktop && use.On == false ? "\nNow off" : "");
+            if (known && use.Last != null) cell.ToolTip = use.Last.Value.ToString("f", CultureInfo.CurrentCulture) + (odd ? "\nNot expected by your rules" : "") + (!app.IsDesktop && use.On == false ? "\nNow off" : "");
             return cell;
         }
 
