@@ -346,6 +346,13 @@ Anyone could build a copy with the local paid features unlocked. So:
 
 **The full app comes from our own website,** as a signed installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. A certificate costs about $150 to $300 a year, or nothing if [SignPath](https://signpath.org/terms) accepts the project. New downloads can still show a warning at first.
 
+Checked again on 2026-12-28:
+- **A Store package can't hold the full app as it is.** [What it writes for the current user stays private to the package](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization), so browsers wouldn't find the link to the extension and Windows wouldn't start Shushit after a restart in Shush mode **[Inferred, not tried]**. A special permission lifts that, and it has to be justified to Microsoft.
+- **An ordinary installer can be listed in the Store too,** but [it has to be signed, installed silently and hosted by us](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), and the same Store rules apply.
+- **Signing from India:** Microsoft's $9.99 a month service [takes individuals only from the USA and Canada](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart). That leaves an ordinary certificate, or SignPath.
+- **No certificate removes the download warning straight away.** [Even the expensive kind stopped doing that in 2024](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). It goes once enough people have installed it, so always sign with the same name.
+- **"Open in Shush mode" on right-click [Not built].** The installer can add it for programs and shortcuts, under "Show more options" on Windows 11. The short menu needs [a separate signed component](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer). It would use the same code as "Until an app closes".
+
 ### Pricing test
 Once the free app has steady users, offer different prices and structures (yearly, one-time, family) and compare **actual purchases**, not survey answers.
 
