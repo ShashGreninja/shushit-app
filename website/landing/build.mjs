@@ -1,11 +1,12 @@
 // node build.mjs  ->  writes the page into ../site, where it opens without a server
 // node build.mjs <folder> ready  ->  the same into another folder, as it will look once the download is online
+// node build.mjs <folder> ready https://shushit.app/  ->  the same for our other address. Both show the page, neither forwards
 import fs from "node:fs"; import path from "node:path"; import { buildSync } from "esbuild"; import { pathToFileURL } from "node:url";
 // The site's address. Shared links, search engines and the sitemap need it in full
-const HOME = "https://shashgreninja.github.io/shushit-site/";
+const HOME = process.argv[4] || "https://shashgreninja.github.io/shushit-site/";
 const site = process.argv[2] || "../site/";
 // What people can download. "online" stays false until the installer and the script can really be reached
-const release = JSON.parse(fs.readFileSync("release.json", "utf8")); release.online ||= process.argv[3] === "ready";
+const release = JSON.parse(fs.readFileSync("release.json", "utf8")); release.online ||= process.argv[3] === "ready"; release.script = HOME + "install.ps1";
 const shared = { bundle: true, minify: true, define: { RELEASE: JSON.stringify(release) } };
 buildSync({ entryPoints: ["src/main.js"], ...shared, format: "iife", target: "es2022", outfile: site + "page.js" });
 buildSync({ entryPoints: ["src/style.css"], ...shared, outfile: site + "page.css", external: ["*.ttf", "*.webp"] });
