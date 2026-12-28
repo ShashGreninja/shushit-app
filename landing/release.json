@@ -1,0 +1,9 @@
+{
+  "online": true,
+  "version": "1.1.1",
+  "installer": "https://github.com/ShashGreninja/shushit-site/releases/download/v1.1.1-beta.2/ShushitSetup.exe",
+  "bytes": 852480,
+  "sha256": "6FBDB5C5154A86F03E6B13AF862BF0CC5886178E08813550E927E02671F7D1F8",
+  "script": "https://shashgreninja.github.io/shushit-site/install.ps1",
+  "source": "https://github.com/ShashGreninja/shushit-site/blob/main/install.ps1"
+}

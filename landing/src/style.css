@@ -94,3 +94,16 @@ html:not(.js) .through { position: relative; clip-path: none; padding-top: 80px;
 .field .btn { min-height: 50px; min-width: 104px; padding: 0 26px; border: 0; font-family: inherit; cursor: pointer; } .busy .btn { opacity: .6; }
 .join .said { position: absolute; top: calc(100% + 12px); left: 0; max-width: none; font-size: var(--small); letter-spacing: 0; outline: none; }
 .sent .field { display: none; } .join.sent .said { position: static; font-size: var(--lead); letter-spacing: -.02em; color: var(--signal); }
+
+/* Where to get it. The installer is the light card, because it is the way for most people */
+.try { position: relative; z-index: 2; padding-block: clamp(110px, 19vh, 220px) 20vh; } .try > div .lead { margin-top: 18px; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: clamp(32px, 5vh, 60px); }
+.place { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; padding: clamp(24px, 2.5vw, 48px); border-radius: var(--round); background: var(--well); }
+.place h3 { font-size: var(--sub); letter-spacing: -.045em; line-height: 1; } .place > p:not(.fine) { max-width: 28em; line-height: 1.4; text-wrap: balance; }
+.place.main { grid-row: span 2; background: var(--silver); color: #0A0D0D; --ink: #0A0D0D; --ground: #EFF2EF; } .place.main .btn { margin-top: 14px; }
+.fine { font-size: var(--small); line-height: 1.45; color: #A9B4B2; } .main .fine { display: grid; gap: 14px; max-width: 37em; margin-top: auto; padding-top: 40px; color: #39423F; } .fine b { font-weight: 700; }
+.place code { font: 15px/1.5 "Cascadia Mono", Consolas, monospace; letter-spacing: 0; overflow-wrap: anywhere; }
+.command { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 8px 8px 20px; border-radius: 18px; background: var(--ground); } .command code { flex: 1; min-width: 0; word-break: break-all; } .command .btn { min-height: 46px; min-width: 92px; padding: 0 20px; font-size: var(--small); }
+.soon { margin-top: 6px; padding: 9px 18px; border-radius: 99px; background: #242C2C; font-size: var(--small); } .main .soon { background: #C0C9C5; }
+@media (max-width: 860px) { .places { grid-template-columns: 1fr; } .main .fine { padding-top: 18px; } }
+@media (max-width: 480px) { .command { flex-direction: column; align-items: stretch; padding: 16px; } .place.main .btn { align-self: stretch; } }
