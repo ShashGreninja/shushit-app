@@ -155,6 +155,8 @@ namespace Shushit
             Put(top, FindingCard(used, flagged), 0, 0);
             Put(top, ShushCard(), 2, 0);
             Put(board, top, 0, 0);
+            // The list of apps for Shush mode opens over the cards below
+            Panel.SetZIndex(top, 1);
 #endif
             Grid totals = Split("*,10,*,10,*,10,*", "*");
             for (int i = 0; i < Permissions.Length; i++) Put(totals, PermissionTotal(Permissions[i], cutoff, flagged), i * 2, 0);
@@ -167,7 +169,11 @@ namespace Shushit
             Put(more, Bare(AllowedCard(cutoff)), 0, 0);
             Put(more, Bare(KindsCard(used)), 2, 0);
             Put(more, Bare(TimesCard(uses)), 4, 0);
-            page.Children.Add(Fold("MoreCharts", "More charts", null, more));
+            if (settings.MoreCharts) opened.Add("MoreCharts"); else opened.Remove("MoreCharts");
+            Expander charts = Fold("MoreCharts", "More charts", null, more);
+            charts.Expanded += delegate { settings.MoreCharts = true; Save(); };
+            charts.Collapsed += delegate { settings.MoreCharts = false; Save(); };
+            page.Children.Add(charts);
         }
 
         /// <summary>A closed fold, with the gap above it.</summary>

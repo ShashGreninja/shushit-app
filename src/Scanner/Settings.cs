@@ -34,6 +34,8 @@ namespace Shushit
         public bool Introduced;
         /// <summary>Switch things off again when something else turns them back on.</summary>
         public bool KeepOff;
+        /// <summary>Whether the charts at the bottom of the home page are open. They stay the way they were left.</summary>
+        public bool MoreCharts = true;
         readonly Dictionary<Category, HashSet<Permission>> rules = new Dictionary<Category, HashSet<Permission>>();
         readonly Dictionary<string, AppRule> appRules = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
 
@@ -142,6 +144,7 @@ namespace Shushit
             if (LastSummary != DateTime.MinValue) s.AppendLine("lastSummary=" + LastSummary.ToString("s"));
             if (Introduced) s.AppendLine("introduced=True");
             if (KeepOff) s.AppendLine("keepOff=True");
+            if (!MoreCharts) s.AppendLine("moreCharts=False");
             s.AppendLine("preset=" + Preset);
             if (Preset == Preset.Custom) foreach (var r in rules) s.AppendLine("rule." + r.Key + "=" + Letters(r.Value));
             foreach (AppRule r in AppRules) s.AppendLine("app=" + Letters(r.Expected) + "|" + r.Id + "|" + r.Name);
@@ -170,6 +173,7 @@ namespace Shushit
                 else if (key == "weeklySummary" && bool.TryParse(value, out on)) s.WeeklySummary = on;
                 else if (key == "introduced" && bool.TryParse(value, out on)) s.Introduced = on;
                 else if (key == "keepOff" && bool.TryParse(value, out on)) s.KeepOff = on;
+                else if (key == "moreCharts" && bool.TryParse(value, out on)) s.MoreCharts = on;
                 else if (key == "lastSummary") DateTime.TryParseExact(value, "s", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out s.LastSummary);
                 else if (key == "preset") { var p = Preset.Balanced; Read(value, ref p); s.Use(p); }
                 else if (key.StartsWith("rule.") && IsName(key.Substring(5), out category)) s.rules[category] = noScreen ? WithScreen(FromLetters(value), category) : FromLetters(value);

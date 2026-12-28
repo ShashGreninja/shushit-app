@@ -60,6 +60,10 @@ namespace Shushit
 
 #if !STORE
             await ShootShush(folder, "33-shush-on");
+            OpenShushList();
+            await Shoot(folder, "36-shush-list");
+            CloseShushList();
+            await Task.Delay(300);
 #endif
 
             GoTo(PageName.Apps);
@@ -183,6 +187,9 @@ namespace Shushit
             await Shoot(folder, "6-light");
 #if !STORE
             await ShootShush(folder, "34-light-shush-on");
+            OpenShushList();
+            await Shoot(folder, "37-light-shush-list");
+            CloseShushList();
             GoTo(PageName.Access);
             await Shoot(folder, "12-light-access");
             GoTo(PageName.Settings);
@@ -203,6 +210,9 @@ namespace Shushit
             GoTo(PageName.Home);
             window.Height = 600;
             await Shoot(folder, "30-smallest-home");
+            OpenShushList();
+            await Shoot(folder, "38-smallest-shush-list");
+            CloseShushList();
             GoTo(PageName.Access);
             result = null;
             status.Text = "Not scanned yet";

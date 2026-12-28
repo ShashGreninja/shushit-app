@@ -11,6 +11,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
@@ -25,7 +27,7 @@ namespace Shushit
         /// <summary>Nothing while Shush mode is off.</summary>
         Shush shush;
         AppWatch shushApp;
-        bool shushLoaded, shushBusy, shushPicking, shushSettingsOpen, shushSaidStay;
+        bool shushLoaded, shushBusy, shushSettingsOpen, shushSaidStay;
         ShushEnd shushEnd;
         string shushTarget, shushTargetName;
         /// <summary>The last thing it did, the step it is at, and why it is waiting. All in words for the card.</summary>
@@ -36,6 +38,9 @@ namespace Shushit
         int shushFailures;
         DateTime shushRetry;
         Grid shushHost;
+        /// <summary>The choices for when it ends, and the list of apps while that is open below them.</summary>
+        StackPanel shushEnds;
+        FrameworkElement shushList;
         string shushDrawn;
         DispatcherTimer shushTimer;
         Forms.NotifyIcon shushIcon;
@@ -72,11 +77,12 @@ namespace Shushit
         {
             if (shushHost == null) return;
             bool focused = shushHost.IsKeyboardFocusWithin;
+            ForgetShushList();
             shushHost.Children.Clear();
-            shushHost.Children.Add(shushBusy ? ShushBusy() : shushQuestion != null ? ShushAsks() : shush != null ? ShushIsOn() : shushPicking ? ShushPicker() : ShushIsOff());
+            shushHost.Children.Add(shushBusy ? ShushBusy() : shushQuestion != null ? ShushAsks() : shush != null ? ShushIsOn() : ShushIsOff());
             shushDrawn = ShushLooks();
             // Redrawing takes the button away that was just pressed
-            if (focused) shushHost.Dispatcher.BeginInvoke(new Action(() => shushHost.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First))), DispatcherPriority.Input);
+            if (focused) shushHost.Dispatcher.BeginInvoke(new Action(() => shushHost.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))), DispatcherPriority.Input);
         }
 
         /// <summary>Everything that can change by itself, so the card is only drawn again when there's something new.</summary>
@@ -133,11 +139,10 @@ namespace Shushit
             TextBlock line = Text(shushSaid ?? "Turns your mic, camera and location off for every app.", M, shushSaid == null ? "Quiet" : "Ink");
             Id(line, "ShushText");
             Side(body, line, Dock.Top);
-            StackPanel ends = Choices("ShushEnd", new[] { ShushEnd.Me, ShushEnd.Hour, ShushEnd.App }, e => e == ShushEnd.Me ? "Until I stop it" : e == ShushEnd.Hour ? "1 hour" : shushTarget == null ? "Until an app closes" : "Until " + Cut(shushTargetName, 18) + " closes",
-                e => e.ToString(), shushEnd, e => { shushEnd = e; });
+            shushEnds = Choices("ShushEnd", new[] { ShushEnd.Me, ShushEnd.Hour, ShushEnd.App }, e => e == ShushEnd.Me ? "Until I stop it" : e == ShushEnd.Hour ? "1 hour" : UntilItCloses(), e => e.ToString(), shushEnd, e => { shushEnd = e; });
             // Pressing it again picks another app
-            ((RadioButton)ends.Children[2]).Click += delegate { shushPicking = true; DrawShush(); };
-            Border box = InBox(ends);
+            ((RadioButton)shushEnds.Children[2]).Click += delegate { if (shushList == null) OpenShushList(); else CloseShushList(); };
+            Border box = InBox(shushEnds);
             box.HorizontalAlignment = HorizontalAlignment.Left;
             box.VerticalAlignment = VerticalAlignment.Top;
             box.Margin = new Thickness(0, 14, 0, 0);
@@ -147,6 +152,8 @@ namespace Shushit
             body.Children.Add(box);
             return Card("Shush mode", null, body);
         }
+
+        string UntilItCloses() { return shushTarget == null ? "Until an app closes" : "Until " + Cut(shushTargetName, 18) + " closes"; }
 
         static string Cut(string name, int most) { return name.Length <= most ? name : name.Substring(0, most - 1).TrimEnd() + "\u2026"; }
 
@@ -238,31 +245,114 @@ namespace Shushit
             return ShushBox("Shush mode", null, shushQuestion, null, null, no, ShushMain(shushYes, () => { shushQuestion = null; onShushYes(); }, "ShushYes"));
         }
 
-        /// <summary>Apps from the last scan, games first. Parts of Windows never close, so they aren't offered.</summary>
-        Border ShushPicker()
+        /// <summary>
+        /// Opens over the page, below the choice it belongs to, so nothing around it moves.
+        /// Lists apps from the last scan, games first. Parts of Windows never close, so they aren't offered.
+        /// </summary>
+        void OpenShushList()
         {
+            if (shushList != null || shushEnds == null) return;
+            var choice = (RadioButton)shushEnds.Children[2];
+            choice.IsChecked = true;
             var list = new StackPanel();
             List<AppRow> apps = result == null ? new List<AppRow>() : result.Rows.Where(r => r.Category != Category.Windows && r.Category != Category.Helper && (!r.IsDesktop || File.Exists(r.Id) || Pretending))
                 .OrderByDescending(r => r.Category == Category.Game).ThenByDescending(r => r.Newest).Take(12).ToList();
             foreach (AppRow a in apps)
             {
                 AppRow app = a;
-                var pick = new Button { Style = (Style)window.FindResource("Tile"), Content = IconAndName(Icon(app, 24), app.Name, null), Padding = new Thickness(8, 6, 8, 6), BorderThickness = new Thickness(0) };
-                AutomationProperties.SetName(pick, app.Name);
-                Id(pick, "ShushPick" + app.Name);
-                pick.Click += delegate { PickShush(app.Id, app.Name); };
-                list.Children.Add(pick);
+                list.Children.Add(ShushLine(Icon(app, 24), app.Name, "ShushPick" + app.Name, () => PickShush(app.Id, app.Name)));
             }
-            if (apps.Count == 0) list.Children.Add(Text("Scan first to list apps here, or choose a file.", M, "Quiet"));
-            // 38, because 36 lands on half a pixel at 125% scaling and loses its bottom edge
-            var top = new StackPanel { Orientation = Orientation.Horizontal, Height = 38 };
-            Button file = Action("Choose a file\u2026", ChooseShushFile, "ShushFile"), cancel = Action("Cancel", () => PickShush(null, null), "ShushPickNo");
-            file.Margin = new Thickness(0, 0, 8, 0);
-            top.Children.Add(file);
-            top.Children.Add(cancel);
-            return Card("Until which app closes?", top, new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+            if (apps.Count == 0)
+            {
+                TextBlock none = Text("Scan first to see your apps here.", M, "Quiet");
+                none.Margin = new Thickness(10, 8, 10, 8);
+                list.Children.Add(none);
+            }
+            var inside = new DockPanel();
+            TextBlock sign = Glyph("\uE8E5", "Quiet", 16);
+            sign.Width = 24;
+            sign.TextAlignment = TextAlignment.Center;
+            var line = new Border { Height = 1, Margin = new Thickness(10, 5, 10, 5) };
+            line.SetResourceReference(Border.BackgroundProperty, "Edge");
+            Side(inside, ShushLine(sign, "Choose a file\u2026", "ShushFile", ChooseShushFile), Dock.Bottom);
+            Side(inside, line, Dock.Bottom);
+            inside.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+
+            // The page may have been drawn a moment ago, and then nothing has a place yet
+            window.UpdateLayout();
+            Point at = choice.TransformToAncestor(shushHost).Transform(new Point(0, choice.ActualHeight + 9));
+            double below = scroller.ActualHeight - choice.TransformToAncestor(scroller).Transform(new Point(0, choice.ActualHeight + 9)).Y;
+            // The shadow has a layer of its own, because text under an effect gets blurry
+            var shadow = new Border { CornerRadius = new CornerRadius(14), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 28, ShadowDepth = 8, Direction = 270, Opacity = 0.35 } };
+            shadow.SetResourceReference(Border.BackgroundProperty, "Raised");
+            var box = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = inside };
+            box.SetResourceReference(Border.BackgroundProperty, "Raised");
+            box.SetResourceReference(Border.BorderBrushProperty, "Edge");
+            var both = new Grid { Width = 300, MaxHeight = Math.Max(170, Math.Min(330, below - 12)), RenderTransform = new TranslateTransform() };
+            both.Children.Add(shadow);
+            both.Children.Add(box);
+            AutomationProperties.SetName(both, "Until which app closes?");
+            KeyboardNavigation.SetTabNavigation(both, KeyboardNavigationMode.Cycle);
+            KeyboardNavigation.SetDirectionalNavigation(both, KeyboardNavigationMode.Cycle);
+            // A canvas takes up no room itself
+            var layer = new Canvas { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            Canvas.SetLeft(both, Math.Min(at.X, Math.Max(0, shushHost.ActualWidth - both.Width)));
+            Canvas.SetTop(both, at.Y);
+            layer.Children.Add(both);
+            shushHost.Children.Add(layer);
+            shushList = both;
+            window.PreviewMouseDown += PressBesideShushList;
+            window.PreviewKeyDown += KeyInShushList;
+            Animate(both, UIElement.OpacityProperty, 0, 1, 160);
+            Animate(both.RenderTransform, TranslateTransform.YProperty, -8, 0, 240);
+            both.Dispatcher.BeginInvoke(new Action(() => both.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))), DispatcherPriority.Input);
         }
 
+        Button ShushLine(FrameworkElement icon, string name, string id, Action action)
+        {
+            var line = new Button { Style = (Style)window.FindResource("Tile"), Content = IconAndName(icon, name, null), Padding = new Thickness(10, 7, 10, 7), BorderThickness = new Thickness(0), Background = Brushes.Transparent };
+            AutomationProperties.SetName(line, name);
+            Id(line, id);
+            line.Click += delegate { action(); };
+            return line;
+        }
+
+        /// <summary>A press anywhere else closes it. The choice it belongs to does that by itself.</summary>
+        void PressBesideShushList(object sender, MouseButtonEventArgs e)
+        {
+            var at = e.OriginalSource as DependencyObject;
+            if (at is Visual && (shushList.IsAncestorOf(at) || shushEnds.Children[2].IsAncestorOf(at))) return;
+            CloseShushList();
+        }
+
+        void KeyInShushList(object sender, KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            e.Handled = true;
+            CloseShushList();
+            shushEnds.Children[shushEnd == ShushEnd.App ? 2 : 0].Focus();
+        }
+
+        /// <summary>Without an app there is nothing to wait for, so the first choice comes back.</summary>
+        void CloseShushList()
+        {
+            FrameworkElement old = shushList;
+            if (old == null) return;
+            ForgetShushList();
+            if (shushTarget == null && shushEnd == ShushEnd.App) ((RadioButton)shushEnds.Children[0]).IsChecked = true;
+            old.IsHitTestVisible = false;
+            var layer = (Canvas)old.Parent;
+            Animate(old.RenderTransform, TranslateTransform.YProperty, 0, -6, 140);
+            Animate(old, UIElement.OpacityProperty, 1, 0, 140, () => { var host = layer.Parent as Panel; if (host != null) host.Children.Remove(layer); });
+        }
+
+        void ForgetShushList()
+        {
+            if (shushList == null) return;
+            window.PreviewMouseDown -= PressBesideShushList;
+            window.PreviewKeyDown -= KeyInShushList;
+            shushList = null;
+        }
         /// <summary>True only while pictures are taken, of made-up apps whose files don't exist.</summary>
         bool Pretending { get { return settingsPath.StartsWith(@"C:\Users\You\", StringComparison.Ordinal); } }
 
@@ -272,22 +362,23 @@ namespace Shushit
             if (dialog.ShowDialog(window) == true) PickShush(dialog.FileName, ProgramInfo.NameOf(dialog.FileName));
         }
 
-        /// <summary>Nothing keeps the app chosen before, if there was one.</summary>
         void PickShush(string id, string name)
         {
-            if (id != null) { shushTarget = id; shushTargetName = name; }
-            if (shushTarget == null) shushEnd = ShushEnd.Me;
-            shushPicking = false;
-            DrawShush();
+            shushTarget = id;
+            shushTargetName = name;
+            var choice = (RadioButton)shushEnds.Children[2];
+            choice.Content = UntilItCloses();
+            choice.IsChecked = true;
+            CloseShushList();
+            choice.Focus();
         }
-
         // ---------------------------------------------------------------- Turning it on
 
         /// <summary>"close" is a yes to closing Windows Settings, "warned" a yes to cutting off what's in use.</summary>
         async void StartShush(bool close, bool warned)
         {
             if (shushBusy || !scan.IsEnabled) return;
-            if (shush == null && shushEnd == ShushEnd.App && shushTarget == null) { shushPicking = true; DrawShush(); return; }
+            if (shush == null && shushEnd == ShushEnd.App && shushTarget == null) { OpenShushList(); return; }
             close = close || settings.CloseWindowsSettings;
             if (!close && HiddenSettings.IsOpen()) { ShushAsk("Windows Settings has to close first.", "Close it and turn on", () => StartShush(true, warned)); return; }
             shushSaid = null;

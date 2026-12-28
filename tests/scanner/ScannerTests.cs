@@ -101,6 +101,8 @@ static class ScannerTests
         Check("an old default follows the new look", Theme.Dark, Settings.Parse("theme=Windows").Theme);
         Check("an old choice is kept", Theme.Light, Settings.Parse("theme=Light").Theme);
         Check("following Windows can be chosen", Theme.Windows, Settings.Parse("look=Windows").Theme);
+        Check("the charts start open", true, Settings.Parse("version=2").MoreCharts);
+        Check("and stay closed once closed", false, Settings.Parse(new Settings { MoreCharts = false }.ToText()).MoreCharts);
     }
 
     static int Main(string[] args)
