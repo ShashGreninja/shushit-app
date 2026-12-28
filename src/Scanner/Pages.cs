@@ -404,9 +404,7 @@ namespace Shushit
             if (unused.Count == 0) return;
             var rest = new StackPanel();
             foreach (AppRow row in unused) rest.Children.Add(AppLine(row, cutoff, now));
-            Border second = Card("Allowed, but not used" + Span(), null, rest);
-            second.Margin = new Thickness(0, 10, 0, 0);
-            page.Children.Add(second);
+            page.Children.Add(Fold("UnusedApps", "Allowed, but not used" + Span(), Wording.Count(unused.Count, "app", "apps"), rest));
         }
 
         List<AppRow> Unused(DateTime cutoff, Permission? which)
@@ -513,28 +511,40 @@ namespace Shushit
             if (d.Known != null) foreach (Permission p in used) if (d.Known.Reasons.TryGetValue(p, out reason)) Detail(body, (p == Permission.Screen ? "Why it captures your " : "Why it uses your ") + Name(p), reason);
             if (app.Category == Category.Helper) FindWhoAsked(app, Detail(body, "Who asked for it", "Looking\u2026"));
             Detail(body, "Made by", d.MadeBy);
-            if (app.IsDesktop) Detail(body, "Where it is", d.Where);
 
-            var main = new WrapPanel { Margin = new Thickness(0, 4, 0, -8) };
-            if (odd.Length > 0)
-            {
-                Button fine = Small("This is fine", () => MarkFine(app, odd), "MarkFine");
-                fine.Style = (Style)window.FindResource("PrimaryButton");
-                main.Children.Add(fine);
-            }
+            // What helps most comes first. Three are enough to choose from, and the rest waits behind "More".
+            var actions = new List<Button>();
 #if !STORE
-            AddSwitches(main, app);
+            AddSwitches(actions, app, odd);
 #endif
-            main.Children.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
-            main.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
-            if (app.IsDesktop && File.Exists(app.Id)) main.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
+            if (odd.Length > 0) actions.Add(Small("This is fine", () => MarkFine(app, odd), "MarkFine"));
+#if !STORE
+            AddSwitches(actions, app, Permissions.Except(odd));
+#endif
+            actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoTo(PageName.Rules); }, "SetRules"));
+            if (odd.Length > 0) actions[0].Style = (Style)window.FindResource("PrimaryButton");
+            var main = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            foreach (Button b in actions.Take(3)) main.Children.Add(b);
+            body.Children.Add(main);
+
+            var more = new StackPanel();
+            if (app.IsDesktop) Detail(more, "Where it is", d.Where);
+            var others = new WrapPanel { Margin = new Thickness(0, 0, 0, -8) };
+            foreach (Button b in actions.Skip(3)) others.Children.Add(b);
+            others.Children.Add(Small("Search the web", () => Open("https://duckduckgo.com/?q=" + Uri.EscapeDataString(d.Query))));
+            if (app.IsDesktop && File.Exists(app.Id)) others.Children.Add(Small("Show the file", () => Process.Start("explorer.exe", "/select,\"" + app.Id + "\"")));
             foreach (Permission p in Permissions.Where(p => used.Contains(p) || (!app.IsDesktop && app.Uses.ContainsKey(p) && app.Uses[p].On == true)))
             {
                 Permission permission = p;
-                main.Children.Add(Small("Windows " + Doing(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
+                others.Children.Add(Small("Windows " + Doing(p) + " settings", () => Open(SettingsReader.PageFor(permission))));
             }
-            body.Children.Add(main);
-            return DetailsCard(body);
+            more.Children.Add(others);
+            Expander fold = Fold("MoreDetails", "More", null, more);
+            fold.Background = Brushes.Transparent;
+            fold.BorderThickness = new Thickness(0);
+            fold.Padding = new Thickness(0);
+            fold.Margin = new Thickness(0);
+            body.Children.Add(fold);            return DetailsCard(body);
         }
 
         DockPanel DetailsTop(FrameworkElement icon, string title)

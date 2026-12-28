@@ -167,7 +167,7 @@ namespace Shushit
         {
             string browser = SiteNotes.BrowserOf(app.Id);
             if (browser == null) return;
-            const int most = 5;
+            const int most = 3;
             List<SiteRow> sites = Sites(readSites().Where(n => n.Browser == browser).ToList());
             body.Children.Add(Text("Which websites", S, "Quiet"));
             var list = new StackPanel { Margin = new Thickness(0, 6, 0, 10) };

@@ -389,17 +389,17 @@ namespace Shushit
         }
 
         /// <summary>The buttons for one Store app, in its details.</summary>
-        void AddSwitches(Panel buttons, AppRow app)
+        void AddSwitches(List<Button> buttons, AppRow app, IEnumerable<Permission> which)
         {
             if (app.IsDesktop) return;
-            foreach (Permission p in Permissions)
+            foreach (Permission p in which)
             {
                 Permission permission = p;
                 List<AppSwitch> on = result.Reports.Where(r => r.Permission == permission && r.AppsAllowed).Select(r => new AppSwitch { Permission = permission, Page = r.Page, Id = app.Id, Name = app.Name })
                     .Where(s => Access.IsOn(result.Reports, s) == true).ToList();
                 List<Change> off = Access.CanUndo(Log.Changes, result.Reports).Where(c => c.Switch.Permission == permission && string.Equals(c.Switch.Id, app.Id, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (on.Count > 0) buttons.Children.Add(Small("Switch off " + Name(p), () => SwitchOff(on.Select(s => new Suggestion { App = app, Switch = s, Reason = "Your choice." }).ToList()), "SwitchOff" + p));
-                else if (off.Count > 0) buttons.Children.Add(Small("Turn " + Name(p) + " back on", () => TurnOn(off), "TurnOn" + p));
+                if (on.Count > 0) buttons.Add(Small("Switch off " + Name(p), () => SwitchOff(on.Select(s => new Suggestion { App = app, Switch = s, Reason = "Your choice." }).ToList()), "SwitchOff" + p));
+                else if (off.Count > 0) buttons.Add(Small("Turn " + Name(p) + " back on", () => TurnOn(off), "TurnOn" + p));
             }
         }
     }
