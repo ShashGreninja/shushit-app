@@ -342,7 +342,7 @@ Anyone could build a copy with paid features unlocked, so nothing that runs only
 - **Icons:** the package has one size of each. Sharp icons at every screen scaling need Microsoft's packaging tools.
 
 **The full app comes from our own website,** as an installer. It has to press switches in Windows Settings through accessibility tools, which the Store rules probably don't allow. The founder doesn't want to pay for a certificate now **[Decided 2026-12-28]**. The order:
-1. **An installer,** with an uninstaller that ends Shush mode first and removes everything Shushit added.
+1. **An installer,** with an uninstaller that ends Shush mode first and removes everything Shushit added **[Built 2026-12-28]**. One file, no administrator, about 700 KB. Tried on the founder's PC only. The command line and the browser extension aren't in it yet.
 2. **An unsigned beta** for 10 to 20 people we know. Windows warns them, and they have to choose "Run anyway". PCs with Smart App Control on may refuse it.
 3. **Fix what they find,** then publish the source and release to everyone.
 4. **Apply to [SignPath](https://signpath.org/terms).** It is free, but everything must be open source, already released and known to some people. It can refuse, end it without notice, or cancel the certificate for past releases too. Windows would name SignPath Foundation as the publisher. Its terms say nothing about paid services, so **ask before relying on it**.
@@ -353,7 +353,7 @@ Checked again on 2026-12-28:
 - **An ordinary installer can be listed in the Store too,** but [it has to be signed, installed silently and hosted by us](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), and the same Store rules apply.
 - **Signing from India:** Microsoft's $9.99 a month service [takes individuals only from the USA and Canada](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart). That leaves an ordinary certificate, or SignPath.
 - **No certificate removes the download warning straight away.** [Even the expensive kind stopped doing that in 2024](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). It goes once enough people have installed it, so always sign with the same name.
-- **"Open in Shush mode" on right-click [Not built].** The installer can add it for programs and shortcuts, under "Show more options" on Windows 11. The short menu needs [a separate signed component](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer). It would use the same code as "Until an app closes".
+- **"Open in Shush mode" on right-click [Built 2026-12-28].** The installer adds it for programs and shortcuts, under "Show more options" on Windows 11. The short menu needs [a separate signed component](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer). It would use the same code as "Until an app closes".
 
 ### Pricing test
 Nobody has shown yet that they would pay. **Before building family mode,** ask the mailing list whether they would use it and what for. Then offer different prices (yearly or one-time) as a pre-order, and compare **actual purchases**, not survey answers.
@@ -438,7 +438,7 @@ Presets, one-click fix, undo, watcher, alerts, weekly summary, website permissio
 - **Websites page,** built 2026-12-27 because the founder missed the sites inside Chrome's details: one row per site, the same table and filters as Apps, and it follows along while open. `tests\websites.ps1` tries it in the real app with made-up sites.
 - **Problem log,** in `problems.txt` next to the settings: failed scans and switches, files that couldn't be read or saved, messages from the browser that were refused, and crashes. It stays on the PC for 30 days, and leaves out website names and the person's own folder name. The extension also tells apart "can't find the app", "not let in", "stopped" and "said no".
 - **Not caught:** when another app starts Shushit, Windows may keep its registry entries private, and the browser can't find it. Shushit can't tell. The extension does say that the app can't be found. Quitting Shushit and opening it from File Explorer should fix it **[Unverified]**.
-- **Still missing:** an installer, a clean uninstall and updates. None of them has to wait for a certificate (section 8).
+- **Still missing:** a place to download it. "Check for updates" opens the releases page of the public site repo, which is empty until the first beta is put there (section 8).
 
 ### Phase 3: Extension
 Chrome and Edge first, then Brave and Opera, then Firefox. Cookie rejection, walls, wipe-on-close, connection to the app.
