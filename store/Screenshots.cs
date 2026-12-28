@@ -55,7 +55,8 @@ namespace Shushit
             status.Text = "Scanned at " + DateTime.Now.ToString("t", CultureInfo.CurrentCulture);
             scan.Content = "Scan again";
             Show();
-            await Shoot(folder, "1-overview");
+            await Shoot(folder, "1-home");
+            await ShootOpen(folder, "19-home-charts", "MoreCharts");
 
             GoTo(PageName.Apps);
             await Shoot(folder, "2-apps");
@@ -68,11 +69,20 @@ namespace Shushit
             details.Child = Explain(odd, about, AppTable.Cutoff(period, DateTime.Now));
             Animate(details, FrameworkElement.WidthProperty, 0, DetailsWidth, 1);
             await Shoot(folder, "3-details");
+            opened.Add("MoreDetails");
+            details.Child = Explain(odd, about, AppTable.Cutoff(period, DateTime.Now));
+            await Shoot(folder, "20-details-more");
+            AppRow puzzle = result.Rows.First(r => r.Name == "Block Puzzle");
+            openApp = puzzle.Id;
+            details.Child = Explain(puzzle, new ProgramDetails { MadeBy = "Puzzle Studio", Query = "" }, AppTable.Cutoff(period, DateTime.Now));
+            await Shoot(folder, "21-details-store-app");
+            opened.Clear();
 
-            GoTo(PageName.Rules);
+            GoToRules();
             await Shoot(folder, "4-rules");
             GoTo(PageName.Settings);
             await Shoot(folder, "5-settings");
+            await ShootOpen(folder, "22-settings-open", "Privacy", "Reset");
 
 #if !STORE
             readStarts = () => result.Rows.Where(x => x.Name == "Wallpaper Changer" || x.Name == "Video Calls").Select(x => new StartingApp { Id = x.Id, Name = x.Name }).Concat(new[] { new StartingApp { Id = @"C:\Program Files\Cloud Drive\CloudDrive.exe", Name = "Cloud Drive" } }).ToList();
@@ -86,6 +96,7 @@ namespace Shushit
             }
             GoTo(PageName.Access);
             await Shoot(folder, "7-access");
+            await ShootOpen(folder, "23-access-open", "Starts", "Limits");
             settings.Use(Preset.Strict);
             Redraw();
             await Shoot(folder, "8-access-strict");
@@ -96,6 +107,11 @@ namespace Shushit
             Redraw();
             await Shoot(folder, "9-first-run");
             outcome = null;
+            settings.Use(Preset.Relaxed);
+            foreach (Suggestion s in Suggestions()) settings.AddRule(s.App.Id, s.App.Name, s.App.Category).Expected.Add(s.Switch.Permission);
+            Redraw();
+            await Shoot(folder, "24-access-nothing");
+            settings = new Settings();
 
             string file = Path.Combine(Path.GetTempPath(), "shushit-pictures-history.txt");
             history = new LiveHistory(file);
@@ -141,7 +157,7 @@ namespace Shushit
                 await Shoot(folder, "16-website-details");
             }
             GoTo(PageName.Settings);
-            await Shoot(folder, "10-watching");
+            await ShootOpen(folder, "10-watching", "Noticed");
             settings.Watch = false;
             File.Delete(file);
             history = null;
@@ -149,7 +165,7 @@ namespace Shushit
 
             settings.Theme = Theme.Light;
             ApplyTheme();
-            GoTo(PageName.Overview);
+            GoTo(PageName.Home);
             await Shoot(folder, "6-light");
 #if !STORE
             GoTo(PageName.Access);
@@ -160,7 +176,37 @@ namespace Shushit
             await Shoot(folder, "17-light-websites");
             window.Width = 1100;
             await Shoot(folder, "18-narrowest");
+            GoTo(PageName.Home);
+            await ShootOpen(folder, "25-narrowest-home", "MoreCharts");
+            GoTo(PageName.Settings);
+            await Shoot(folder, "26-narrowest-settings");
+            GoTo(PageName.Access);
+            await Shoot(folder, "27-narrowest-access");
+            GoToRules();
+            await Shoot(folder, "29-narrowest-rules");
+            GoTo(PageName.Home);
+            window.Height = 600;
+            await Shoot(folder, "30-smallest-home");
+            GoTo(PageName.Access);
+            result = null;
+            status.Text = "Not scanned yet";
+            scan.Content = "Scan this PC";
+            Redraw();
+            await Shoot(folder, "28-not-scanned");
 #endif
+        }
+
+        /// <summary>The same page with some of its folds open, and closed again afterwards.</summary>
+        async Task ShootOpen(string folder, string name, params string[] folds)
+        {
+            foreach (string f in folds) opened.Add(f);
+            Show();
+            await Task.Delay(100);
+            scroller.ScrollToEnd();
+            await Shoot(folder, name);
+            opened.Clear();
+            Show();
+            await Task.Delay(100);
         }
 
         async Task Shoot(string folder, string name)
