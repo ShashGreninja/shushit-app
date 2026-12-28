@@ -714,7 +714,7 @@ namespace Shushit
                 {
                     Category category = c;
                     Permission permission = Permissions[i];
-                    ToggleButton toggle = RuleToggle(CategoryNames[c][0], c.ToString(), permission,
+                    ToggleButton toggle = RuleToggle(CategoryNames[c][0], c.ToString(), permission, settings.Expects(c, permission),
                         on => { if (refreshing) return; settings.Expect(category, permission, on); Save(); refresh(); });
                     toggles.Add(() => toggle.IsChecked = settings.Expects(category, permission));
                     Put(row, toggle, i + 1, 0);
@@ -742,9 +742,9 @@ namespace Shushit
             refresh();
         }
 
-        ToggleButton RuleToggle(string who, string id, Permission p, Action<bool> change)
+        ToggleButton RuleToggle(string who, string id, Permission p, bool now, Action<bool> change)
         {
-            var toggle = new ToggleButton { Style = (Style)window.FindResource("Check"), VerticalAlignment = VerticalAlignment.Center };
+            var toggle = new ToggleButton { Style = (Style)window.FindResource("Check"), IsChecked = now, VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(toggle, who + (p == Permission.Screen ? " may capture your " : " may use your ") + Name(p));
             Id(toggle, "Rule" + id + p);
             RoutedEventHandler changed = delegate { change(toggle.IsChecked == true); };
@@ -769,10 +769,8 @@ namespace Shushit
                 for (int i = 0; i < Permissions.Length; i++)
                 {
                     Permission permission = Permissions[i];
-                    ToggleButton toggle = RuleToggle(rule.Name, rule.Name, permission,
+                    ToggleButton toggle = RuleToggle(rule.Name, rule.Name, permission, rule.Expected.Contains(permission),
                         on => { if (on) rule.Expected.Add(permission); else rule.Expected.Remove(permission); Save(); UpdateNav(); });
-                    // Set before it can be clicked, so this only saves what is already saved
-                    toggle.IsChecked = rule.Expected.Contains(permission);
                     Put(row, toggle, i + 1, 0);
                 }
                 Button remove = IconButton("\uE711", "Remove the rules for " + rule.Name, () => { settings.RemoveRule(rule.Id); Save(); Redraw(); }, "Remove" + rule.Name);
