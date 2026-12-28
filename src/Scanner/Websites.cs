@@ -73,7 +73,7 @@ namespace Shushit
             var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var which = new Permission?[] { null }.Concat(Permissions.Select(p => (Permission?)p)).ToArray();
             Side(filters, InBox(Choices("SiteFilter", which, p => p == null ? "Everything" : p.ToString(), p => p == null ? "All" : p.ToString(), only, p => { only = p; CloseDetails(); Show(); })), Dock.Left);
-            TextBlock note = Middle(Text(HeardFrom(notes) + " Kept for " + SiteNotes.Days + " days.", S, "Quiet"));
+            TextBlock note = Middle(Text(HeardFrom(notes), S, "Quiet"));
             note.HorizontalAlignment = HorizontalAlignment.Right;
             note.Margin = new Thickness(16, 0, 4, 0);
             Trim(note);

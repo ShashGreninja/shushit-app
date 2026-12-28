@@ -802,37 +802,23 @@ namespace Shushit
         void ShowSettings()
         {
             Header("Settings", false);
-            Grid board = Split("*,10,*", "Auto,10,Auto,10,Auto,10,Auto");
+            Grid board = Split("*,10,*", "*");
             page.Children.Add(board);
 
-            var when = new StackPanel();
-            Option(when, "Scan when the app opens", null, Switch("ScanOnOpen", settings.ScanOnOpen, on => settings.ScanOnOpen = on));
-            Option(when, "Close Windows Settings before a scan", "Turn off to be asked first.", Switch("CloseWindowsSettings", settings.CloseWindowsSettings, on => settings.CloseWindowsSettings = on));
-            List<Problem> problems = Problems.Read();
-            Button open = Action("Open", () => Open(Problems.Path), "OpenProblems");
-            open.IsEnabled = problems.Count > 0;
-            Option(when, "Problem log", problems.Count == 0 ? "Empty. If something goes wrong, the reason is kept here." : Wording.Count(problems.Count, "problem", "problems") + ". Last: " + Wording.When(new Use { Last = problems.Last().When }, DateTime.Now, CultureInfo.CurrentCulture) + ". Never sent.", open);
-            Put(board, Card("Scanning", null, when), 0, 0);
-
-            var rules = new StackPanel();
-            Option(rules, settings.Preset + " preset", PresetNotes[settings.Preset], Action("Change rules", () => GoTo(PageName.Rules), "ChangeRules"));
-            Option(rules, "Start over", "Resets everything and removes your apps.", Sure("Reset", "Reset", "Yes, reset", ResetAll));
+            var general = new StackPanel();
+            Option(general, "Theme", null, InBox(Choices("Theme", new[] { Theme.Dark, Theme.Light, Theme.Windows }, t => t == Theme.Windows ? "Same as Windows" : t.ToString(), t => t.ToString(), settings.Theme, t => { settings.Theme = t; Save(); Photograph(); ApplyTheme(); })));
+            Option(general, "Starting period", null, InBox(Choices("StartPeriod", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), settings.Period, p => { settings.Period = period = p; Save(); UpdateNav(); })));
+            Option(general, "Scan when the app opens", null, Switch("ScanOnOpen", settings.ScanOnOpen, on => settings.ScanOnOpen = on));
+            Option(general, "Close Windows Settings before a scan", "Turn off to be asked first.", Switch("CloseWindowsSettings", settings.CloseWindowsSettings, on => settings.CloseWindowsSettings = on));
 #if !STORE
-            Option(rules, "Before you uninstall", "Turns back on what Shushit switched off, and stops everything it started.", Sure("PutBack", "Put it all back", "Yes, put it back", PutBack));
+            Option(general, "Website names", LinkNote(), Switch("SiteNames", Link.IsOn(Folder), on => { SetLink(on); Redraw(); }));
 #endif
-            Put(board, Card("Rules", null, rules), 2, 0);
-
-            var display = new StackPanel();
-            Option(display, "Starting period", null, InBox(Choices("StartPeriod", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), settings.Period, p => { settings.Period = period = p; Save(); UpdateNav(); })));
-            Option(display, "Theme", null, InBox(Choices("Theme", new[] { Theme.Dark, Theme.Light, Theme.Windows }, t => t == Theme.Windows ? "Same as Windows" : t.ToString(), t => t.ToString(), settings.Theme, t => { settings.Theme = t; Save(); Photograph(); ApplyTheme(); })));
-            Border wide = Card("Display", null, display);
-            Put(board, wide, 0, 2);
-            Grid.SetColumnSpan(wide, 3);
+            Put(board, Card("General", null, general), 0, 0);
 
             if (history == null) history = new LiveHistory(LiveHistory.PathFor(settingsPath));
-            Border watching = WatchingCard();
-            Put(board, watching, 0, 4);
-            Grid.SetColumnSpan(watching, 3);
+            Put(board, WatchingCard(), 2, 0);
+            Expander noticed = NoticedFold();
+            if (noticed != null) page.Children.Add(noticed);
 
             var privacy = new StackPanel();
             Fact(privacy, "Reads", "Which apps can use your mic, camera, location and screen, and when they last did.");
@@ -844,20 +830,34 @@ namespace Shushit
 #endif
             string kept = "Your choices, in " + Settings.RealPath(settingsPath) + ". ";
 #if STORE
-            Fact(privacy, "Saves", kept + "Next to it: what went wrong, and if you turn on watching, its history.");
+            Fact(privacy, "Saves", kept + "Next to it: what went wrong, and if you turn on watching, its history for 30 days.");
 #else
-            Fact(privacy, "Saves", kept + "Next to it: what you switched off, what went wrong, and if you turn them on, the watching history and website names.");
+            Fact(privacy, "Saves", kept + "Next to it: what you switched off, what went wrong, and if you turn them on, the watching history and website names, for 30 days.");
 #endif
-            Put(board, Card("Privacy", null, privacy), 0, 6);
-
             var limits = new StackPanel();
             Fact(limits, "Charts", "Count each app's latest use, which is all Windows keeps.");
             Fact(limits, "Desktop apps", "Share one switch per permission, so they can't be turned off one by one.");
             Fact(limits, "Location", "Turning it off hides your exact position. Apps may still get a rough one.");
             Fact(limits, "Screen", "Windows logs only some kinds of capture, so apps can be missing.");
-            Put(board, Card("Limits in Windows", null, limits), 2, 6);
-        }
+            Grid facts = Split("*,40,*", "Auto");
+            Put(facts, privacy, 0, 0);
+            Put(facts, limits, 2, 0);
+            page.Children.Add(Fold("Privacy", "Privacy and limits", null, facts));
 
+            var reset = new StackPanel();
+            List<Problem> problems = Problems.Read();
+            Button open = Action("Open", () => Open(Problems.Path), "OpenProblems");
+            open.IsEnabled = problems.Count > 0;
+            Option(reset, "Problem log", problems.Count == 0 ? "Empty." : "Last: " + Wording.When(new Use { Last = problems.Last().When }, DateTime.Now, CultureInfo.CurrentCulture) + ". Never sent.", open);
+#if STORE
+            Option(reset, "Start over", "Clears your settings and rules.", Sure("Reset", "Reset", "Yes, reset", ResetAll));
+            page.Children.Add(Fold("Reset", "Problems and reset", problems.Count == 0 ? null : Wording.Count(problems.Count, "problem", "problems"), reset));
+#else
+            Option(reset, "Start over", "Clears your settings and rules. What you switched off stays off.", Sure("Reset", "Reset", "Yes, reset", ResetAll));
+            Option(reset, "Before you uninstall", "Turns back on what Shushit switched off, and stops everything it started.", Sure("PutBack", "Put it all back", "Yes, put it back", PutBack));
+            page.Children.Add(Fold("Reset", "Problems, reset and uninstall", problems.Count == 0 ? null : Wording.Count(problems.Count, "problem", "problems"), reset));
+#endif
+        }
         /// <summary>One button that asks "are you sure?" where it stands.</summary>
         FrameworkElement Sure(string id, string text, string yes, Action action)
         {
@@ -891,7 +891,7 @@ namespace Shushit
             var row = new DockPanel { MinHeight = 52 };
             if (control is ToggleButton) AutomationProperties.SetName(control, title);
             Side(row, Middle(control), Dock.Right);
-            var words = new StackPanel { Margin = new Thickness(0, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center };
+            var words = new StackPanel { Margin = new Thickness(0, 5, 24, 5), VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(Text(title, M, "Ink"));
             if (note != null) words.Children.Add(Text(note, S, "Quiet"));
             row.Children.Add(words);

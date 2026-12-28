@@ -82,7 +82,7 @@ namespace Shushit
         {
             if (monitor == null) return;
             if (use.Ended != null) history.Add(use, DateTime.Now);
-            else if (alerts.ShouldTell(use, settings)) Say(Alerts.Title(use), Alerts.Body(use), () => GoTo(PageName.Settings));
+            else if (alerts.ShouldTell(use, settings)) Say(Alerts.Title(use), Alerts.Body(use), () => { opened.Add("Noticed"); GoTo(PageName.Settings); });
             if (tray != null) tray.Text = Tip(monitor.Now);
         }
 
@@ -140,33 +140,37 @@ namespace Shushit
         Border WatchingCard()
         {
             var body = new StackPanel();
-            string tells = "Tells you when an app you wouldn't expect starts using one. It can't see location or screen use.";
-#if !STORE
-            tells += " Also says when something you switched off is back on.";
-#endif
-            Option(body, "Watch the microphone and camera", tells,
-                Switch("Watch", settings.Watch, on => SetWatch(on)));
-#if !STORE
-            Option(body, "Keep things off", "When something you switched off comes back on, Shushit switches it off again. Once, and only while you're away from the PC.", Switch("KeepOff", settings.KeepOff, SetKeepOff));
-            Option(body, "Start with Windows", startup.IsBlocked ? "Turned off in Task Manager, so it won't start." : "So watching goes on after a restart. Only its icon by the clock shows.", Switch("StartWithWindows", startup.IsOn && !startup.IsBlocked, SetStartup));
+#if STORE
+            Option(body, "Watch the microphone and camera", "Tells you when an app you wouldn't expect starts using one. It can't see location or screen use.", Switch("Watch", settings.Watch, SetWatch));
+#else
+            Option(body, "Watch the microphone and camera", "Tells you about unexpected use, and when something you switched off is back on. Can't see location or screen.", Switch("Watch", settings.Watch, SetWatch));
+            Option(body, "Keep things off", "If something you switched off comes back on, it's switched off again. Once, and only while you're away.", Switch("KeepOff", settings.KeepOff, SetKeepOff));
+            Option(body, "Start with Windows", startup.IsBlocked ? "Turned off in Task Manager, so it won't start." : "Watching goes on after a restart, as an icon by the clock.", Switch("StartWithWindows", startup.IsOn && !startup.IsBlocked, SetStartup));
 #endif
             Option(body, "Weekly summary", null, Switch("WeeklySummary", settings.WeeklySummary, on => settings.WeeklySummary = on));
+            int uses = history.Read().Count;
+            Button clear = Action("Clear", () => { history.Clear(); Redraw(); }, "ClearHistory");
+            clear.IsEnabled = uses > 0;
+            Option(body, "History", uses == 0 ? "Empty." : Wording.Count(uses, "use", "uses") + ". Kept on this PC for 30 days.", clear);
+            return Card("Watching", null, body);
+        }
+
+        /// <summary>What watching noticed, with anything unexpected first. Nothing at all until there is something to show.</summary>
+        Expander NoticedFold()
+        {
             List<LiveUse> lately = history.Read().OrderByDescending(u => u.Started).ToList();
-#if !STORE
-            Option(body, "Website names", LinkNote(), Switch("SiteNames", Link.IsOn(Folder), on => { SetLink(on); Redraw(); }));
-#endif
-            Button clear = Action("Clear", () => { history.Clear(); Show(); }, "ClearHistory");
-            clear.IsEnabled = lately.Count > 0;
-            Option(body, "History", lately.Count == 0 ? "Empty. It's kept on this PC for 30 days." : Wording.Count(lately.Count, "use", "uses") + " noticed. Kept on this PC for 30 days.", clear);
-            foreach (LiveUse use in lately.Where(u => !settings.Expects(u.ToApp(), u.Permission)).GroupBy(u => u.Permission + u.Id).Select(g => g.First()).Take(4))
+            if (lately.Count == 0) return null;
+            var body = new StackPanel();
+            List<LiveUse> odd = lately.Where(u => !settings.Expects(u.ToApp(), u.Permission)).GroupBy(u => u.Permission + u.Id).Select(g => g.First()).ToList();
+            foreach (LiveUse u in odd.Take(4))
             {
-                LiveUse odd = use;
+                LiveUse use = u;
                 Option(body, use.Name + " used your " + Name(use.Permission), Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture) + ". Not expected by your rules.",
-                    Action("This is fine", () => { settings.AddRule(odd.Id, odd.Name, odd.ToApp().Category).Expected.Add(odd.Permission); Save(); Redraw(); }, "Fine" + use.Name + use.Permission));
+                    Action("This is fine", () => { settings.AddRule(use.Id, use.Name, use.ToApp().Category).Expected.Add(use.Permission); Save(); Redraw(); }, "Fine" + use.Name + use.Permission));
             }
             foreach (LiveUse use in lately.Where(u => settings.Expects(u.ToApp(), u.Permission)).Take(4))
                 Fact(body, Wording.When(new Use { Last = use.Started }, DateTime.Now, CultureInfo.CurrentCulture), use.Name + ", " + Name(use.Permission), 144);
-            return Card("Watching", null, body);
+            return Fold("Noticed", "Noticed lately", odd.Count == 0 ? null : odd.Count + " not expected", body);
         }
     }
 }
