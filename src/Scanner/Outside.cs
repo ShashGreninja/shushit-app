@@ -1,7 +1,6 @@
 using System;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.ComTypes;
+using System.Linq;
 using System.Text;
 
 namespace Shushit
@@ -12,7 +11,7 @@ namespace Shushit
     /// </summary>
     public static class Note
     {
-        public const string Shush = "shush", Leave = "leave", Uninstall = "uninstall";
+        public const string Shush = "shush", Leave = "leave";
         static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
 
         static string FileIn(string folder) { return Path.Combine(folder, "ask.txt"); }
@@ -40,63 +39,25 @@ namespace Shushit
         }
     }
 
-    /// <summary>Reads and makes the shortcuts on the desktop and in the Start menu.</summary>
-    public static class Shortcut
+    /// <summary>What the installer and uninstaller ask for with "--leave", so that nothing Shushit did outlives it by accident.</summary>
+    public static class Leaving
     {
-        [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+        /// <summary>Without either, it only closes, for an update. "keep" also stops what it started, "back" turns access back on as well.</summary>
+        public const string Keep = "keep", Back = "back";
 
-        // Every method up to the last one used has to be here, in this order
-        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
-        interface IShellLinkW
+        /// <summary>Whether something would be left switched off.</summary>
+        public static bool IsUnfinished(string settingsPath, string how)
         {
-            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int length, IntPtr found, uint flags);
-            void GetIDList(out IntPtr list);
-            void SetIDList(IntPtr list);
-            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int length);
-            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
-            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder folder, int length);
-            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string folder);
-            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arguments, int length);
-            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string arguments);
-            void GetHotkey(out short key);
-            void SetHotkey(short key);
-            void GetShowCmd(out int show);
-            void SetShowCmd(int show);
-            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int length, out int index);
-            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string file, int index);
-            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
-            void Resolve(IntPtr window, uint flags);
-            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
+            return Shush.IsOnAt(Shush.PathFor(settingsPath)) || how == Back && new ChangeLog(ChangeLog.PathFor(settingsPath)).Changes.Any(c => c.State != ChangeState.Undone);
         }
 
-        /// <summary>The program it opens, or nothing when it opens something else, such as a Store app or a web address.</summary>
-        public static string Target(string shortcut)
+        /// <summary>Takes away what starts Shushit: with Windows, and from the browser. "usual" is false for a separate set of settings, which may not touch the real one's.</summary>
+        public static void Detach(string settingsPath, bool usual, string program)
         {
-            var link = (IShellLinkW)new ShellLink();
-            try
-            {
-                ((IPersistFile)link).Load(shortcut, 0);
-                var file = new StringBuilder(1024);
-                link.GetPath(file, file.Capacity, IntPtr.Zero, 0);
-                return file.Length == 0 ? null : Environment.ExpandEnvironmentVariables(file.ToString());
-            }
-            catch (COMException) { return null; }
-            catch (IOException) { return null; }
-            finally { Marshal.ReleaseComObject(link); }
-        }
-
-        public static void Make(string shortcut, string program, string description)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(shortcut));
-            var link = (IShellLinkW)new ShellLink();
-            try
-            {
-                link.SetPath(program);
-                link.SetWorkingDirectory(Path.GetDirectoryName(program));
-                link.SetDescription(description);
-                ((IPersistFile)link).Save(shortcut, true);
-            }
-            finally { Marshal.ReleaseComObject(link); }
+            var startup = new Startup();
+            if (usual || startup.Current == Startup.Command(program)) startup.TurnOff();
+            string folder = Path.GetDirectoryName(Path.GetFullPath(settingsPath));
+            if (Link.IsOn(folder)) Link.TurnOff(folder);
         }
     }
 

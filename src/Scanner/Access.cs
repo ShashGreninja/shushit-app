@@ -140,6 +140,14 @@ namespace Shushit
             return changes.Where(c => c.State != ChangeState.Undone && !reports.Any(r => r.Page == c.Switch.Page)).ToList();
         }
 
+        /// <summary>Closes what there is nothing left to do for: apps that are gone, and access something else has turned back on. False when anything is still off, or may be.</summary>
+        public static bool Finish(List<Change> changes, IList<PermissionReport> reports)
+        {
+            List<Change> open = CanUndo(changes, reports).Concat(Unseen(changes, reports)).ToList();
+            foreach (Change c in changes.Except(open)) c.State = ChangeState.Undone;
+            return open.Count == 0;
+        }
+
         /// <summary>Switches that changed although nobody asked. Seen once in testing, so it is always checked.</summary>
         public static List<AppSwitch> Unasked(IEnumerable<PermissionReport> before, IList<PermissionReport> after, ICollection<AppSwitch> asked)
         {

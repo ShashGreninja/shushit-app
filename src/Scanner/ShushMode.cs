@@ -401,7 +401,7 @@ namespace Shushit
 
         void DoAsked(string[] asked)
         {
-            if (asked[0] == Note.Shush) ShushFromOutside(asked[1]); else Reveal();
+            if (asked[0] == Note.Shush) ShushFromOutside(asked[1]); else if (asked[0] == Note.Leave) Leave(asked[1]); else Reveal();
         }
 
         /// <summary>Turns it on without the window, which only comes up if there is something to say or ask. "file" is a program or shortcut to open in it.</summary>

@@ -528,6 +528,9 @@ static class ScannerTests
         Check("access that came back by itself isn't an undo", "Off 1 0", list[0].State + " " + Access.CameBack(list, after(odd, true)).Count + " " + Access.CanUndo(list, after(odd, true)).Count);
         Access.Settle(list, after(odd, true), new List<AppSwitch> { mic });
         Check("an undo is one", ChangeState.Undone, list[0].State);
+        var three = new List<Change> { new Change { Switch = gone, State = ChangeState.Off }, new Change { Switch = list[0].Switch, State = ChangeState.Off } };
+        Check("uninstalling waits only for what is still off", "False Undone Off", Access.Finish(three, after(odd, false)) + " " + three[0].State + " " + three[1].State);
+        Check("and not for what is back on already", "True Undone", Access.Finish(three, after(odd, true)) + " " + three[1].State);
         Check("a removed app can't be undone", 0, Access.CanUndo(new[] { new Change { Switch = gone, State = ChangeState.Off } }, after(odd, false)).Count);
 
         Check("other switches that moved are noticed", "Test.Odd", string.Join(",", Access.Unasked(after(odd, true), after(odd, false), none).Select(s => s.Name)));
@@ -796,6 +799,25 @@ static class ScannerTests
         Check("a cut-off message is refused", null, Link.Read(new MemoryStream(new byte[] { 9, 0, 0, 0, 65 })));
         Check("and one that says it is huge", null, Link.Read(new MemoryStream(new byte[] { 255, 255, 255, 127, 65 })));
         Check("browsers are known by their program", "chrome edge ", SiteNotes.BrowserOf(@"C:\x\Chrome.exe") + " " + SiteNotes.BrowserOf(@"C:\x\msedge.exe") + " " + SiteNotes.BrowserOf(@"C:\x\zoom.exe"));
+        Directory.CreateDirectory(folder);
+        Note.Write(folder, Note.Shush, @"C:\A b\game é.lnk");
+        string[] asked = Note.Take(folder, DateTime.Now);
+        Check("a second start passes on what it was for", @"shush C:\A b\game é.lnk", asked[0] + " " + asked[1]);
+        Check("only once", null, Note.Take(folder, DateTime.Now));
+        Note.Write(folder, Note.Leave);
+        Check("and not much later", null, Note.Take(folder, DateTime.Now.AddMinutes(5)));
+        string note = Path.Combine(folder, "notes.txt"), link = Path.Combine(folder, "My game.lnk"), real = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        File.WriteAllText(note, "hello");
+        Shortcut.Make(link, real, "test");
+        Check("a shortcut leads to its program", real.ToLowerInvariant() + " My game", PickedApp.Find(link).ToLowerInvariant() + " " + PickedApp.NameOf(link, real));
+        Check("a text file isn't an app", null, PickedApp.Find(note));
+        string some = Path.Combine(folder, "settings.txt");
+        Check("nothing holds up an update", false, Leaving.IsUnfinished(some, ""));
+        File.WriteAllLines(ChangeLog.PathFor(some), new[] { "2026-12-27T21:00:00|Off|Microphone|Microphone|Made.UpApp_8wekyb3d8bbwe|Made Up|Test" });
+        Check("access that is off holds up only an uninstall that puts it back", "False False True", Leaving.IsUnfinished(some, "") + " " + Leaving.IsUnfinished(some, Leaving.Keep) + " " + Leaving.IsUnfinished(some, Leaving.Back));
+        File.WriteAllText(Shush.PathFor(some), "");
+        Check("Shush mode holds up everything", true, Leaving.IsUnfinished(some, ""));
+        Directory.Delete(folder, true);
         string root = @"Software\Shushit-test-" + Guid.NewGuid().ToString("N");
         var startup = new Startup(root);
         startup.TurnOff();

@@ -311,17 +311,43 @@ namespace Shushit
             if (!settings.Watch) { settings.Watch = true; ApplyWatching(); Save(); Redraw(); }
         }
 
+        /// <summary>True once the installer or uninstaller has asked it to go.</summary>
+        bool leaving;
+
+        bool IsUsual { get { return string.Equals(settingsPath, Settings.DefaultPath, StringComparison.OrdinalIgnoreCase); } }
+
+        void Leave(string how)
+        {
+            leaving = true;
+            // Whatever is going on is finished first
+            if (!scan.IsEnabled && shush == null && !shushBusy) { afterwards = () => Leave(how); return; }
+            if (how == Leaving.Back) { Reveal(); PutBack(); return; }
+            if (EndShushFirst(() => Leave(how))) return;
+            if (how == Leaving.Keep) Leaving.Detach(settingsPath, IsUsual, System.Reflection.Assembly.GetExecutingAssembly().Location);
+            Quit();
+        }
+
+        /// <summary>Goes if everything is back. If not, it stays and shows what isn't.</summary>
+        void FinishLeaving()
+        {
+            leaving = false;
+            if (result != null) { Access.Finish(Log.Changes, result.Reports); SaveLog(); }
+            if (!Leaving.IsUnfinished(settingsPath, Leaving.Back)) { Quit(); return; }
+            Show();
+            window.Activate();
+        }
+
         /// <summary>Leaves this PC as if Shushit had never changed anything.</summary>
         void PutBack()
         {
             const string Done = "Everything is back as it was. You can uninstall Shushit now.";
             if (!scan.IsEnabled || EndShushFirst(PutBack)) return;
-            startup.TurnOff();
-            if (Link.IsOn(Folder)) SetLink(false);
+            Leaving.Detach(settingsPath, IsUsual, System.Reflection.Assembly.GetExecutingAssembly().Location);
+            linkTrouble = null;
             settings.Watch = settings.KeepOff = false;
             ApplyWatching();
             Save();
-            if (Log.Changes.All(c => c.State == ChangeState.Undone)) { Redraw(); status.Text = Done; return; }
+            if (Log.Changes.All(c => c.State == ChangeState.Undone)) { if (leaving) { FinishLeaving(); return; } Redraw(); status.Text = Done; return; }
             GoTo(PageName.Access);
             // Only a scan knows what is still off
             Scan(settings.CloseWindowsSettings, null, () =>

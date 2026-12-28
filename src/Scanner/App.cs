@@ -15,8 +15,6 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Shushit")]
-[assembly: AssemblyProduct("Shushit")]
-[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Shushit
 {
@@ -79,20 +77,34 @@ namespace Shushit
                 using (Stream input = Console.OpenStandardInput(), output = Console.OpenStandardOutput())
                     return Link.Serve(args, input, output, Path.GetDirectoryName(args[0] == "--settings" ? Path.GetFullPath(args[1]) : Settings.DefaultPath));
 #endif
-            Open(args);
-            return 0;
+            return Open(args);
         }
 
 #if !STORE
-        /// <summary>What this start is for, besides opening the app: "--shush", with or without a file to open in Shush mode.</summary>
+        /// <summary>What this start is for, besides opening the app: "--shush", with or without a file to open in Shush mode, or "--leave", from the installer.</summary>
         static string[] Asked(string[] args)
         {
-            int at = Array.IndexOf(args, "--shush");
-            return at < 0 ? null : new[] { Note.Shush, at + 1 < args.Length ? args[at + 1] : null };
+            foreach (string what in new[] { Note.Shush, Note.Leave })
+            {
+                int at = Array.IndexOf(args, "--" + what);
+                if (at >= 0) return new[] { what, at + 1 < args.Length ? args[at + 1] : null };
+            }
+            return null;
+        }
+
+        /// <summary>Waits until the copy that is running has closed.</summary>
+        static void WaitForOther(string name)
+        {
+            for (DateTime until = DateTime.UtcNow.AddMinutes(10); DateTime.UtcNow < until; System.Threading.Thread.Sleep(200))
+            {
+                System.Threading.EventWaitHandle other;
+                if (!System.Threading.EventWaitHandle.TryOpenExisting(name, out other)) return;
+                other.Dispose();
+            }
         }
 #endif
 
-        static void Open(string[] args)
+        static int Open(string[] args)
         {
             // "--settings <file>" keeps a separate set of choices, for testing
             bool separate = args.Length >= 2 && args[0] == "--settings", quiet = false;
@@ -103,36 +115,59 @@ namespace Shushit
 #if !STORE
             // Started by Windows, only to watch
             quiet = args.Contains(Startup.Quiet);
-            if (quiet && !Settings.Load(path).Watch && !Shush.IsOnAt(Shush.PathFor(path))) return;
-            if (!separate) new Startup().Keep(Assembly.GetExecutingAssembly().Location);
+            if (quiet && !Settings.Load(path).Watch && !Shush.IsOnAt(Shush.PathFor(path))) return 0;
+            string[] asked = Asked(args);
+            string leave = asked != null && asked[0] == Note.Leave ? asked[1] ?? "" : null;
+            if (!separate && leave == null) new Startup().Keep(Assembly.GetExecutingAssembly().Location);
 #endif
             // While it watches, its window may be hidden. Opening Shushit again brings that window back.
             bool first;
-            using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Shushit " + path.ToLowerInvariant().Replace('\\', '/'), out first))
+            string name = "Shushit " + path.ToLowerInvariant().Replace('\\', '/');
+            using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, name, out first))
             {
 #if !STORE
-                string[] asked = Asked(args);
+                if (first && leave != null && !Leaving.IsUnfinished(path, leave))
+                {
+                    if (leave.Length > 0) Leaving.Detach(path, !separate, Assembly.GetExecutingAssembly().Location);
+                    return 0;
+                }
                 if (!first && asked != null) Note.Write(Path.GetDirectoryName(path), asked[0], asked[1]);
 #endif
-                if (!first) { if (!quiet) show.Set(); return; }
+                if (!first)
+                {
+                    if (!quiet) show.Set();
+#if !STORE
+                    if (leave != null)
+                    {
+                        show.Dispose();
+                        WaitForOther(name);
+                        return Leaving.IsUnfinished(path, leave) ? 1 : 0;
+                    }
+#endif
+                    return 0;
+                }
                 var app = new Application();
                 var main = new MainWindow(path);
                 System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate { main.window.Dispatcher.BeginInvoke(new Action(main.Woken)); }, null, -1, false);
 #if !STORE
-                if (!separate) MakeJumpList(app);
+                if (!separate && leave == null) MakeJumpList(app);
                 if (asked != null)
                 {
                     quiet = true;
                     main.window.Dispatcher.BeginInvoke(new Action(() => main.DoAsked(asked)));
                 }
 #endif
-                if (!quiet) { app.Run(main.window); return; }
+                if (!quiet) { app.Run(main.window); return 0; }
                 app.MainWindow = main.window;
                 // It can scan before its window is ever shown, and pages can't be drawn without their colours
                 main.ApplyTheme();
                 main.ApplyWatching();
                 app.Run();
+#if !STORE
+                if (leave != null) return Leaving.IsUnfinished(path, leave) ? 1 : 0;
+#endif
             }
+            return 0;
         }
 
         /// <summary>Another start of the app wants something, or just the window.</summary>
@@ -188,7 +223,7 @@ namespace Shushit
             get
             {
 #if !STORE
-                if (shushQuestion != null || shushOutside) return false;
+                if (shushQuestion != null || shushOutside || leaving) return false;
 #endif
                 return settings.ScanOnOpen && settings.Started;
             }
@@ -362,6 +397,7 @@ namespace Shushit
             // Nobody asked for this scan, so it stays in the background
             bool alone = unattended;
             unattended = false;
+            if (leaving) { FinishLeaving(); return; }
             if (!alone && Introduce()) { window.Activate(); return; }
 #endif
             // Don't pull the page out from under someone who is changing rules or settings

@@ -7,8 +7,6 @@ using System.Reflection;
 using System.Text;
 
 [assembly: AssemblyTitle("Shushit for the command line")]
-[assembly: AssemblyProduct("Shushit")]
-[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Shushit
 {
