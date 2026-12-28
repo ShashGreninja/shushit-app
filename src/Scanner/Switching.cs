@@ -54,7 +54,7 @@ namespace Shushit
         {
             Header("Access", false);
             Action showPreset;
-            page.Children.Add(PresetBar("AccessPreset", fineTune = Action("Fine-tune rules", GoToRules, "FineTune"), p => { settings.Use(p); Save(); ticks.Clear(); outcome = null; Redraw(); }, out showPreset));
+            page.Children.Add(PresetBar("AccessPreset", fineTune = Action("Fine-tune rules", () => GoToRules("Access", () => { GoTo(PageName.Access); fineTune.Focus(); }), "FineTune"), p => { settings.Use(p); Save(); ticks.Clear(); outcome = null; Redraw(); }, out showPreset));
             if (NothingToShow(46)) return;
             List<Suggestion> all = Suggestions();
 

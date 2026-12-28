@@ -45,7 +45,11 @@ namespace Shushit
         bool onlyFlagged, goingToFlagged, picking;
         /// <summary>True on the rules table that opens from Access. The Store version has a Rules page instead.</summary>
         bool tuning, goingToTune;
+        /// <summary>Where the arrow beside the title leads. It only shows when there is somewhere to go.</summary>
+        Action goBack, goingBack;
         Button back;
+        /// <summary>The app whose details open as soon as its page is there.</summary>
+        string openNext;
         Permission? only, goingTo;
         string openApp;
         ToggleButton openRow;
@@ -70,11 +74,7 @@ namespace Shushit
 #endif
             NavItem(list, PageName.Settings, "\uE713", null);
             back = Get<Button>("Back");
-            AutomationProperties.SetName(back, "Back to Access");
-            back.ToolTip = "Back to Access";
-#if !STORE
-            back.Click += delegate { GoTo(PageName.Access); if (fineTune != null) fineTune.Focus(); };
-#endif
+            back.Click += delegate { if (goBack != null) goBack(); };
         }
 
         void NavItem(Panel list, PageName target, string glyph, FrameworkElement end)
@@ -130,7 +130,7 @@ namespace Shushit
         void Header(string title, bool byPeriod, bool withoutScan = false)
         {
             pageTitle.Text = title;
-            back.Visibility = tuning ? Visibility.Visible : Visibility.Collapsed;
+            back.Visibility = goBack != null ? Visibility.Visible : Visibility.Collapsed;
             byPeriod = byPeriod && (withoutScan || !scanning && result != null);
             periods.Visibility = byPeriod ? Visibility.Visible : Visibility.Collapsed;
             if (byPeriod) periods.Child = Choices("Period", (Period[])Enum.GetValues(typeof(Period)), p => PeriodNames[p], p => p.ToString(), period, p => { period = p; CloseDetails(); Show(); });
@@ -537,7 +537,7 @@ namespace Shushit
 #if !STORE
             AddSwitches(actions, app, Permissions.Except(odd));
 #endif
-            actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoToRules(); }, "SetRules"));
+            actions.Add(Small(own == null ? "Set rules" : "Change rules", () => { AddRule(app.Id, app.Name, app.Category); GoToRulesFor(app); }, "SetRules"));
             if (odd.Length > 0 && AutomationProperties.GetAutomationId(actions[0]).StartsWith("SwitchOff", StringComparison.Ordinal)) actions[0].Style = (Style)window.FindResource("PrimaryButton");
             var main = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (Button b in actions.Take(3)) main.Children.Add(b);
@@ -634,15 +634,37 @@ namespace Shushit
 
         const string RuleColumns = "*,104,104,104,104,36";
 
-        void GoToRules()
+        /// <summary>Opens the rules, with a way back to the page that asked for them.</summary>
+        void GoToRules(string from, Action leave)
         {
+            goingBack = leave;
+            AutomationProperties.SetName(back, "Back to " + from);
+            back.ToolTip = "Back to " + from;
 #if STORE
             GoTo(PageName.Rules);
 #else
             goingToTune = true;
             GoTo(PageName.Access);
-            back.Focus();
 #endif
+            back.Focus();
+        }
+
+        /// <summary>From an app's details. Going back finds the same filters, and the same app open.</summary>
+        void GoToRulesFor(AppRow app)
+        {
+            bool flagged = onlyFlagged;
+            Permission? which = only;
+            GoToRules("Apps", () => { openNext = app.Id; GoTo(PageName.Apps, flagged, which); });
+        }
+
+        /// <summary>Opens the details that were open before. With different rules, the app may have left the list since.</summary>
+        void Reopen()
+        {
+            if (openApp == null) return;
+            ToggleButton row = openRow;
+            if (row == null) { openApp = null; return; }
+            OpenDetails(result.Rows.First(r => r.Id == openApp));
+            window.Dispatcher.BeginInvoke(new Action(() => row.Focus()), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         /// <summary>How careful to be, in one line. "show" brings it up to date after a rule was changed.</summary>

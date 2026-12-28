@@ -78,7 +78,17 @@ namespace Shushit
             await Shoot(folder, "21-details-store-app");
             opened.Clear();
 
-            GoToRules();
+            settings.AddRule(puzzle.Id, puzzle.Name, puzzle.Category);
+            GoToRulesFor(puzzle);
+            await Shoot(folder, "31-rules-from-app");
+            goBack();
+            await Shoot(folder, "32-back-at-app");
+            settings.RemoveRule(puzzle.Id);
+#if STORE
+            GoTo(PageName.Rules);
+#else
+            GoToRules("Access", () => GoTo(PageName.Access));
+#endif
             await Shoot(folder, "4-rules");
             GoTo(PageName.Settings);
             await Shoot(folder, "5-settings");
@@ -182,7 +192,7 @@ namespace Shushit
             await Shoot(folder, "26-narrowest-settings");
             GoTo(PageName.Access);
             await Shoot(folder, "27-narrowest-access");
-            GoToRules();
+            GoToRules("Access", () => GoTo(PageName.Access));
             await Shoot(folder, "29-narrowest-rules");
             GoTo(PageName.Home);
             window.Height = 600;

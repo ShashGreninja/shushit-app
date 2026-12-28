@@ -169,7 +169,12 @@ namespace Shushit
             tuning = goingToTune;
             goingToFlagged = goingToTune = picking = false;
             CloseDetails();
+            goBack = goingBack;
+            goingBack = null;
+            openApp = openNext;
+            openNext = null;
             Show(true);
+            Reopen();
         }
 
         /// <summary>Moving to another page slides a little. Changing what a page shows only fades.</summary>
