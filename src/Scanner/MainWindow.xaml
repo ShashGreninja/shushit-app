@@ -165,8 +165,8 @@
               <Border x:Name="Hover" Background="{DynamicResource Raised}" CornerRadius="10" Opacity="0"/>
               <Border x:Name="Open" Background="{DynamicResource Raised}" CornerRadius="10" Visibility="Hidden"/>
               <DockPanel Margin="10,0">
-                <Border x:Name="Mark" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Raised}">
-                  <TextBlock x:Name="Sign" Text="?" Foreground="{DynamicResource Quiet}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border x:Name="Mark" DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="14">
+                  <TextBlock x:Name="Sign" Style="{StaticResource Glyph}" Text="&#xE76C;" FontSize="10" Foreground="{DynamicResource Quiet}" HorizontalAlignment="Center"/>
                 </Border>
                 <ContentPresenter/>
               </DockPanel>
@@ -409,7 +409,7 @@
 
     <DockPanel Grid.Row="1" Margin="12,12,12,12" Height="36">
       <TextBlock x:Name="PageTitle" DockPanel.Dock="Left" FontSize="20" Margin="4,0,0,0" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1"/>
-      <Button x:Name="Scan" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}">Scan this PC</Button>
+      <Button x:Name="Scan" DockPanel.Dock="Right">Scan this PC</Button>
       <Border x:Name="Periods" DockPanel.Dock="Right" Style="{StaticResource SegBox}" Margin="0,0,10,0"/>
       <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="240" Margin="0,0,16,0" VerticalAlignment="Center" Visibility="Collapsed"/>
       <TextBlock x:Name="Status" FontSize="12" Margin="24,0,16,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
