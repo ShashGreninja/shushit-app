@@ -15,7 +15,7 @@ Says no to optional cookies, and shows which sites used your camera, microphone,
 
 - "Accept or pay" walls aren't recognised by themselves: you answer them.
 - Most of the consent tools were tested on small copies of their banners. On 40 real sites, visited in Chrome from India on 26 December 2026, it refused the banners on eight, and counted a ninth inside a frame that the test can't name. Five still showed something that looked like a notice. Two of those, Der Spiegel and Osano, offer no reject button, and the other three use tools it doesn't know. Most sites showed no banner at all from there, so it needs a look from inside the EU: `node extension/test/live-sites.mjs`.
-- The checks on copies pass in Chrome and in Edge. Brave, Opera and Firefox are untested.
+- The checks on copies pass in Chrome, Edge and Chromium. Connecting to the app also passes in Chromium posing as Brave and as Opera. The real Brave and Opera are untested, and so is Firefox.
 - Screen sharing is noted the same way as the camera, but has no test.
 - Firefox.
 

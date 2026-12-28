@@ -24,7 +24,7 @@ async function show() {
   }));
   $("here").replaceChildren(...(site ? [...THINGS, "screen"] : []).filter((what) => what !== "screen" || here.some((u) => u.what === what)).map((what) => row(what, here.find((u) => u.what === what))));
   $("every").replaceChildren(...THINGS.map((what) => everywhere(what, choices)));
-  for (const what of site ? THINGS : []) setting(what).then((now) => label($("here-" + what), site, what, now, choices));
+  for (const what of site ? THINGS : []) setting(what).then((now) => label($("here-" + what), site, what, now));
   fill($("others"), others, (u) => `${u.site}, ${u.what}`);
   $("here-title").hidden = !site;
   $("here-title").textContent = site;
@@ -46,34 +46,43 @@ function row(what, use) {
   if (what === "screen") return item;
   const button = document.createElement("button");
   button.id = "here-" + what;
-  label(button, site, what, "ask", NOTHING);
+  label(button, site, what, "ask");
   item.append(button);
   return item;
 }
-function label(button, where, what, now, choices) {
+function label(button, where, what, now) {
   if (!button) return;
   const blocked = now === "block";
   button.textContent = blocked ? "Blocked" : "Block";
   button.setAttribute("aria-pressed", blocked);
   button.setAttribute("aria-label", `Block ${what} ${where ? "on " + where : "on every site"}`);
-  button.onclick = () => save(choose(choices, where, what, where ? next(choices, where, what, now) : blocked ? null : "block"), blocked);
+  button.onclick = () => press(where, what, !blocked);
 }
 function everywhere(what, choices) {
   const item = document.createElement("li"), button = document.createElement("button");
   item.append(name(what), button);
   button.id = "every-" + what;
-  label(button, null, what, choices.everywhere[what] || "ask", choices);
+  label(button, null, what, choices.everywhere[what] || "ask");
   return item;
 }
 function turn(button, what, on) { button.textContent = on ? "On" : "Off"; button.setAttribute("aria-pressed", on); button.setAttribute("aria-label", what); }
 function say(text) { $("note").textContent = text; $("note").hidden = !text; }
 
-async function save(choices, was) {
+// One press at a time, each starting from what the one before it saved
+let presses = Promise.resolve();
+async function press(where, what, block) {
   // Chrome only shows its question straight after a click, so it has to come first
   if (!(await chrome.permissions.request({ permissions: ["contentSettings"] }))) return say("Shushit needs that permission to block things for you.");
-  try { await apply(choices); } catch (error) { return say("The browser didn't accept that: " + error.message); }
-  await chrome.storage.local.set({ choices });
-  say(was ? "" : "Blocked from the next time a site asks. This overrides what you allowed in the browser before.");
+  presses = presses.then(async () => {
+    const { choices } = await chrome.storage.local.get({ choices: NOTHING });
+    const now = where ? await setting(what) : choices.everywhere[what] || "ask";
+    // An earlier press already did it
+    if ((now === "block") === block) return show();
+    const changed = choose(choices, where, what, where ? next(choices, where, what, now) : block ? "block" : null);
+    await apply(changed);
+    await chrome.storage.local.set({ choices: changed });
+    say(block ? "Blocked from the next time a site asks. This overrides what you allowed in the browser before." : "");
+  }).catch((error) => say("The browser didn't accept that: " + error.message));
 }
 
 $("pause").addEventListener("click", async () => {

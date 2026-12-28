@@ -156,10 +156,19 @@ try {
   await until("every site can be blocked", async () => (await label("every-camera")) === "Blocked" && (await label("here-camera")) === "Blocked" && (await camera()) === "denied");
   await press("here-camera");
   await until("and one let through", async () => (await label("here-camera")) === "Block" && (await camera()) === "prompt");
+  // No pause between these, because people can press the second before the first is done
   await press("here-camera");
-  await sleep(500);
   await press("every-camera");
   await until("then nothing is left behind", async () => (await camera()) === before && (await about.run("chrome.storage.local.get('choices').then(s=>JSON.stringify(s.choices))")) === '{"everywhere":{},"sites":{}}');
+  const both = () => page.run("Promise.all(['camera','microphone'].map(name=>navigator.permissions.query({name}).then(p=>p.state))).then(s=>s.join())");
+  const free = await both();
+  await press("here-camera");
+  await press("here-microphone");
+  await until("two quick presses both count", async () => (await both()) === "denied,denied" && (await label("here-camera")) === "Blocked" && (await label("here-microphone")) === "Blocked");
+  await press("here-camera");
+  await press("here-camera");
+  await press("here-microphone");
+  await until("and both can be taken back, even with a double press", async () => (await both()) === free && (await about.run("chrome.storage.local.get('choices').then(s=>JSON.stringify(s.choices))")) === '{"everywhere":{},"sites":{}}');
 
   assert.equal(await others(), rest);
   console.log("ok   other permissions were left alone");
