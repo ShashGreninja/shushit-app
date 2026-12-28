@@ -33,7 +33,7 @@ Your choices are kept in `%APPDATA%\Shushit\settings.txt`. If you used it while 
 
 Add `-Setup` to the build, and `bin/ShushitSetup.exe` holds everything. It installs for one user, in `%LOCALAPPDATA%\Programs\Shushit`, and never asks for an administrator. `--silent` does it without a window. The version is in `src/Scanner/Version.cs`.
 
-It adds a Start menu shortcut and, if you leave the box ticked, "Open in Shush mode" when you right-click a program or its shortcut. Watching and a desktop shortcut are offered too, but not ticked. Before it replaces or removes anything it starts the app with `--leave`, which ends Shush mode and closes the copy that's open. `--leave back` also turns access back on.
+It adds a Start menu shortcut and, if you leave the box ticked, "Open in Shush mode" when you right-click a program or its shortcut. Watching and a desktop shortcut are offered too, but not ticked. The browser extension goes in a folder next to the app. Browsers don't let an installer add it, so the last screen leads to the Websites page, which shows people how. Before it replaces or removes anything it starts the app with `--leave`, which ends Shush mode and closes the copy that's open. `--leave back` also turns access back on.
 
 `tests/setup.ps1` installs, updates and uninstalls in a folder of its own, next to any real installation.
 
@@ -64,7 +64,7 @@ npm run build
 
 ## The browser extension
 
-`extension/` holds Shushit for Chrome and Edge. Its README says what it does and how to try it.
+`extension/` holds Shushit for Chrome and Edge. Its README says what it does and how to try it. `build.ps1` copies it next to the app, without its tests.
 
 ## The two versions
 
