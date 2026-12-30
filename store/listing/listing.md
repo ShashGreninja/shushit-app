@@ -49,7 +49,7 @@ One per box:
 - Relaxed, Balanced and Strict presets, plus your own rules
 - Look back over 7 days, 30 days, a year or all time
 - Finds Store apps with access they haven't used
-- Optional notices when an app starts using your microphone or camera
+- Optional notices when an app you wouldn't expect uses your microphone or camera
 - Dark and light themes
 - Scan results stay on your PC
 
@@ -75,7 +75,7 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 | `2-apps.png` | Every app in one list, with the last time it used each one. |
 | `3-details.png` | See why an app was flagged, who made it and where it is. |
 | `4-rules.png` | Pick a preset or decide what each kind of app is expected to use. |
-| `5-settings.png` | Clear settings, and a plain answer on what Shushit reads, sends and saves. |
+| `5-settings.png` | Choose how it looks, when it scans, and whether it watches your mic and camera. |
 | `6-light.png` | A light theme too. |
 
 `tile-300.png` goes under Store logos, as the 1:1 app tile icon.
@@ -90,7 +90,7 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 | Privacy policy | https://shashgreninja.github.io/shushit-site/privacy/ |
 | Support contact | helloanswer12346@gmail.com |
 | Automatic backups to OneDrive | Off, because the privacy policy says settings stay on the PC |
-| Website | https://shushit.app/ |
+| Website | Empty for now. It could be https://shushit.app/ |
 | Publishing | As soon as it passes certification |
 | Package | `bin\store\Shushit.msix`, made by `.\store\package.ps1 -Store` |
 
@@ -112,7 +112,7 @@ These go on the Additional Testing Information page:
 >
 > Shushit only reads. It never presses a switch or changes a permission or any other Windows setting. Buttons such as "Windows microphone settings" open the normal Settings page for the user to decide.
 >
-> Watching is off by default. If it's turned on under Settings, Shushit stays by the clock after its window is closed, and shows a Windows notification when an app starts using the microphone or camera. To end it, right-click its icon and choose Quit. It doesn't start with Windows.
+> Watching is off by default. If "Watch the microphone and camera" is turned on in Shushit's settings, Shushit stays by the clock after its window is closed. It shows a Windows notification when an app starts using the microphone or camera and the user's rules don't expect it. To end it, right-click its icon and choose Quit. It doesn't start with Windows.
 >
 > A PC where no app has used these permissions will show an empty list. Using the Camera or Sound Recorder app first gives the scan something to find.
 >
