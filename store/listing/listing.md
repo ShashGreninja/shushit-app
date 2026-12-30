@@ -10,18 +10,30 @@ Most of us tap Allow and move on. Shushit scans your PC, puts every app in one c
 
 What you can do with it:
 Look back over 7 days, 30 days, a year or everything Windows still has.
-Click the question mark beside an app to see who made it, where it is and why it was flagged.
+Click an app to see who made it, where it is and why it was flagged.
 Choose how strict to be with the Relaxed, Balanced and Strict presets, or set your own rules for each kind of app, or for a single app.
 Find Store apps that still have access they haven't used.
+Turn on watching to hear when an app you wouldn't expect starts using your microphone or camera.
 Jump to the right page in Windows Settings when you want to change something.
 
 Private by design:
-Scans happen on your PC, and Shushit never sends the results anywhere. There are no accounts, no ads and no tracking. The one button that goes online searches the web for an app's name, and only when you click it.
+Scans happen on your PC, and Shushit never sends the results anywhere. There are no accounts, no ads and no tracking. Searching the web for an app, sending feedback and checking for updates all open outside Shushit, and only when you press them.
 
 Good to know:
 Shushit shows you what happened. It doesn't block apps or change their permissions.
 Windows only keeps the latest time each app used something, so Shushit can't show every use. Windows doesn't record every kind of screen capture either, so some may be missing.
 To read this information, Shushit opens Windows Settings out of sight during a scan and closes it afterwards. If you have Settings open, it closes that first. You can choose to be asked instead.
+
+Watching is off until you turn it on, works while Shushit is running, and can't see location or screen use. Its history stays on your PC for 30 days.
+
+## What's new in this version
+
+A calmer design with a new logo and a Home page.
+Recognises more than 1,000 apps, with a new kind for developer tools.
+Optional watching: a notice when an app you wouldn't expect starts using your microphone or camera.
+A weekly summary, if you turn on watching.
+The first scan now waits until you press the button.
+Quick links to send feedback and check for updates.
 
 ## Short description
 
@@ -37,6 +49,7 @@ One per box:
 - Relaxed, Balanced and Strict presets, plus your own rules
 - Look back over 7 days, 30 days, a year or all time
 - Finds Store apps with access they haven't used
+- Optional notices when an app starts using your microphone or camera
 - Dark and light themes
 - Scan results stay on your PC
 
@@ -58,7 +71,7 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 
 | File | Caption |
 |---|---|
-| `1-overview.png` | Everything that used your microphone, camera, location and screen, at a glance. |
+| `1-home.png` | Everything that used your microphone, camera, location and screen, at a glance. |
 | `2-apps.png` | Every app in one list, with the last time it used each one. |
 | `3-details.png` | See why an app was flagged, who made it and where it is. |
 | `4-rules.png` | Pick a preset or decide what each kind of app is expected to use. |
@@ -77,7 +90,7 @@ Upload them as Desktop screenshots, in this order. All the apps in them are made
 | Privacy policy | https://shashgreninja.github.io/shushit-site/privacy/ |
 | Support contact | helloanswer12346@gmail.com |
 | Automatic backups to OneDrive | Off, because the privacy policy says settings stay on the PC |
-| Website | Leave empty until there is one |
+| Website | https://shushit.app/ |
 | Publishing | As soon as it passes certification |
 | Package | `bin\store\Shushit.msix`, made by `.\store\package.ps1 -Store` |
 
@@ -93,11 +106,13 @@ Paste this under Restricted capabilities on Submission options. The limit is 500
 
 These go on the Additional Testing Information page:
 
-> No account or setup is needed. Shushit scans when it opens, or when you press Scan again.
+> No account or setup is needed. The first time it opens, press the button to scan. After that, Shushit scans when it opens, or when you press Scan again.
 >
 > During a scan it opens the Windows Settings privacy pages off-screen, reads them with UI Automation, and closes them. It turns off input to that window while it reads, so stray key presses can't change a setting. If Settings is already open, Shushit closes it first. To be asked instead, turn off "Close Windows Settings before a scan" on the Settings page.
 >
 > Shushit only reads. It never presses a switch or changes a permission or any other Windows setting. Buttons such as "Windows microphone settings" open the normal Settings page for the user to decide.
+>
+> Watching is off by default. If it's turned on under Settings, Shushit stays by the clock after its window is closed, and shows a Windows notification when an app starts using the microphone or camera. To end it, right-click its icon and choose Quit. It doesn't start with Windows.
 >
 > A PC where no app has used these permissions will show an empty list. Using the Camera or Sound Recorder app first gives the scan something to find.
 >

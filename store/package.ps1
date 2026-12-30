@@ -2,7 +2,7 @@
 #   .\store\package.ps1            an unsigned test package, to install on your own PC
 #   .\store\package.ps1 -Store     the one to upload to Partner Center. Windows won't install it until the Store signs it
 # Store versions can't start with 0, and must end with 0.
-param([switch]$Store, [string]$Version = '1.0.1.0')
+param([switch]$Store, [string]$Version = '1.1.1.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'bin\store'
