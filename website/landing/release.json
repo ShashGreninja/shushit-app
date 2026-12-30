@@ -1,5 +1,6 @@
 {
   "online": true,
+  "store": "https://apps.microsoft.com/detail/9NT1CNQ1J2LQ",
   "version": "1.1.1",
   "installer": "https://github.com/ShashGreninja/shushit-site/releases/download/v1.1.1-beta.2/ShushitSetup.exe",
   "bytes": 852480,
